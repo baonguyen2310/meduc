@@ -234,7 +234,11 @@
                 </section>
             {/if}
             <div class="mcr-buy-payment">
-                {if $entry_offer}{$this->element('course_price/product_offer', ['product_id' => $product.id])}{/if}
+                {if $entry_offer}
+                    {$offer_unit_count = 0}
+                    {if $unit_price > 0}{$offer_unit_count = $course_lesson_number}{/if}
+                    {$this->element('course_price/product_offer', ['product_id' => $product.id, 'unit_count' => $offer_unit_count, 'unit_label' => 'buổi'])}
+                {/if}
                 <div data-offer-regular>
                     <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
                     <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>

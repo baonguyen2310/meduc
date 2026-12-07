@@ -130,8 +130,9 @@ class VoucherController extends AppController
         foreach ($quote['discounts'] as $line) {
             $discounts[] = array_intersect_key($line, array_flip(['kind', 'label', 'name', 'amount', 'expires_at', 'badge']));
         }
+        $original = max($regular, $base);
         return $this->json(200, '', [
-            'enabled' => (bool)$discounts, 'original' => max($regular, $base), 'base' => $base,
+            'enabled' => $quote['total'] < $original, 'original' => $original, 'base' => $base,
             'total' => $quote['total'], 'months' => $months, 'server_at' => $quote['server_at'],
             'discounts' => $discounts,
         ]);

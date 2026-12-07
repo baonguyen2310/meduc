@@ -13,7 +13,9 @@
             <del data-offer-original></del>
         </div>
         <span class="mv-offer-scope" data-offer-scope></span>
-        {if !empty($unit_count)}<p class="mpr-unit-price">Bình quân <strong data-offer-unit-count="{$unit_count|escape}"></strong> / {$unit_label|escape}</p>{/if}
+        {if !empty($unit_count)}
+            <p class="mv-offer-unit"><span>Bình quân</span><span><strong data-offer-unit-count="{$unit_count|escape}"></strong> / {$unit_label|escape}</span></p>
+        {/if}
         <p class="mv-offer-badge" data-offer-badge hidden></p>
         <details class="mv-offer-details">
             <summary>Chi tiết ưu đãi <span data-offer-voucher-count hidden></span></summary>

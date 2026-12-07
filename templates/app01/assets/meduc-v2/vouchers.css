@@ -39,6 +39,8 @@ html[data-meduc-theme="dark"] .mv-savings { color:#ff9bad; }
 .mv-offer-prices strong { color:var(--offer-red); font-size:clamp(24px,6vw,32px); font-weight:800; letter-spacing:-.035em; line-height:1.2; }
 .mv-offer-prices del { color:var(--offer-muted); font-size:14px; }
 .mv-offer-scope, .mv-offer-details { color:var(--offer-muted); font-size:13px; line-height:1.45; }
+.mv-offer-unit { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin:0; color:var(--offer-muted); font-size:13px; line-height:1.45; }
+.mv-offer-unit strong { color:var(--offer-ink); font-weight:700; }
 .mv-offer-badge { justify-self:start; margin:2px 0; padding:3px 8px; border-radius:5px; border:1px solid var(--offer-line); color:var(--offer-red); font-size:12px; font-weight:700; overflow-wrap:anywhere; }
 .mv-offer-details summary { width:fit-content; cursor:pointer; font-weight:650; }
 .mv-offer-details dl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; margin:10px 0 0; padding-top:8px; border-top:1px solid var(--offer-line); }
