@@ -25,11 +25,11 @@ class VoucherController extends AppController
         if (!$this->request->is('post')) {
             return $this->json(405, 'Phương thức không hợp lệ.');
         }
-        if (!Vouchers::installed()) {
+        $input = (array)$this->request->getData();
+        if (!Vouchers::installed() && ($input['source'] ?? '') !== 'package') {
             return $this->json(200, '', ['enabled' => false]);
         }
 
-        $input = (array)$this->request->getData();
         $customer = $this->currentCustomer();
 
         try {
@@ -40,11 +40,13 @@ class VoucherController extends AppController
                 }
                 $products = BookCheckout::quote(is_array($items) ? $items : []);
                 $base = (int)round(array_sum(array_column($products, 'total')));
+                $original = $base;
                 $kind = 'shop';
                 $lines = ProductOffers::shopLines($products);
             } elseif (($input['source'] ?? '') === 'package') {
                 $plan = CoursePricing::quote((int)($input['package_id'] ?? 0), is_array($input['course_ids'] ?? null) ? $input['course_ids'] : []);
                 $base = (int)$plan['amount'];
+                $original = max($base, (int)$plan['package']['price']);
                 $kind = $plan['package']['course_type'];
                 $lines = ProductOffers::packageLines($plan);
             } else {
@@ -55,6 +57,7 @@ class VoucherController extends AppController
             $offers = $enabled ? Vouchers::personalOffers($customer, $kind, $now) : [];
             $quote = Vouchers::quote($customer, $kind, $base, $input, false, $lines);
             return $this->json(200, '', $quote + [
+                'original' => $original,
                 'enabled' => $enabled || (bool)$quote['discounts'],
                 'auto_available' => ProductOffers::installed(),
                 'offers' => $offers,
@@ -120,9 +123,37 @@ class VoucherController extends AppController
         }
     }
 
+    /** Share the entry prices across the catalogue in one private response. */
+    public function catalog()
+    {
+        $this->request->allowMethod(['get']);
+        $products = $this->request->getQuery('products', '');
+        $ids = is_string($products) ? explode(',', $products, 49) : [];
+        if (count($ids) > 48 || !Vouchers::installed() || !ProductOffers::installed()) {
+            return $this->json(200, '', []);
+        }
+        $ids = array_filter($ids, static function (string $id): bool { return ctype_digit($id); });
+        $customer = $this->currentCustomer();
+        $targets = ProductOffers::targetedFlashProducts();
+        $offers = $shared = [];
+        foreach (CoursePricing::startingOffers($ids) as $id => $entry) {
+            $base = (int)$entry['amount'];
+            // Group-wide and personal prices are identical for equal entry packages.
+            $key = implode(':', [$entry['course_type'], $base, $entry['price'], isset($targets[$id]) ? $id : 0]);
+            $offers[$id] = $shared[$key] ?? ($shared[$key] = $this->displayData($customer, $entry['course_type'], $base, (int)$entry['price'],
+                [['product_id' => $id, 'amount' => $base]]));
+        }
+        return $this->json(200, '', $offers);
+    }
+
     private function displayOffer(string $kind, int $base, int $regular, array $lines, int $months = 0)
     {
-        $quote = Vouchers::quote($this->currentCustomer(), $kind, $base, [
+        return $this->json(200, '', $this->displayData($this->currentCustomer(), $kind, $base, $regular, $lines, $months));
+    }
+
+    private function displayData(array $customer, string $kind, int $base, int $regular, array $lines, int $months = 0): array
+    {
+        $quote = Vouchers::quote($customer, $kind, $base, [
             'voucher_auto' => '1',
             'voucher_referral' => $this->request->getQuery('ref'),
         ], false, $lines);
@@ -131,11 +162,11 @@ class VoucherController extends AppController
             $discounts[] = array_intersect_key($line, array_flip(['kind', 'label', 'name', 'amount', 'expires_at', 'badge']));
         }
         $original = max($regular, $base);
-        return $this->json(200, '', [
+        return [
             'enabled' => $quote['total'] < $original, 'original' => $original, 'base' => $base,
             'total' => $quote['total'], 'months' => $months, 'server_at' => $quote['server_at'],
             'discounts' => $discounts,
-        ]);
+        ];
     }
 
     // Older course tabs can still send a progress request and hide the retired panel.

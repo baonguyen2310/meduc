@@ -52,7 +52,6 @@ class CoursePriceController extends AppController
         $this->set(compact('lists','list','packages','courses','from','member','customer','blocks','recommended_year','catalog_json'));
         $this->set('gift_downloads', \App\Service\PurchaseGifts::COURSE_DOWNLOADS);
         $this->set('gift_quiz_months', \App\Service\PurchaseGifts::COURSE_QUIZ_MONTHS);
-        $this->set('voucher_available', $list && \App\Service\Vouchers::available($list['course_type'], time(), (int)($customer['id'] ?? 0)));
         $this->set('title_for_layout',($list?$list['name']:'Bảng báo giá').' | MedUC');
         $this->set('data_init',['device'=>DEVICE,'member'=>$member,'template'=>['code'=>CODE_TEMPLATE,'url'=>URL_TEMPLATE]]);
         $this->viewBuilder()->setLayout('course_pricing');
@@ -94,15 +93,7 @@ class CoursePriceController extends AppController
         foreach((array)($session->read(CART)['items']??[]) as $itemId=>$item) {
             if (!empty($item['product_id'])) $legacy[]=['item_id'=>(int)$itemId,'product_id'=>(int)$item['product_id'],'quantity'=>max(1,(int)($item['quantity']??1))];
         }
-        return $this->json(200,'Thông tin giỏ khóa học.',['member'=>(bool)$customer,'phone'=>(string)($customer['phone']??''),'token'=>$this->request->getQuery('checkout')==='1'?$this->registrationToken():'','boards'=>$boards,'legacy'=>$legacy]);
-    }
-
-    private function registrationToken(): string
-    {
-        $token=bin2hex(random_bytes(24));
-        $session=$this->request->getSession();$tokens=$session->read('CoursePrice.tokens')?:[];
-        $tokens[$token]=time();$session->write('CoursePrice.tokens',array_slice($tokens,-10,null,true));
-        return $token;
+        return $this->json(200,'Thông tin giỏ khóa học.',['member'=>(bool)$customer,'phone'=>(string)($customer['phone']??''),'token'=>$this->request->getQuery('checkout')==='1'?CoursePricing::registrationToken($session):'','boards'=>$boards,'legacy'=>$legacy]);
     }
 
     public function create()

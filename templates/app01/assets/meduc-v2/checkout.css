@@ -105,3 +105,53 @@ html[data-meduc-theme="light"] .mco{--co-bg:#fff;--co-panel:#fff;--co-soft:#f5f5
 .mco-payment-confirmation .mco-button{display:inline-flex;min-width:144px;max-width:100%;min-height:48px;justify-content:center;border-radius:8px;font-size:15px}
 @media(max-width:575.98px){.mco-payment-confirmation{padding:28px 22px}.mco-payment-confirmation h2{font-size:22px}}
 .mco .mco-item-note{margin:-4px 0 12px;color:var(--co-muted);font-size:12px;line-height:1.6}.mco .mco-item-note strong{color:var(--co-ink);font-weight:600}
+
+/* The same cost summary appears before and after the transfer reference is issued. */
+.mco-cost-lines { display:grid; gap:8px; margin:0; font-size:13px; line-height:1.45; }
+.mco-cost-lines > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px 14px; }
+.mco-cost-lines dt { color:var(--co-muted); font-weight:550; overflow-wrap:anywhere; }
+.mco-cost-lines dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.mco-cost-lines small { display:block; margin-top:2px; font-size:11px; }
+.mco-cost-discount dd { color:var(--co-red); }
+.mco-cost-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:5px 14px; }
+.mco-cost-lines:not([hidden]) + .mco-cost-total { margin-top:16px; padding-top:13px; border-top:1px solid var(--co-line); }
+.mco-cost-total > span { font-size:14px; font-weight:650; }
+.mco-cost-total > div { display:flex; flex-direction:column; align-items:flex-end; gap:4px; margin-left:auto; }
+.mco-cost-total strong { color:var(--co-red); font-size:clamp(24px,3.4vw,34px); font-weight:800; line-height:1.15; letter-spacing:-.045em; }
+.mco-cost-total del { color:var(--co-muted); font-size:13px; }
+.mco-transfer-divider { margin-top:21px; padding-top:13px; border-top:1px solid var(--co-line); }
+.mco-transfer-divider .mco-order-code { margin-bottom:12px; }
+
+.mco-unified .mco-voucher-area { padding-block:0; }
+.mco-voucher-controls summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 0;
+  list-style:none; cursor:pointer; min-height:52px; font-size:14px; font-weight:700;
+}
+.mco-voucher-controls summary::-webkit-details-marker { display:none; }
+.mco-voucher-controls summary:focus-visible { outline:2px solid var(--co-red); outline-offset:3px; }
+.mco-voucher-disclosure { display:flex; align-items:center; gap:7px; color:var(--co-red); font-size:11px; }
+.mco-voucher-disclosure span:last-child { font-size:20px; line-height:1; }
+.mco-voucher-controls[open] .mco-voucher-disclosure span:last-child { transform:rotate(45deg); }
+.mv-inline { padding:0 0 13px; }
+.mv-inline .mv-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+.mco .mv-inline .mv-input { background:var(--co-soft); border-color:var(--co-line); font-size:14px; }
+.mco .mv-inline .mv-input:focus { border-color:var(--co-red); }
+.mco .mv-inline .mv-button { padding:6px 11px; font-size:12px; }
+.mv-inline .mv-auto { margin:9px 0 0; color:var(--co-muted); font-size:12px; font-weight:550; }
+.mco .mv-inline .mv-auto input[type="checkbox"] { position:static; width:16px; height:16px; flex:0 0 16px; margin:0 3px 0 0; }
+.mv-inline .mv-auto input:focus-visible { outline:2px solid var(--co-red) !important; }
+.mv-inline .mv-remove, .mv-inline .mv-choice-button { min-height:32px; font-size:11px; }
+.mco-package-summary .mco-complete { margin-top:17px; }
+.mco-package-ticket {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px;
+  padding:13px 15px; border-radius:8px; background:var(--co-soft);
+}
+.mco-package-ticket-name { display:grid; gap:2px; }
+.mco-package-ticket-name > span { color:var(--co-muted); font-size:12px; }
+.mco-package-ticket-name > strong { font-size:17px; font-weight:750; line-height:1.4; }
+.mco-package-subjects { margin:8px 0 0; padding:0; list-style:none; }
+.mco-package-subjects li { display:flex; align-items:center; gap:10px; padding:11px 2px; border-bottom:1px solid var(--co-line); font-weight:600; }
+.mco-package-subjects img { width:72px; height:52px; object-fit:cover; border-radius:6px; }
+.mco-package-subjects li:last-child { border-bottom:0; padding-bottom:0; }
+.mco-package-gifts { display:flex; gap:4px 10px; flex-wrap:wrap; margin-top:14px; color:var(--co-muted); font-size:12px; }
+.mco-package-gifts strong { color:var(--co-red); font-weight:720; }

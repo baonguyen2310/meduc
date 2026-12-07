@@ -2,9 +2,7 @@
 {* The standard product block supplies live prices, categories and items, including the existing staff-only visibility rules. *}
 {$text = $data_extend.locale[{LANGUAGE}]|default:[]}
 {$catalog = $this->Product->prepareCourseCatalog($data_block.data|default:[], [102, 72, 103], PAGE_CATEGORY_ID, {LANGUAGE})}
-{$cart_info = $this->Cart->getCartInfo()}
-{$cart_product_ids = []}
-{if !empty($cart_info.items)}{foreach from = $cart_info.items item = cart_item}{$cart_product_ids[] = $cart_item.product_id}{/foreach}{/if}
+{$offers = $this->Product->catalogCourseOffers($catalog.groups)}
 {$keyword = $this->getRequest()->getQuery('keyword')}
 {if !is_string($keyword)}{$keyword = ''}{/if}
 {$website = $this->Setting->getWebsiteInfo()}
@@ -26,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261113-quiz-subject-covers" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261207-offer-cards" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261029-solution" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261110-grid-default" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261207-offer-cards" defer></script>
 
 <main class="mcl" id="course-catalog" data-course-kind="{$catalog.course_kind|escape}">
     {if $exam_prep}
@@ -112,7 +110,7 @@
                 </div>
                 <div class="mcl-course-list" data-course-list id="course-list-{$group.id}">
                     {foreach from = $group.courses item = course key = course_index}
-                        {$this->element('../block/product/item_course_horizontal', ['course' => $course, 'course_index' => $course_index, 'cart_product_ids' => $cart_product_ids])}
+                        {$this->element('../block/product/item_course_horizontal', ['course' => $course, 'course_index' => $course_index, 'entry_offer' => $offers[$course.id]|default:[]])}
                     {/foreach}
                 </div>
             </section>

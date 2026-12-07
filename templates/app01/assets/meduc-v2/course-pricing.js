@@ -29,12 +29,11 @@
     const picker = page.querySelector('[data-course-dialog]');
     const search = picker.querySelector('[data-course-search]');
     const year = picker.querySelector('[data-year-filter]');
-    const error = page.querySelector('[data-price-error]');
     const firstSelected = chosen.find(id => byId.get(id)?.years?.length);
     const preferredYear = page.dataset.recommendedYear || byId.get(firstSelected)?.years?.[0] || '';
     const money = n => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
     const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
-    let plan = null, draft = [], busy = false;
+    let plan = null, draft = [];
     let opener = null;
     let previousOverflow = '';
     const allPath = page.dataset.catalogUrl || ({knowledge:'/khoa-hoc',exam_solution:'/khoa-chua-de',quiz:'/trac-nghiem'}[page.dataset.courseType] || '/khoa-hoc');
@@ -61,12 +60,12 @@
       if (restore && opener?.isConnected) opener.focus({preventScroll:true});
     }
     [picker].forEach(dialog => {
-      dialog.addEventListener('cancel', event => { event.preventDefault(); if (!busy) closeDialog(dialog); });
+      dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog); });
       dialog.addEventListener('click', event => {
-        if (event.target.closest('[data-close-dialog]')) { if (!busy) closeDialog(dialog); return; }
+        if (event.target.closest('[data-close-dialog]')) { closeDialog(dialog); return; }
         if (event.target === dialog) {
           const r = dialog.getBoundingClientRect();
-          if (!busy && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) closeDialog(dialog);
+          if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeDialog(dialog);
         }
       });
     });
@@ -165,22 +164,14 @@
     search.addEventListener('input', renderCourses); year.addEventListener('change', renderCourses);
     picker.querySelector('[data-apply-courses]').addEventListener('click', () => { chosen = [...draft]; persist(); updateCards(); closeDialog(picker); });
 
-    async function openCheckout(id, trigger) {
-      const p=plans.get(String(id));if(!p||busy)return;
+    function openCheckout(id, trigger) {
+      const p=plans.get(String(id));if(!p)return;
       selectPlan(id);
       if(chosen.length!==p.count){openPicker(id,trigger);return;}
-      busy=true;error.textContent='';trigger && (trigger.disabled=true);
-      try {await cart.checkout(listId,p.id,[...chosen],trigger);}
-      catch(e){error.textContent=e.message || 'Chưa tạo được đơn thanh toán.';}
-      finally{busy=false;trigger && (trigger.disabled=false);}
+      cart.checkout(p.id, [...chosen]);
     }
     page.querySelectorAll('[data-edit-plan]').forEach(b=>b.addEventListener('click',()=>openPicker(b.dataset.editPlan,b)));
     page.querySelectorAll('[data-register-plan]').forEach(b=>b.addEventListener('click',()=>openCheckout(b.dataset.registerPlan,b)));
-    page.querySelector('[data-price-voucher]')?.addEventListener('click', event => {
-      const selected = cart.packageId(listId);
-      openCheckout(plans.has(String(selected)) ? selected : plans.keys().next().value, event.currentTarget);
-    });
-    window.addEventListener('meduc:checkout-error',event=>{error.textContent=event.detail.message;});
     updateCards();
   });
 })();

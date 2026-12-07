@@ -24,6 +24,7 @@ $routes->scope('/', function (RouteBuilder $builder) {
     $builder->connect('/document-download/start-credit', ['controller'=>'DocumentDownload','action'=>'startCredit']);
     $builder->connect('/checkout/customer', ['controller'=>'Checkout','action'=>'customer']);
     $builder->connect('/uu-dai/xem-truoc', ['controller'=>'Voucher','action'=>'preview']);
+    $builder->get('/uu-dai/danh-sach', ['controller'=>'Voucher','action'=>'catalog']);
     $builder->connect('/uu-dai/san-pham/:id', ['controller'=>'Voucher','action'=>'product','_method'=>'GET'], ['pass'=>['id'],'id'=>'[1-9][0-9]*']);
     $builder->connect('/uu-dai/goi/:id', ['controller'=>'Voucher','action'=>'packageOffer','_method'=>'GET'], ['pass'=>['id'],'id'=>'[1-9][0-9]*']);
     $builder->connect('/uu-dai/thoi-gian', ['controller'=>'Voucher','action'=>'study']);

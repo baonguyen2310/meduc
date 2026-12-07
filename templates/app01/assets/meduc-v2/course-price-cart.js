@@ -48,50 +48,13 @@
   };
   window.addEventListener('storage', event => { if (event.key === key) window.dispatchEvent(new CustomEvent('meduc:course-cart')); });
 
-  let pendingCheckout = null, submitting = false;
-  async function checkout(listId, packageId, selection, trigger) {
-    if (submitting) return false;
-    submitting = true;
-    try {
-      const response = await fetch('/bang-bao-gia/phien-dang-ky?checkout=1', {credentials:'same-origin',cache:'no-store'});
-      const result = await response.json();
-      if (!response.ok || result.code !== 'success') throw new Error(result.message || 'Chưa kiểm tra được gói học.');
-      const context = result.data;
-      if (!context.member) {
-        pendingCheckout = {listId,packageId,selection:[...selection],trigger};
-        window.meducAuth?.open('login',trigger);
-        return false;
-      }
-      const requireVoucher = !!trigger?.hasAttribute('data-price-voucher');
-      if (requireVoucher && !window.MeducVouchers) throw new Error('Chưa tải được ô nhập mã ưu đãi. Vui lòng tải lại trang.');
-      const voucher = window.MeducVouchers
-        ? await window.MeducVouchers.review({source:'package', packageId, courseIds:selection}, trigger, requireVoucher)
-        : {};
-      if (voucher === null) return null;
-      const body = new FormData();body.append('package_id',packageId);body.append('token',context.token);
-      Object.entries(voucher).forEach(([name,value]) => body.append(name,value));
-      selection.forEach(id=>body.append('course_ids[]',id));
-      const order = await fetch('/bang-bao-gia/dang-ky', {method:'POST',credentials:'same-origin',body,
-        headers:{'X-CSRF-Token':document.documentElement.getAttribute('csrf-token') || '', 'X-Requested-With':'XMLHttpRequest'}});
-      const saved = await order.json();
-      if (order.status === 401) {
-        pendingCheckout = {listId,packageId,selection:[...selection],trigger};
-        window.meducAuth?.open('login',trigger);return false;
-      }
-      if (!order.ok || saved.code !== 'success') throw new Error(saved.message || 'Chưa tạo được đơn thanh toán.');
-      api.set(listId,[]);location.assign(saved.data.redirect);return true;
-    } finally { submitting = false; }
+  function checkout(packageId, selection) {
+    const params = new URLSearchParams({goi: packageId});
+    selection.forEach(id => params.append('mon[]', id));
+    const referral = window.MeducVouchers?.referral();
+    if (referral) params.set('a', referral);
+    location.assign('/order/checkout?' + params);
   }
-  window.addEventListener('meduc:authenticated', () => {
-    if (!pendingCheckout) return;
-    const pending = pendingCheckout;pendingCheckout = null;
-    const resume=()=>checkout(pending.listId,pending.packageId,pending.selection,pending.trigger).catch(error=>
-      window.dispatchEvent(new CustomEvent('meduc:checkout-error',{detail:{message:error.message}})));
-    const auth=document.getElementById('login-modal');
-    if (window.jQuery && auth && auth.style.display !== 'none') window.jQuery(auth).one('hidden.bs.modal',resume);
-    else resume();
-  });
-  window.addEventListener('meduc:auth-closed',event=>{if (!event.detail?.authenticated) pendingCheckout=null;});
 
   function setup(config) {
     const params = new URLSearchParams(location.search);
@@ -167,7 +130,7 @@
   function setupCart(config) {
     const triggers=[...document.querySelectorAll('[data-course-cart-open]')];
     if (!triggers.length) return;
-    let boards=config.boards, context=null, busy=false, view='cart';
+    let boards=config.boards, context=null, view='cart';
     let legacyUnknown=Number(triggers[0].dataset.courseCartLegacy || 0), previousOverflow='', opener=null;
     const money=value=>new Intl.NumberFormat('vi-VN').format(value)+'đ';
     const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
@@ -199,10 +162,10 @@
       if(dialog.open)return;
       opener=trigger||document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();
     }
-    function closeDialog(restore=true) {
-      if(busy || !dialog.open)return;
+    function closeDialog() {
+      if(!dialog.open)return;
       dialog.close();document.body.style.overflow=previousOverflow;
-      if(restore && opener?.isConnected)opener.focus({preventScroll:true});
+      if(opener?.isConnected)opener.focus({preventScroll:true});
     }
     dialog.addEventListener('cancel',event=>{event.preventDefault();closeDialog();});
     dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeDialog();});
@@ -215,8 +178,8 @@
       }
       updateBadge();
     }
-    async function refreshContext(forCheckout=false) {
-      const response=await fetch('/bang-bao-gia/phien-dang-ky'+(forCheckout?'?checkout=1':''),{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
+    async function refreshContext() {
+      const response=await fetch('/bang-bao-gia/phien-dang-ky',{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
       const result=await response.json();if(!response.ok||result.code!=='success')throw new Error(result.message||'Chưa tải được giỏ khóa học.');
       context=result.data;boards=context.boards;importLegacy(context.legacy||[]);return context;
     }
@@ -260,24 +223,16 @@
       if(!groups&&!legacyUnknown){const empty=node('div','mpc-cart-empty');empty.append(node('span','mpc-empty-symbol','+'),node('h3','','Giỏ khóa học đang trống.'),node('p','','Chọn môn phù hợp với chặng đường của bạn.'));
         const links=node('div','mpc-empty-links');links.append(link('/khoa-hoc','Ôn kiến thức →','mpc-primary'),link('/khoa-chua-de','Chữa đề →','mpc-secondary'),link('/trac-nghiem','Đề thi →','mpc-secondary'));empty.append(links);body.append(empty);}
     }
-    async function startCheckout(boardId){
-      if(busy)return;
+    function startCheckout(boardId){
       const board=boards.find(b=>b.id===Number(boardId));if(!board)return;
       const ids=idsFor(board),pack=packageFor(board,ids);
       if(!pack||ids.length!==pack.count){showError('Vui lòng chọn đủ số môn của gói.');return;}
-      closeDialog(false);busy=true;
-      try {
-        const result = await api.checkout(board.id,pack.id,ids,triggers[0]);
-        if (result === null) { ensureOpen(triggers[0]); renderCart(); }
-      }
-      catch(error){ensureOpen(triggers[0]);renderCart();showError(error.message);}
-      finally{busy=false;}
+      api.checkout(pack.id,ids);
     }
     window.addEventListener('meduc:course-cart',()=>{
-      updateBadge();if(!dialog.open||busy)return;
+      updateBadge();if(!dialog.open)return;
       if(view==='cart')renderCart();
     });
-    window.addEventListener('meduc:checkout-error',event=>{ensureOpen(triggers[0]);renderCart();showError(event.detail.message);});
     updateBadge();if(legacyUnknown)refreshContext().catch(()=>{});
   }
 })();

@@ -2,6 +2,7 @@
 namespace App\Service;
 
 use Cake\Datasource\ConnectionManager;
+use Cake\Http\Session;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Text;
 
@@ -20,6 +21,15 @@ class CoursePricing
         return $row;
     }
     public static function db() { return ConnectionManager::get('default'); }
+
+    public static function registrationToken(Session $session): string
+    {
+        $token = bin2hex(random_bytes(24));
+        $tokens = $session->read('CoursePrice.tokens') ?: [];
+        $tokens[$token] = time();
+        $session->write('CoursePrice.tokens', array_slice($tokens, -10, null, true));
+        return $token;
+    }
 
     public static function lists(bool $active = false): array
     {
@@ -80,14 +90,7 @@ class CoursePricing
         }
         if ($presentation && $rows) {
             $ids=implode(',',array_map('intval',array_column($rows,'id')));
-            $items=self::db()->execute('SELECT id,images FROM products_item WHERE product_id IN ('.$ids.') AND deleted=0 AND status=1')->fetchAll('assoc');
-            $images=[];
-            foreach ($items as $item) {
-                $files=json_decode((string)$item['images'],true);
-                $path=is_array($files) ? (string)($files[0]??'') : '';
-                if (preg_match('~^/(?!/)[^<>]+$~u',$path)) $images[(int)$item['id']]=rtrim(CDN_URL,'/').$path;
-                elseif (preg_match('~^https://[^<>]+$~u',$path)) $images[(int)$item['id']]=$path;
-            }
+            $images=self::courseImages(array_column($rows,'item_id'));
             $curricula=self::db()->execute("SELECT pa.product_id,pa.value FROM products_attribute pa JOIN attributes a ON a.id=pa.attribute_id
                 WHERE pa.product_id IN (".$ids.") AND a.code='danhsachtiethoc'")->fetchAll('assoc');
             $meta=[];
@@ -110,6 +113,22 @@ class CoursePricing
         return $rows;
     }
 
+    public static function courseImages(array $itemIds): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $itemIds)));
+        if (!$ids) return [];
+        $params = implode(',', array_fill(0, count($ids), '?'));
+        $items = self::db()->execute("SELECT id,images FROM products_item WHERE id IN ($params) AND deleted=0 AND status=1", $ids)->fetchAll('assoc');
+        $images = [];
+        foreach ($items as $item) {
+            $files = json_decode((string)$item['images'], true);
+            $path = is_array($files) ? (string)($files[0] ?? '') : '';
+            if (preg_match('~^/(?!/)[^<>]+$~u', $path)) $images[(int)$item['id']] = rtrim(CDN_URL, '/') . $path;
+            elseif (preg_match('~^https://[^<>]+$~u', $path)) $images[(int)$item['id']] = $path;
+        }
+        return $images;
+    }
+
     public static function courseListId(int $id): int
     {
         return (int)self::db()->execute('SELECT course_price_list_id FROM products WHERE id=:id AND deleted=0', ['id'=>$id])->fetchColumn(0);
@@ -118,14 +137,32 @@ class CoursePricing
     /** Advertise the single-subject package instead of the legacy SKU price. */
     public static function startingOffer(int $product): ?array
     {
-        $offer = self::db()->execute("SELECT k.*,COALESCE(k.sale_price,k.price) amount FROM products p
+        return self::startingOffers([$product])[$product] ?? null;
+    }
+
+    public static function startingOffers(array $products): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $products))));
+        if (!$ids) return [];
+        $params = implode(',', array_fill(0, count($ids), '?'));
+        $rows = self::db()->execute("SELECT k.*, p.id AS product_id, l.course_type, COALESCE(k.sale_price,k.price) amount
+            FROM products p
             JOIN course_price_lists l ON l.id=p.course_price_list_id AND l.status=1 AND l.course_type=p.course_kind
             JOIN course_price_packages k ON k.price_list_id=l.id AND k.status=1 AND k.course_count=1
-            WHERE p.id=? AND p.deleted=0 AND p.status=1 AND COALESCE(p.draft,0)=0
-            ORDER BY COALESCE(k.sale_price,k.price),k.position,k.id LIMIT 1",[$product])->fetch('assoc');
-        if (!$offer) return null;
-        $offer['lines'] = self::benefitLines((string)$offer['benefits']);
-        return $offer;
+            WHERE p.id IN ($params) AND p.deleted=0 AND p.status=1 AND COALESCE(p.draft,0)=0
+                AND COALESCE(k.sale_price,k.price)>0
+                AND EXISTS (SELECT 1 FROM products_item i WHERE i.product_id=p.id AND i.deleted=0 AND i.status=1)
+                AND EXISTS (SELECT 1 FROM products_content pc WHERE pc.product_id=p.id AND pc.lang='vi')
+            ORDER BY p.id, COALESCE(k.sale_price,k.price), k.position, k.id", $ids)->fetchAll('assoc');
+        $offers = [];
+        foreach ($rows as $row) {
+            $id = (int)$row['product_id'];
+            if (isset($offers[$id])) continue;
+            $row['saving'] = max(0, (int)round(100 * (1 - $row['amount'] / max($row['price'], $row['amount']))));
+            $row['lines'] = self::benefitLines((string)$row['benefits']);
+            $offers[$id] = $row;
+        }
+        return $offers;
     }
 
     /** Validate the selected distinct courses and compute prices exclusively on the server. */

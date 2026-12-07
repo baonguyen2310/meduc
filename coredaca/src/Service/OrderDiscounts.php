@@ -69,6 +69,7 @@ final class OrderDiscounts
                 || !isset(Vouchers::KINDS[$entry['kind']]) || !is_numeric($entry['amount'] ?? null)) continue;
             $kind = $entry['kind'];
             $rows[$kind] = [
+                'kind' => $kind,
                 'label' => Vouchers::KINDS[$kind],
                 'name' => is_string($entry['name'] ?? null) ? $entry['name'] : '',
                 'code' => is_string($entry['code'] ?? null) ? $entry['code'] : '',
@@ -84,6 +85,7 @@ final class OrderDiscounts
                 $kind = $use['kind'];
                 $saved = $rows[$kind] ?? [];
                 $rows[$kind] = [
+                    'kind' => $kind,
                     'label' => Vouchers::KINDS[$kind] ?? 'Mã giảm giá',
                     'name' => ($saved['code'] ?? '') === $use['code'] ? ($saved['name'] ?? '') : '',
                     'code' => $use['code'],

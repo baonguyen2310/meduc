@@ -32,7 +32,6 @@
           {$this->element('course_price/guarantees')}
         </section>
       {/if}
-      {if !empty($voucher_available)}<p><button class="mv-choice-button" type="button" data-price-voucher>Nhập mã ưu đãi</button></p>{/if}
       <div class="mpr-packages">
       {foreach $packages as $p}
         <article class="mpr-package{if $p.recommended} is-recommended{/if}" data-package="{$p.id}" data-count="{$p.course_count}" data-amount="{$p.amount}" data-name="{$p.name|escape}">
@@ -45,20 +44,25 @@
             {if $show_price_term}
               {if $list.course_type=='quiz'}{$unit_count = $p.duration_months}{else}{$unit_count = $p.credit_count}{/if}
             {/if}
-            <div class="mpr-plan-pricing">
-            {$this->element('course_price/product_offer', ['package_id' => $p.id, 'description' => $p.name, 'unit_count' => $unit_count, 'unit_label' => $unit_label])}
-            <div class="mpr-price-panel" data-offer-regular><span class="mpr-price-label">{if $list.course_type=='document'}Trọn gói{elseif $list.course_type=='quiz'}Giá gói{else}Học phí{/if}</span>
+            <div class="mpr-plan-pricing mpr-price-panel" data-package-offer="{$p.id}" data-price-base="{$p.amount}" data-price-original="{$p.price}">
+              <div class="mpr-price-top">
+                <span class="mpr-price-label" data-price-label>Giá gói</span>
+                <span class="mv-rate" data-price-saving{if !$p.saving} hidden{/if}>−{$p.saving}%</span>
+              </div>
             <div class="mpr-price{if $show_price_term} mpr-price--with-term{/if}">
-              <span>{$p.amount|number_format:0:',':'.'}{if $show_price_term} {/if}<small>đ</small></span>
+              <span><span data-price-total>{$p.amount|number_format:0:',':'.'}</span><small>đ</small></span>
               {if $show_price_term}<span class="mpr-price-term">/ {if $list.course_type=='quiz'}{$p.duration_months} tháng{else}{$p.credit_count} lượt{/if}</span>{/if}
             </div>
-            <div class="mpr-price-meta">{if $p.saving}<del>{$p.price|number_format:0:',':'.'}đ</del><span class="mpr-saving">Tiết kiệm {$p.saving}%</span>{else}<span>{if $list.course_type=='document'}Thanh toán một lần{elseif $list.course_type=='quiz'}Trọn thời hạn đã chọn{else}Học phí trọn gói{/if}</span>{/if}</div>
+            <div class="mpr-price-meta"><del data-price-list{if !$p.saving} hidden{/if}>{$p.price|number_format:0:',':'.'}đ</del><span data-price-discount{if !$p.saving} hidden{/if}>Tiết kiệm {($p.price-$p.amount)|number_format:0:',':'.'}đ</span></div>
+            <div class="mpr-price-promo" data-price-promo hidden>
+              <span class="mv-badge mv-badge--flash" data-price-flash hidden><span aria-hidden="true">⚡</span> Flash Sale <time data-price-clock></time></span>
+              <span class="mv-badge" data-price-badge hidden></span>
+            </div>
             {if $show_price_term}
               <p class="mpr-unit-price">
-                Bình quân: <strong>{$p.unit_amount|number_format:0:',':'.'} đ / {$unit_label}</strong>
+                Bình quân <strong><span data-price-unit="{$unit_count}">{$p.unit_amount|number_format:0:',':'.'}đ</span> / {$unit_label}</strong>
               </p>
             {/if}
-            </div>
             </div>
           {/capture}
           {if $list.course_type=='document'}{$smarty.capture.mpr_plan_price}{/if}
@@ -82,7 +86,6 @@
       </div>
     </section>
     <p class="mpr-under-note">{if $list.course_type=='quiz'}Thời hạn bắt đầu khi admin xác nhận thanh toán. Mỗi gói áp dụng cho một môn.{elseif $list.course_type=='document'}Admin duyệt để cộng lượt. Mỗi tệp tải thành công dùng 1 lượt; số dư không hết hạn.{else}Chọn gói và các môn bạn cần để tiếp tục thanh toán.{/if}</p>
-    <p class="mpr-error" data-price-error role="alert"></p>
     <script type="application/json" data-price-catalog>{$catalog_json}</script>
 
     <dialog class="mpr-dialog" data-course-dialog aria-labelledby="mpr-dialog-title">

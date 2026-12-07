@@ -150,19 +150,9 @@
     query('[data-download-back]').href = data.document_url + '?tiep-tuc=1#document-reader';
     const ready = ['available','active'].includes(data.state);
     const credits=data.mode==='credits';
-    query('[data-download-amount]').textContent=money(data.amount);
-    query('[data-download-vouchers]')?.replaceChildren(...(data.discounts || []).map(discount => {
-      const line = document.createElement('li');
-      line.className = 'mv-applied-line';
-      const label = document.createElement('span');
-      label.textContent = discount.label + ' · ' + discount.code;
-      const amount = document.createElement('strong');
-      amount.className = 'mv-amount';
-      amount.textContent = '−' + money(discount.amount);
-      line.append(label, amount);
-      return line;
-    }));
-    const original=query('[data-download-original]');original.textContent=money(data.original_amount||data.amount);original.hidden=!(data.original_amount>data.amount);
+    const discounts = data.discounts || [];
+    const base = Number(data.amount) + discounts.reduce((sum, line) => sum + Number(line.amount), 0);
+    window.MeducCheckoutCosts.render(payment, Math.max(base, Number(data.original_amount || 0)), base, Number(data.amount), discounts);
     query('[data-download-package-meta]').textContent=credits?`${data.credit_count} lượt tải · Số dư hiện tại: ${data.balance} lượt`:money(data.amount)+' / lượt tải';
     query('[data-download-file]').hidden = !ready||credits;
     query('.mds-invoice').classList.toggle('is-ready', ready);

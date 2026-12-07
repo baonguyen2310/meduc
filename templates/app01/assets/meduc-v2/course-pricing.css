@@ -316,3 +316,16 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
   letter-spacing: inherit;
   white-space: nowrap;
 }
+
+.mpr-price-top { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:24px; }
+.mpr-price-panel .mpr-price-label { font-size:11px; letter-spacing:.065em; }
+.mpr-price-panel .mpr-price { font-variant-numeric:tabular-nums; }
+.mpr-price-panel .mpr-price-meta { gap:4px 10px; }
+.mpr-price-panel .mpr-price-meta del { font-size:13px; font-weight:500; }
+.mpr-price-panel [data-price-discount] { color:var(--red); font-weight:650; }
+.mpr-price-promo { display:flex; flex-wrap:wrap; gap:5px; margin-top:3px; }
+.mpr .mpr-price-panel .mpr-price-term { font-size:13px; font-weight:600; letter-spacing:0; }
+@media(min-width:851px) {
+  .mpr-packages:has(.mpr-price-promo:not([hidden])) .mpr-price-promo { min-height:22px; }
+  .mpr-packages:has(.mpr-price-promo:not([hidden])) .mpr-price-promo[hidden] { display:flex !important; }
+}

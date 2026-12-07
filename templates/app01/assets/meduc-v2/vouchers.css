@@ -47,3 +47,15 @@ html[data-meduc-theme="dark"] .mv-savings { color:#ff9bad; }
 .mv-offer-details dt, .mv-offer-details dd { margin:0; }
 .mv-offer-details dt { overflow-wrap:anywhere; }
 .mv-offer-minus { color:var(--offer-red); }
+
+.mv-rate, .mv-badge {
+  display:inline-flex; align-items:center; gap:5px; width:fit-content; max-width:100%;
+  padding:4px 8px; border-radius:6px; color:#a80e32; background:#fce8ed;
+  font-size:11px; font-weight:750; line-height:1.35; overflow-wrap:anywhere;
+}
+.mv-rate { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.mv-badge--flash { color:#914014; background:#ffecdc; }
+.mv-badge--flash time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-meduc-theme="dark"] :is(.mv-rate, .mv-badge) { color:#ffb4c6; background:#4b2332; }
+html[data-meduc-theme="dark"] .mv-badge--flash { color:#ffd1a9; background:#4c3023; }
+:is(.mv-rate,.mv-badge,[data-price-promo],[data-price-list],[data-price-discount])[hidden] { display:none !important; }

@@ -7,6 +7,9 @@ use Cake\ORM\TableRegistry;
 use Cake\Datasource\ConnectionManager;
 use App\Lib\Payment\NhPayment;
 use App\Service\CheckoutContact;
+use App\Service\CoursePricing;
+use App\Service\ProductOffers;
+use App\Service\Vouchers;
 
 class OrderController extends AppController {
 
@@ -166,6 +169,9 @@ class OrderController extends AppController {
         $params = $this->request->getQueryParams();
 
         $code = !empty($params['code']) ? $params['code'] : null;
+        if ($code === null && isset($params['goi'])) {
+            return $this->packageCheckout($customer, $params);
+        }
         if(empty($code)){
             return $this->showErrorPage([
                 MESSAGE => __d('template', 'khong_lay_duoc_thong_tin_don_hang'),
@@ -236,9 +242,45 @@ class OrderController extends AppController {
         }
 
         $this->set('order_info', $order_info);
+        $this->set('checkout_customer_id', (int)$customer['id']);
         $this->set('checkout_contact', CheckoutContact::profile($customer, $order_info['contact'] ?? []));
         $this->set('payment_gateway', $payment_gateway);
         $this->set('title_for_layout', __d('template', 'thanh_toan_don_hang'));
+    }
+
+    private function packageCheckout(array $customer, array $params)
+    {
+        $this->request->allowMethod(['get']);
+        try {
+            $id = filter_var($params['goi'], FILTER_VALIDATE_INT);
+            $selection = (array)($params['mon'] ?? []);
+            if (!$id || $id < 1 || count(array_filter($selection, 'is_scalar')) !== count($selection)) {
+                throw new \InvalidArgumentException('Vui lòng chọn lại gói ở bảng báo giá.');
+            }
+            $quote = CoursePricing::quote($id, $selection);
+        } catch (\InvalidArgumentException $error) {
+            return $this->showErrorPage([MESSAGE => $error->getMessage(), 'title' => 'Thanh toán']);
+        }
+
+        $package = $quote['package'];
+        $voucher = Vouchers::quote($customer, $package['course_type'], (int)$quote['amount'], [
+            'voucher_auto' => '1',
+            'voucher_referral' => $params['a'] ?? '',
+        ], false, ProductOffers::packageLines($quote));
+        $original = max((int)$package['price'], (int)$quote['amount']);
+        $lines = $voucher['discounts'];
+        if ($original > $quote['amount']) {
+            array_unshift($lines, ['label' => 'Ưu đãi theo gói', 'amount' => $original - $quote['amount']]);
+        }
+        $this->set('checkout_package', $quote);
+        $this->set('package_images', CoursePricing::courseImages(array_column($quote['courses'], 'item_id')));
+        $this->set('package_gifts', \App\Service\PurchaseGifts::courseTerms($quote));
+        $this->set('checkout_token', CoursePricing::registrationToken($this->request->getSession()));
+        $this->set('package_prices', [
+            'amount' => $voucher['total'], 'original' => $original, 'discounts' => $lines,
+            'savings' => $original - $voucher['total'],
+        ]);
+        $this->set('title_for_layout', 'Thanh toán | MedUC');
     }
 
     public function processCheckout()

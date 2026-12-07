@@ -5,20 +5,28 @@ use Cake\View\Helper;
 use Cake\ORM\TableRegistry;
 use App\Lib\BookCheckout;
 use App\Service\CoursePricing;
+use App\Service\OrderDiscounts;
 use App\Service\ShopOrders;
 
 class CheckoutHelper extends Helper
 {
     public function catalog(): array { return BookCheckout::catalog(); }
-    public function prices(array $order): array
+    public function prices(array $order, int $customer = 0): array
     {
         $amount = (float)($order['total'] ?? 0);
         $row = empty($order['id']) ? [] : TableRegistry::get('Orders')->find()->select(['course_price_snapshot'])
             ->where(['id'=>(int)$order['id']])->enableHydration(false)->first();
-        $snapshot = json_decode((string)($row['course_price_snapshot'] ?? ''), true) ?: [];
+        $raw = $row['course_price_snapshot'] ?? null;
+        $snapshot = json_decode((string)$raw, true) ?: [];
         $original = (float)($snapshot['package']['price'] ?? $order['total_origin'] ?? $amount);
-        return ['amount'=>$amount, 'original'=>max($original, $amount), 'package'=>$snapshot['package']??[],
-            'discounts'=>$snapshot['vouchers']['discounts']??[], 'gifts'=>$snapshot['purchase_gifts']??[]];
+        $discounts = OrderDiscounts::forMember($order, $customer, $raw);
+        // Only display an itemized total when the stored entries reconcile to the invoice.
+        return ['amount'=>$amount, 'original'=>$discounts['subtotal'] ?? max($original, $amount),
+            'package'=>$snapshot['package']??[], 'discounts'=>$customer <= 0 ? ($snapshot['vouchers']['discounts'] ?? [])
+                : ($discounts['subtotal'] === null ? [] : $discounts['lines']),
+            'savings'=>$discounts['subtotal'] === null ? 0 : $discounts['total'],
+            'shipping'=>(float)($order['shipping_fee_customer'] ?? 0), 'tax'=>(float)($order['total_vat'] ?? 0),
+            'gifts'=>$snapshot['purchase_gifts']??[]];
     }
     public function paymentCatalog(array $order): string
     {

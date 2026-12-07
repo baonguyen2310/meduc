@@ -185,3 +185,23 @@ html[data-meduc-theme="light"] .mcl .mcl-register { background:#de2334; }
   .mcl[data-course-kind="quiz"] .mcl-group[data-course-layout="grid"] .mcl-card h3 { font-size:17px; }
   .mcl[data-course-kind="quiz"] .mcl-group[data-course-layout="grid"] .mcl-register { padding:11px 12px; gap:8px; font-size:11px; white-space:normal; }
 }
+
+.mcl-offer-sticker.mv-rate {
+  position:absolute; top:10px; right:10px; padding:5px 8px;
+  color:#fff; background:#bc1938; box-shadow:0 2px 6px #7a102b35;
+}
+html[data-meduc-theme="dark"] .mcl-offer-sticker.mv-rate { color:#fff; background:#bc1938; }
+.mcl-offer { display:grid; gap:4px; margin-top:auto; padding-top:13px; }
+.mcl-offer-tags, .mcl-offer-amount { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; }
+.mcl-offer-amount { align-items:baseline; }
+.mcl-offer-amount strong {
+  color:var(--mcl-red); font-size:clamp(18px,1.6vw,24px); font-weight:760;
+  line-height:1.25; letter-spacing:-.035em; white-space:nowrap;
+}
+.mcl-offer-amount del, .mcl-offer-from { color:var(--mcl-muted); font-size:11px; }
+.mcl-offer-amount del { white-space:nowrap; }
+.mcl .mcl-card-copy .mcl-offer + .mcl-register {
+  width:100%; margin-top:12px; color:var(--mcl-red); background:color-mix(in srgb,var(--mcl-red) 8%,transparent);
+  border:1px solid color-mix(in srgb,var(--mcl-red) 23%,transparent);
+}
+.mcl .mcl-card-copy .mcl-offer + .mcl-register:hover { color:#fff; background:#c61d3a; }

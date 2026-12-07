@@ -74,6 +74,15 @@ final class ProductOffers
         return $targets;
     }
 
+    public static function targetedFlashProducts(): array
+    {
+        $rows = ConnectionManager::get('default')->execute(
+            "SELECT DISTINCT o.product_id FROM voucher_product_offers o JOIN voucher_campaigns c ON c.id=o.campaign_id
+             WHERE o.product_id IS NOT NULL AND c.kind='flash' AND c.active=1"
+        )->fetchAll('assoc');
+        return array_fill_keys(array_column($rows, 'product_id'), true);
+    }
+
     /** Use the same whole-VND split as package checkout. */
     public static function packageLines(array $quote): array
     {

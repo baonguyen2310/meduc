@@ -38,6 +38,119 @@
  page.querySelectorAll('[nh-gateway-item]').forEach(button=>button.addEventListener('click',event=>{
    event.preventDefault();page.querySelectorAll('[nh-gateway-item]').forEach(item=>item.classList.toggle('active',item===button));page.querySelectorAll('[data-gateway-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.gatewayPanel===button.getAttribute('nh-gateway-item')));
  }));
+ const checkoutDigits = new Intl.NumberFormat('vi-VN');
+ const checkoutMoney = amount => checkoutDigits.format(amount) + 'đ';
+
+ function costLine(label, amount, kind, name) {
+   const row = document.createElement('div');
+   const title = document.createElement('dt');
+   const value = document.createElement('dd');
+   if (kind === 'flash') {
+     const badge = document.createElement('span');
+     badge.className = 'mv-badge mv-badge--flash';
+     badge.textContent = label;
+     title.append(badge);
+   } else {
+     title.textContent = label;
+   }
+   if (name && name !== label) {
+     const description = document.createElement('small');
+     description.textContent = name;
+     title.append(description);
+   }
+   if (kind) row.className = 'mco-cost-discount';
+   value.textContent = (kind ? '−' : '') + checkoutMoney(amount);
+   row.append(title, value);
+   return row;
+ }
+
+ function renderCosts(root, original, base, amount, discounts) {
+   const list = root.querySelector('[data-cost-lines]');
+   const savings = root.querySelector('[data-cost-saving]');
+   const saved = original - amount;
+   list.replaceChildren(costLine('Giá gốc', original));
+   if (original > base) list.append(costLine('Ưu đãi theo gói', original - base, 'package'));
+   for (const entry of discounts) list.append(costLine(entry.label, entry.amount, entry.kind, entry.name || (entry.kind === 'flash' ? '' : entry.code)));
+   list.hidden = saved <= 0;
+   root.querySelector('[data-cost-total]').textContent = checkoutMoney(amount);
+   savings.textContent = 'Tiết kiệm ' + checkoutMoney(saved);
+   savings.hidden = saved <= 0;
+ }
+ window.MeducCheckoutCosts = {render: renderCosts};
+
+ const orderLogin=page.querySelector('[data-order-login]');
+ if(orderLogin)orderLogin.addEventListener('click',()=>window.MeducCheckout.login(orderLogin,()=>location.reload()));
+ const packageForm=page.querySelector('[data-package-checkout]');
+ if(packageForm)setupPackageCheckout(packageForm);
+
+ function setupPackageCheckout(form) {
+   const voucher = window.MeducVouchers;
+   const submit = form.querySelector('[type="submit"]');
+   const error = form.querySelector('[data-package-error]');
+   const codeCount = form.querySelector('[data-package-voucher-count]');
+   const voucherControls = form.querySelector('[data-package-vouchers]');
+   const selection = new FormData(form);
+   const context = {source: 'package', packageId: selection.get('package_id'), courseIds: selection.getAll('course_ids[]')};
+   const showError = message => { error.textContent = message; error.hidden = !message; };
+   if (!voucher) {
+     showError('Chưa tải được bảng thanh toán. Vui lòng tải lại trang.');
+     return;
+   }
+
+   let busy = false, payload = null;
+   const editor = voucher.panel(form.querySelector('[data-package-voucher-panel]'), (quote, pending, fields) => {
+     payload = quote && !pending ? fields : null;
+     submit.disabled = busy || !payload;
+     if (!quote || pending) return;
+     if (!busy) showError('');
+     const applied = quote.discounts.filter(entry => entry.kind !== 'flash').length;
+     codeCount.textContent = applied + ' mã đã áp dụng';
+     codeCount.hidden = !applied;
+     renderCosts(form, quote.original, quote.base, quote.total, quote.discounts);
+   }, {compact: true});
+   editor.refresh(context).then(() => {
+     if (!payload) voucherControls.open = true;
+   });
+   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+
+   form.addEventListener('submit', async event => {
+     event.preventDefault();
+     if (busy || !payload) return;
+     busy = true;
+     submit.disabled = true;
+     voucherControls.inert = true;
+     showError('');
+     voucher.fields(form, payload);
+     try {
+       const response = await fetch('/bang-bao-gia/dang-ky', {
+         method: 'POST', credentials: 'same-origin', body: new FormData(form),
+         headers: {'X-CSRF-Token': document.documentElement.getAttribute('csrf-token') || '', 'X-Requested-With': 'XMLHttpRequest'}
+       });
+       const result = await response.json();
+       if (response.status === 401) {
+         window.MeducCheckout.login(submit, () => location.reload());
+         return;
+       }
+       if (!response.ok || result.code !== 'success') {
+         if (response.status === 422) await editor.refresh(context, {editing: true});
+         throw new Error(result.message || 'Chưa tạo được mã QR. Vui lòng thử lại.');
+       }
+       const cart = window.MeducCourseCart;
+       if (cart) {
+         const ids = cart.get(form.dataset.listId) || [];
+         cart.set(form.dataset.listId, ids.filter(id => !context.courseIds.includes(id)));
+       }
+       location.replace(result.data.redirect);
+     } catch (failure) {
+       showError(failure.message || 'Chưa tạo được mã QR. Vui lòng thử lại.');
+     } finally {
+       busy = false;
+       voucherControls.inert = false;
+       submit.disabled = !payload;
+     }
+   });
+ }
+
  const orderForm=page.querySelector('[data-order-payment-form]');
  if(orderForm){
    let saving=false,completed=false;

@@ -67,6 +67,9 @@
   }
   input.addEventListener('input',update);
   sort.addEventListener('change',update);
+  window.addEventListener('meduc:catalog-prices', () => {
+    if (sort.value.startsWith('price-')) update();
+  });
   function clearSearch() { input.value=''; update(); input.focus(); }
   clear.addEventListener('click',clearSearch);
   reset.addEventListener('click',clearSearch);
