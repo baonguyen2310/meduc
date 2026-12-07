@@ -200,30 +200,7 @@
             <p class="mcr-owned"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>{if $quiz_course}Bạn đã có quyền truy cập môn này{else}Bạn đã sở hữu khoá học này{/if}</p>
         {else}
             <h2 class="mcr-buy-title">{if $quiz_course}Gói Đề thi{else}Đăng ký khóa học{/if}</h2>
-            <div class="mcr-buy-payment">
-                {if $entry_offer}
-                    {$gifts = $this->Product->courseOfferGifts($entry_offer.course_type)}
-                    {if $gifts}{include file='../../element/course_price/benefit_badges.tpl'}{/if}
-                    {$offer_unit_count = 0}
-                    {if $unit_price > 0}{$offer_unit_count = $course_lesson_number}{/if}
-                    {$this->element('course_price/product_offer', ['product_id' => $product.id, 'unit_count' => $offer_unit_count, 'unit_label' => 'buổi'])}
-                {/if}
-                <div data-offer-regular>
-                    <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
-                    <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
-                    {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
-                </div>
-            </div>
         {/if}
-        <div class="mcr-buy-actions">
-            {if !$licensed}
-                <a class="mcr-btn mcr-btn--primary mcr-btn--block" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
-                <a class="mcr-btn mcr-btn--ghost mcr-btn--block mcr-btn--zalo" href="{$consult_url|escape}" target="_blank" rel="noopener noreferrer">Tư vấn trên Zalo</a>
-            {else}
-                {if $first_open > 0}<a class="mcr-btn mcr-btn--primary mcr-btn--block" href="?bai={$first_open}" data-mcr-start="{$first_open}"><span data-mcr-start-label>Vào học</span><span aria-hidden="true">→</span></a>{/if}
-                <a class="mcr-btn mcr-btn--ghost mcr-btn--block" href="/member/classroom">Lớp học của tôi</a>
-            {/if}
-        </div>
         {if $quiz_course}
             {if $ready_exam_types}
                 {$exam_counts = array_count_values($ready_exam_types)}
@@ -256,7 +233,30 @@
                     {$this->element('course_price/guarantees')}
                 </section>
             {/if}
+            <div class="mcr-buy-payment">
+                {if $entry_offer}
+                    {$gifts = $this->Product->courseOfferGifts($entry_offer.course_type)}
+                    {if $gifts}{include file='../../element/course_price/benefit_badges.tpl'}{/if}
+                    {$offer_unit_count = 0}
+                    {if $unit_price > 0}{$offer_unit_count = $course_lesson_number}{/if}
+                    {$this->element('course_price/product_offer', ['product_id' => $product.id, 'unit_count' => $offer_unit_count, 'unit_label' => 'buổi'])}
+                {/if}
+                <div data-offer-regular>
+                    <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
+                    <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
+                    {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
+                </div>
+            </div>
         {/if}
+        <div class="mcr-buy-actions">
+            {if !$licensed}
+                <a class="mcr-btn mcr-btn--primary mcr-btn--block" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
+                <a class="mcr-btn mcr-btn--ghost mcr-btn--block mcr-btn--zalo" href="{$consult_url|escape}" target="_blank" rel="noopener noreferrer">Tư vấn trên Zalo</a>
+            {else}
+                {if $first_open > 0}<a class="mcr-btn mcr-btn--primary mcr-btn--block" href="?bai={$first_open}" data-mcr-start="{$first_open}"><span data-mcr-start-label>Vào học</span><span aria-hidden="true">→</span></a>{/if}
+                <a class="mcr-btn mcr-btn--ghost mcr-btn--block" href="/member/classroom">Lớp học của tôi</a>
+            {/if}
+        </div>
     </div>
 {/capture}
 
