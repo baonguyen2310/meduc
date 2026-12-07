@@ -40,7 +40,8 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
 .mpr-package-heading h2>span{font-size:17px;font-weight:650;letter-spacing:-.02em}
 .mpr-package-heading h2>.mpr-bonus{font-size:32px;color:var(--red);font-weight:800}
 .mpr-tag{flex:none;color:var(--red);background:var(--tint);font-size:10px;font-weight:750;padding:5px 8px;border-radius:5px;white-space:nowrap}
-.mpr-price-panel{display:grid;gap:5px;margin-top:16px;padding:14px;border:1px solid var(--tint-line);border-radius:9px;background:var(--tint)}
+.mpr-plan-pricing{margin-top:16px}
+.mpr-price-panel{display:grid;gap:5px;padding:14px;border:1px solid var(--tint-line);border-radius:9px;background:var(--tint)}
 .mpr-price-label{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
 .mpr-price{color:var(--red);font-size:35px;font-weight:800;letter-spacing:-.045em;line-height:1.15;white-space:nowrap}
 .mpr-price small{font-size:20px;font-weight:700;margin-left:3px}
@@ -149,7 +150,7 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
   .mpr-packages{grid-template-columns:1fr;gap:16px}
   .mpr-package{padding:18px;border-radius:12px}
   .mpr-price{font-size:35px}
-  .mpr-price-panel{margin-top:13px}
+  .mpr-plan-pricing{margin-top:13px}
   .mpr-benefits li{font-size:14px}
   .mpr-choice-head strong,.mpr-choice-head button{font-size:13px}
   .mpr-guarantee{align-items:flex-start;justify-content:flex-start;gap:10px;padding:16px;margin-top:20px}
@@ -262,7 +263,7 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
 }
 
 .mpr:not([data-course-type=document]) .mpr-package .mpr-benefits:empty { display: none; }
-.mpr:not([data-course-type=document]) .mpr-package .mpr-price-panel { margin: 0 0 14px; }
+.mpr:not([data-course-type=document]) .mpr-package .mpr-plan-pricing { margin: 0 0 14px; }
 
 @media (min-width: 980px) {
   .mpr-subject {

@@ -109,6 +109,8 @@
       if(chosen)chosen.textContent=group.options.find(option=>Number(option.id)===Number(selected[group.id]))?.name||'';
     }
     const item=current(),words=embroideryText();
+    const offer=page.querySelector('[data-product-offer]');
+    if (offer) offer.dataset.offerSku=item?.available ? item.id : 0;
     const look={};groups.forEach(group=>{if(group.kind!=='size')look[group.id]=selected[group.id];});
     const lookItems=items.filter(entry=>matches(entry,look));
     setGallery(lookItems.find(entry=>entry.images?.length)?.images||data.gallery||[]);

@@ -51,7 +51,7 @@ final class ShopOrders
                 $voucherInput['voucher_referral'] = $data['affiliateCode'];
                 if (!array_key_exists('voucher_expected_amount', $voucherInput)) $voucherInput['voucher_skip_referral'] = '1';
             }
-            $voucher = Vouchers::confirm($customer, 'shop', (int)round($subtotal), $voucherInput);
+            $voucher = Vouchers::confirm($customer, 'shop', (int)round($subtotal), $voucherInput, ProductOffers::shopLines($items));
             $amount = $voucher['total'];
             if (!is_numeric($data['cartTotal'] ?? null) || abs((float)$data['cartTotal'] - $amount) > 0.5) {
                 throw new InvalidArgumentException('Giá sản phẩm vừa thay đổi. Vui lòng kiểm tra số tiền trước khi đặt hàng.');

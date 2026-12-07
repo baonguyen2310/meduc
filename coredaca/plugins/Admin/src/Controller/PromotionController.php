@@ -9,6 +9,7 @@ use Cake\Http\Response;
 use Cake\ORM\Query;
 use Cake\Core\Exception\Exception;
 use Cake\Datasource\ConnectionManager;
+use App\Service\ProductOffers;
 use App\Service\Vouchers;
 
 
@@ -39,6 +40,8 @@ class PromotionController extends AppController {
     {
         $this->request->allowMethod(['get', 'post']);
         $ready = Vouchers::installed();
+        $productOffers = $ready && ProductOffers::installed();
+        $targets = $productOffers ? ProductOffers::targets() : [];
         $error = null;
         $editing = (int)$this->request->getQuery('edit');
         $row = [];
@@ -53,17 +56,26 @@ class PromotionController extends AppController {
         }
         $campaigns = $ready ? Vouchers::campaigns() : [];
         $timezone = new \DateTimeZone('Asia/Ho_Chi_Minh');
+        $now = time();
         foreach ($campaigns as &$campaign) {
+            $flash = $campaign['kind'] === 'flash';
+            $campaign['state'] = empty($campaign['active']) ? 'Đã tắt'
+                : ((int)$campaign['starts_at'] > $now ? 'Sắp diễn ra'
+                    : ($campaign['ends_at'] !== null && (int)$campaign['ends_at'] <= $now ? 'Đã kết thúc' : 'Đang chạy'));
             foreach (['starts_at', 'ends_at', 'spend_from', 'spend_until'] as $field) {
                 if ($campaign[$field] === null) {
                     $campaign[$field] = '';
                     continue;
                 }
                 $at = (int)$campaign[$field];
-                if ($field === 'ends_at' || $field === 'spend_until') {
+                if ((!$flash && $field === 'ends_at') || $field === 'spend_until') {
                     $at--;
                 }
-                $campaign[$field] = (new \DateTimeImmutable('@' . $at))->setTimezone($timezone)->format('Y-m-d');
+                $date = (new \DateTimeImmutable('@' . $at))->setTimezone($timezone);
+                $campaign[$field] = $date->format('Y-m-d');
+                if ($flash && in_array($field, ['starts_at','ends_at'], true)) {
+                    $campaign[$field === 'starts_at' ? 'starts_time' : 'ends_time'] = $date->format('H:i');
+                }
             }
             if ($editing === (int)$campaign['id'] && !$row) {
                 $row = $campaign;
@@ -71,10 +83,11 @@ class PromotionController extends AppController {
         }
         unset($campaign);
         $row += ['kind' => 'common', 'scope' => 'all', 'discount_type' => 'fixed'];
-        $this->set(compact('ready', 'error', 'campaigns', 'row'));
+        $this->set(compact('ready', 'productOffers', 'targets', 'error', 'campaigns', 'row'));
         $this->set('saved', !$error && $this->request->getQuery('saved') === '1');
-        $this->set('kinds', Vouchers::KINDS);
-        $this->set('scopes', Vouchers::SCOPES);
+        $this->set('kinds', $productOffers ? Vouchers::KINDS : array_diff_key(Vouchers::KINDS, ['flash' => true]));
+        $this->set('scopes', $productOffers ? Vouchers::SCOPES + ProductOffers::SHOP_GROUPS : Vouchers::SCOPES);
+        $this->set('shopScopes', ProductOffers::SHOP_GROUPS);
         $this->set('path_menu', 'promotion');
         $this->set('title_for_layout', 'Mã ưu đãi MedUC');
     }

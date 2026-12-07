@@ -19,9 +19,13 @@
       const url=new URL(location.href);url.searchParams.delete('mon');
       history.replaceState(null,'',url.pathname+url.search+url.hash);
     }
-    const plans = new Map([...page.querySelectorAll('[data-package]')].map(el => [el.dataset.package, {
-      el, id: el.dataset.package, count: Number(el.dataset.count), amount: Number(el.dataset.amount), name: el.dataset.name
-    }]));
+    const plans = new Map([...page.querySelectorAll('[data-package]')].map(el => {
+      const offer = el.querySelector('[data-package-offer]');
+      return [el.dataset.package, {
+        el, id: el.dataset.package, count: Number(el.dataset.count), name: el.dataset.name,
+        setOfferCourses: offer ? window.MeducVouchers?.packageOffer?.(offer) : null
+      }];
+    }));
     const picker = page.querySelector('[data-course-dialog]');
     const search = picker.querySelector('[data-course-search]');
     const year = picker.querySelector('[data-year-filter]');
@@ -73,6 +77,7 @@
         const selected = p.id === selectedId;
         p.el.classList.toggle('is-selected', selected);
         p.el.querySelector('[data-register-plan]').setAttribute('aria-pressed', String(selected));
+        p.setOfferCourses?.(chosen.length === p.count ? chosen : null);
         if(kind==='document')return;
         const overflow=chosen.length>p.count;
         p.el.querySelector('[data-plan-count]').textContent = kind==='quiz'?(chosen.length?'Môn đã chọn':'Chọn 1 môn để luyện đề'):overflow ? `Đã chọn ${chosen.length} môn` : `Đã chọn ${chosen.length}/${p.count} môn`;

@@ -20,7 +20,7 @@
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261015" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.css?v=20261015" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-cart-20261126.js" defer></script>
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.js?v=20261015" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.js?v=20261207-offers" defer></script>
 
 <main class="mbd" id="book-detail" data-book-items="{$detail.items|json_encode|escape}" data-book-name="{$product.name|escape}">
     <nav class="mbd-shell mbd-breadcrumb" aria-label="Đường dẫn trang"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/sach-y-khoa">Sách Y khoa</a>{if !empty($subject)}<span aria-hidden="true">/</span><a href="{$this->Utilities->checkInternalUrl($subject.url)|escape}">{$subject.name|escape}</a>{/if}</nav>
@@ -43,7 +43,8 @@
             <div class="mbd-buy-box" id="book-buy">
                 <p class="mbd-buy-heading">CHỌN SÁCH ĐỒNG HÀNH CÙNG BẠN</p>
                 {if count($detail.items) > 1}<label class="mbd-edition">Ấn bản<select id="book-edition">{foreach from = $detail.items item = item key = index}<option value="{$index}">{$item.label|escape}</option>{/foreach}</select></label>{/if}
-                <div class="mbd-price"><strong data-book-current-price>{if !empty($first.current)}{$first.current|number_format:0:',':'.'}đ{else}Liên hệ tư vấn{/if}</strong><del data-book-old-price {if empty($first.discount)}hidden{/if}>{$first.price|default:0|number_format:0:',':'.'}đ</del><span data-book-discount {if empty($first.discount)}hidden{/if}>Giảm {$first.discount|default:0}%</span></div>
+                {$this->element('course_price/product_offer', ['product_id' => $product.id, 'sku' => 0])}
+                <div class="mbd-price" data-offer-regular><strong data-book-current-price>{if !empty($first.current)}{$first.current|number_format:0:',':'.'}đ{else}Liên hệ tư vấn{/if}</strong><del data-book-old-price {if empty($first.discount)}hidden{/if}>{$first.price|default:0|number_format:0:',':'.'}đ</del><span data-book-discount {if empty($first.discount)}hidden{/if}>Giảm {$first.discount|default:0}%</span></div>
                 {if !empty($detail.items)}
                     <div class="mbd-order-controls" data-book-order-controls hidden>
                         <label class="mbd-quantity-label" for="book-quantity">Số lượng</label><div class="mbd-quantity"><button type="button" data-book-quantity-minus aria-label="Giảm số lượng sách">−</button><input id="book-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><button type="button" data-book-quantity-plus aria-label="Tăng số lượng sách">+</button></div>

@@ -96,6 +96,8 @@
   function selectItem(index) {
     selected=index;
     const item=items[selected];
+    const offer=page.querySelector('[data-product-offer]');
+    if (offer) offer.dataset.offerSku=item.available ? item.id : 0;
     page.querySelector('[data-book-current-price]').textContent=item.current>0?money(item.current):'Liên hệ tư vấn';
     const old=page.querySelector('[data-book-old-price]'); old.textContent=money(item.price); old.hidden=!item.discount;
     const discount=page.querySelector('[data-book-discount]'); discount.textContent=`Giảm ${item.discount}%`; discount.hidden=!item.discount;

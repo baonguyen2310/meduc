@@ -31,8 +31,10 @@ final class CommercePurchases
     public static function create(array $customer,array $quote,callable $saveOrder,array $context=[],array $voucherInput=[]):array {
         return self::db()->transactional(function()use($customer,$quote,$saveOrder,$context,$voucherInput){
             $affiliate = [];
-            if ($voucherInput) {
-                $voucher = Vouchers::confirm($customer, $quote['package']['course_type'], (int)$quote['amount'], $voucherInput);
+            if ($voucherInput || ProductOffers::installed()) {
+                $voucher = Vouchers::confirm(
+                    $customer, $quote['package']['course_type'], (int)$quote['amount'], $voucherInput, ProductOffers::packageLines($quote)
+                );
                 $quote['amount'] = $voucher['total'];
                 if ($voucher['discounts'] || $voucher['partner']) {
                     $quote['vouchers'] = $voucher;

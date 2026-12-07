@@ -12,7 +12,7 @@ final class BookCheckout
         return BlouseProducts::physicalCategoryIds();
     }
 
-    public static function catalog(): array
+    public static function catalog(array $skuIds = []): array
     {
         $categories = TableRegistry::get('Categories');
         $categoryIds = self::categoryIds();
@@ -27,8 +27,12 @@ final class BookCheckout
         $productIds = TableRegistry::get('CategoriesProduct')->find()->where(['category_id IN' => $categoryIds])->all()->extract('product_id')->toList();
         if (!$productIds) return [];
         $table = TableRegistry::get('ProductsItem');
-        $rows = $table->queryListProductsItem(['filter' => ['lang' => LANGUAGE, 'status' => 1, 'display_product' => 1]])
-            ->where(['Products.id IN' => array_unique($productIds), 'Products.draft' => 0])->all();
+        $query = $table->queryListProductsItem(['filter' => ['lang' => LANGUAGE, 'status' => 1, 'display_product' => 1]])
+            ->where(['Products.id IN' => array_unique($productIds), 'Products.draft' => 0]);
+        if ($skuIds) {
+            $query->where(['ProductsItem.id IN' => $skuIds]);
+        }
+        $rows = $query->all();
         $result = [];
         foreach ($rows as $row) {
             $item = $table->formatProductItemDetail($row, LANGUAGE);
@@ -55,16 +59,26 @@ final class BookCheckout
     public static function quote(array $items): array
     {
         if (!$items || count($items) > 100) throw new \InvalidArgumentException('Vui lòng kiểm tra lại giỏ hàng.');
-        $catalog = self::catalog();
-        $result = $ordered = [];
-        foreach ($items as $item) {
-            if (!is_array($item)) throw new \InvalidArgumentException('Dữ liệu sản phẩm không hợp lệ.');
+        $ids = [];
+        foreach ($items as $key => $item) {
+            if (!is_array($item)) {
+                throw new \InvalidArgumentException('Dữ liệu sản phẩm không hợp lệ.');
+            }
             $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT);
+            if (!$id || $id < 1) {
+                throw new \InvalidArgumentException('Sản phẩm hoặc số lượng không hợp lệ. Vui lòng tải lại giỏ hàng.');
+            }
+            $ids[$key] = $id;
+        }
+        $catalog = self::catalog(array_values(array_unique($ids)));
+        $result = $ordered = [];
+        foreach ($items as $key => $item) {
+            $id = $ids[$key];
             $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
             // One SKU may appear on several lines, one per name to embroider.
             $embroidery = BlouseProducts::embroideryText($item['embroidery'] ?? '');
             $line = $id . "\n" . $embroidery;
-            if (!$id || !$quantity || $quantity < 1 || $quantity > 999 || empty($catalog[$id]) || isset($result[$line])) {
+            if (!$quantity || $quantity < 1 || $quantity > 999 || empty($catalog[$id]) || isset($result[$line])) {
                 throw new \InvalidArgumentException('Sản phẩm hoặc số lượng không hợp lệ. Vui lòng tải lại giỏ hàng.');
             }
             $product = $catalog[$id];

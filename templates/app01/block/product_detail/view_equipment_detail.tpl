@@ -41,7 +41,7 @@
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.css?v=20261015" rel="stylesheet">
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/equipment-detail.css?v=20261124" rel="stylesheet">
     <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-cart-20261126.js" defer></script>
-    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.js?v=20261124-equipment" defer></script>
+    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.js?v=20261207-offers" defer></script>
 
     <main class="mbd mbd-equipment" id="equipment-detail" data-book-items="{$detail.items|json_encode|escape}" data-book-name="{$product.name|escape}" data-product-noun="thiết bị" data-cart-label="giỏ hàng" data-stock-label="Thiết bị này">
         <nav class="mbd-shell mbd-breadcrumb" aria-label="Đường dẫn trang">
@@ -90,7 +90,8 @@
                             </select>
                         </label>
                     {/if}
-                    <div class="mbd-price">
+                    {$this->element('course_price/product_offer', ['product_id' => $product.id, 'sku' => 0])}
+                    <div class="mbd-price" data-offer-regular>
                         <strong data-book-current-price>{if !empty($first.current)}{$first.current|number_format:0:',':'.'}đ{else}Liên hệ tư vấn{/if}</strong>
                         <del data-book-old-price {if empty($first.discount)}hidden{/if}>{$first.price|default:0|number_format:0:',':'.'}đ</del>
                         <span data-book-discount {if empty($first.discount)}hidden{/if}>Giảm {$first.discount|default:0}%</span>

@@ -6,7 +6,7 @@
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-detail.css?v=20261015" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-20261126.css" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-cart-20261126.js" defer></script>
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-detail-20261126.js" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-detail-20261126.js?v=20261207-offers" defer></script>
 <main class="mbd mbl-detail" id="blouse-detail" data-blouse="{$detail.payload|json_encode|escape}" data-product-noun="áo blouse" data-cart-label="giỏ hàng">
     <nav class="mbd-shell mbd-breadcrumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span>/</span><a href="/ao-blouse">Áo blouse</a></nav>
     <section class="mbd-shell mbd-hero" aria-labelledby="blouse-product-title">
@@ -16,7 +16,8 @@
             {if !empty($product.description)}<p class="mbl-size-help">{$product.description|escape}</p>{/if}
         </div>
         <div class="mbd-copy"><p class="mbd-eyebrow">ÁO BLOUSE · CHO SINH VIÊN Y KHOA</p><h1 id="blouse-product-title">{$product.name|escape}</h1>
-            <div class="mbd-price mbl-price"><strong data-blouse-price>{if $detail.has_price}Chọn mẫu để xem giá{else}Giá đang cập nhật{/if}</strong><del data-blouse-old hidden></del><span data-blouse-discount hidden></span></div>
+            {$this->element('course_price/product_offer', ['product_id' => $product.id, 'sku' => 0])}
+            <div class="mbd-price mbl-price" data-offer-regular><strong data-blouse-price>{if $detail.has_price}Chọn mẫu để xem giá{else}Giá đang cập nhật{/if}</strong><del data-blouse-old hidden></del><span data-blouse-discount hidden></span></div>
             <p class="mbl-price-extra" data-blouse-extra hidden></p>
             <div class="mbd-buy-box mbl-buy-box">
                 {if !empty($detail.items)}

@@ -17,6 +17,7 @@ final class Vouchers
         'study' => 'Thưởng thời gian online',
         'loyalty' => 'Khách hàng thân thiết',
         'referral' => 'Mã giới thiệu',
+        'flash' => 'Flash Sale',
     ];
     public const SCOPES = [
         'all' => 'Tất cả đơn',
@@ -48,7 +49,7 @@ final class Vouchers
     public static function available(string $kind, int $now, int $customer = 0): bool
     {
         return self::installed() && (bool)self::db()->execute(
-            "SELECT 1 FROM voucher_campaigns c WHERE c.scope IN ('all',?,?) AND c.active=1 AND c.starts_at<=?
+            "SELECT 1 FROM voucher_campaigns c WHERE c.kind<>'flash' AND c.scope IN ('all',?,?) AND c.active=1 AND c.starts_at<=?
              AND (c.ends_at IS NULL OR c.ends_at>?) AND (c.kind<>'study' OR (?='knowledge' AND ? > 0 AND EXISTS (
                 SELECT 1 FROM voucher_grants g WHERE g.campaign_id=c.id AND g.customer_id=?
                 AND g.period_start=? AND g.used_at IS NULL AND g.expires_at>?
@@ -59,8 +60,12 @@ final class Vouchers
 
     public static function campaigns(): array
     {
+        $offers = ProductOffers::installed();
+        $fields = $offers ? ', offer.product_id, offer.badge, (offer.campaign_id IS NOT NULL) AS auto_apply' : '';
+        $join = $offers ? ' LEFT JOIN voucher_product_offers offer ON offer.campaign_id=v.id' : '';
         return self::db()->execute(
-            'SELECT v.*, c.code AS partner_code FROM voucher_campaigns v LEFT JOIN customers c ON c.id=v.partner_id ORDER BY v.id DESC'
+            'SELECT v.*, c.code AS partner_code' . $fields . ' FROM voucher_campaigns v'
+            . ' LEFT JOIN customers c ON c.id=v.partner_id' . $join . ' ORDER BY v.id DESC'
         )->fetchAll('assoc');
     }
 
@@ -152,7 +157,8 @@ final class Vouchers
     public static function saveCampaign(int $id, array $input): void
     {
         $row = self::campaignData($input);
-        self::db()->transactional(function ($db) use ($id, $row) {
+        $offer = self::productRule($row, $input);
+        self::db()->transactional(function ($db) use ($id, $row, $offer) {
             if ($id) {
                 $kind = $db->execute('SELECT kind FROM voucher_campaigns WHERE id=? FOR UPDATE', [$id])->fetchColumn(0);
                 if (!$kind || $kind !== $row['kind']) {
@@ -169,7 +175,38 @@ final class Vouchers
             } else {
                 $db->insert('voucher_campaigns', $row);
             }
+            if (ProductOffers::installed()) {
+                $campaignId = $id ?: (int)$db->execute('SELECT LAST_INSERT_ID()')->fetchColumn(0);
+                $db->delete('voucher_product_offers', ['campaign_id' => $campaignId]);
+                if ($offer !== null) {
+                    $db->insert('voucher_product_offers', ['campaign_id' => $campaignId] + $offer);
+                }
+            }
         });
+    }
+
+    private static function productRule(array $row, array $input): ?array
+    {
+        $flash = $row['kind'] === 'flash';
+        if (!$flash && ($row['kind'] !== 'common' || empty($input['auto_apply']))) {
+            return null;
+        }
+        if (!ProductOffers::installed()) {
+            throw new InvalidArgumentException('Cần cập nhật bảng dữ liệu ưu đãi sản phẩm trước khi bật tính năng.');
+        }
+        $badge = trim((string)($input['badge'] ?? ''));
+        if (mb_strlen($badge) > 36) {
+            throw new InvalidArgumentException('Nhãn ưu đãi tối đa 36 ký tự.');
+        }
+
+        $productId = $flash && !empty($input['product_id']) ? filter_var($input['product_id'], FILTER_VALIDATE_INT) : null;
+        if ($productId !== null) {
+            $target = $productId > 0 ? (ProductOffers::targets()[$productId] ?? null) : null;
+            if (!$target || ($row['scope'] !== 'all' && !in_array($row['scope'], $target['scopes'], true))) {
+                throw new InvalidArgumentException('Sản phẩm đã chọn phải thuộc nhóm áp dụng.');
+            }
+        }
+        return ['product_id' => $productId, 'badge' => $badge !== '' ? $badge : null];
     }
 
     private static function campaignData(array $input): array
@@ -179,14 +216,20 @@ final class Vouchers
         $name = trim((string)($input['name'] ?? ''));
         $type = (string)($input['discount_type'] ?? '');
         $value = filter_var($input['discount_value'] ?? null, FILTER_VALIDATE_INT);
-        if (!isset(self::KINDS[$kind], self::SCOPES[$scope]) || $name === '' || mb_strlen($name) > 160
+        $scopes = $kind === 'flash' ? self::SCOPES + ProductOffers::SHOP_GROUPS : self::SCOPES;
+        if (!isset(self::KINDS[$kind], $scopes[$scope]) || $name === '' || mb_strlen($name) > 160
             || !in_array($type, ['fixed', 'percent'], true) || !$value || $value < 1
-            || $value > ($type === 'percent' ? 100 : 999999999999)) {
+            || $value > ($type === 'percent' ? ($kind === 'flash' ? 99 : 100) : 999999999999)) {
             throw new InvalidArgumentException('Kiểm tra tên, loại mã, phạm vi và mức giảm.');
         }
 
-        $starts = self::date($input['starts_at'] ?? '');
-        $ends = self::date($input['ends_at'] ?? '', true);
+        if ($kind === 'flash') {
+            $starts = self::dateTime($input['starts_at'] ?? '', $input['starts_time'] ?? '');
+            $ends = self::dateTime($input['ends_at'] ?? '', $input['ends_time'] ?? '');
+        } else {
+            $starts = self::date($input['starts_at'] ?? '');
+            $ends = self::date($input['ends_at'] ?? '', true);
+        }
         if ($starts === null || ($ends !== null && $ends <= $starts)) {
             throw new InvalidArgumentException('Kiểm tra ngày bắt đầu và kết thúc sử dụng mã.');
         }
@@ -229,6 +272,16 @@ final class Vouchers
             $row['partner_id'] = $partner['id'];
         }
         return $row;
+    }
+
+    private static function dateTime($day, $clock): int
+    {
+        $value = $day . ' ' . $clock;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $value, new DateTimeZone('Asia/Ho_Chi_Minh'));
+        if (!$date || $date->format('Y-m-d H:i') !== $value || $date->getTimestamp() < 0) {
+            throw new InvalidArgumentException('Flash Sale cần ngày và giờ bắt đầu, kết thúc theo giờ Việt Nam.');
+        }
+        return $date->getTimestamp();
     }
 
     private static function date($value, bool $throughDay = false): ?int
@@ -449,7 +502,7 @@ final class Vouchers
         if (is_string($value)) {
             $value = json_decode($value, true);
         }
-        if (!is_array($value) || count($value) > count(self::KINDS)) {
+        if (!is_array($value) || count($value) > count(self::KINDS) - 1) {
             throw new InvalidArgumentException('Chọn tối đa một mã cho mỗi loại ưu đãi.');
         }
         $codes = [];
@@ -463,10 +516,11 @@ final class Vouchers
         return array_values(array_unique($codes));
     }
 
-    public static function quote(array $customer, string $kind, int $base, array $data, bool $lock = false): array
+    public static function quote(array $customer, string $kind, int $base, array $data, bool $lock = false, array $lines = []): array
     {
         $codes = self::codes($data['voucher_codes'] ?? []);
-        $result = ['base' => $base, 'total' => $base, 'discounts' => [], 'partner' => null];
+        $now = time();
+        $result = ['base' => $base, 'total' => $base, 'discounts' => [], 'partner' => null, 'server_at' => $now];
         if (!self::installed()) {
             if ($codes) {
                 throw new InvalidArgumentException('Ưu đãi đang được cập nhật.');
@@ -474,7 +528,6 @@ final class Vouchers
             return $result;
         }
         $owner = (int)($customer['id'] ?? 0);
-        $now = time();
         $referral = $data['voucher_referral'] ?? '';
         $result['partner'] = is_string($referral) ? self::partner(trim($referral)) : null;
         if ($result['partner'] && (int)$result['partner']['id'] === $owner) {
@@ -498,7 +551,7 @@ final class Vouchers
             } else {
                 $campaign = self::db()->execute('SELECT * FROM voucher_campaigns WHERE code=?' . $campaignLock, [$code])->fetch('assoc');
             }
-            if (!$campaign || !self::applies($campaign, $kind, $now)) {
+            if (!$campaign || $campaign['kind'] === 'flash' || !self::applies($campaign, $kind, $now)) {
                 throw new InvalidArgumentException('Mã ' . $code . ' đã hết hạn hoặc chưa áp dụng cho đơn này.');
             }
             if ($campaign['kind'] === 'study' && (int)($grant['period_start'] ?? 0) !== WeeklyOnlineTime::week($now)[0]) {
@@ -521,59 +574,193 @@ final class Vouchers
                 }
                 $result['partner'] = $partner;
             }
-            $selected[$campaign['kind']] = [$campaign, $grant, $code, false];
-        }
-
-        if (!isset($selected['referral']) && $result['partner'] && empty($data['voucher_skip_referral'])) {
-            $campaign = self::db()->execute(
-                "SELECT * FROM voucher_campaigns WHERE kind='referral' AND partner_id=? AND active=1
-                 AND scope IN ('all',?,?) AND starts_at<=? AND (ends_at IS NULL OR ends_at>?) ORDER BY id DESC LIMIT 1" . $campaignLock,
-                [$result['partner']['id'], $kind, self::groupScope($kind), $now, $now]
-            )->fetch('assoc');
-            if ($campaign) {
-                $selected['referral'] = [$campaign, null, $campaign['code'], true];
-            }
-        }
-
-        foreach (self::KINDS as $type => $label) {
-            if (!isset($selected[$type])) {
-                continue;
-            }
-            [$campaign, $grant, $code, $automatic] = $selected[$type];
-            $discount = $type === 'study' ? $campaign : ($grant ?? []);
-            $value = (int)($discount['discount_value'] ?? $campaign['discount_value']);
-            $discountType = $discount['discount_type'] ?? $campaign['discount_type'];
-            $amount = $discountType === 'percent'
-                ? intdiv($base, 100) * $value + intdiv(($base % 100) * $value, 100)
-                : $value;
-            if ($automatic && ($amount < 1 || $amount >= $result['total'])) {
-                continue;
-            }
-            $amount = min($result['total'], $amount);
-            if ($amount < 1) {
+            $line = self::discountLine($campaign, $grant, $code, $base, false);
+            if ($line['amount'] < 1) {
                 throw new InvalidArgumentException('Mã ' . $code . ' không tạo khoản giảm cho đơn này.');
             }
-            $result['total'] -= $amount;
-            $result['discounts'][] = [
-                'kind' => $type, 'label' => $label, 'name' => $campaign['name'], 'amount' => $amount, 'code' => $code,
-                'campaign_id' => (int)$campaign['id'], 'grant_id' => $grant ? (int)$grant['id'] : null,
-            ];
+            $selected[$campaign['kind']] = $line;
         }
-        if ($result['total'] < 1) {
+
+        $remaining = $base - array_sum(array_column($selected, 'amount'));
+        if ($remaining < 1) {
             throw new InvalidArgumentException('Luồng thanh toán hiện cần số tiền dương. Hãy đổi mã hoặc chọn thêm sản phẩm.');
+        }
+
+        $automatic = ProductOffers::installed() && !empty($data['voucher_auto']);
+        $choices = self::productChoices($kind, $base, $lines, $now, $automatic, $lock);
+        if ($automatic && $owner > 0 && (int)($customer['status'] ?? 0) === 1) {
+            $choices += self::personalChoices($customer, $kind, $base, $now, $lock, $spend);
+        }
+        if (!isset($selected['referral']) && $result['partner'] && empty($data['voucher_skip_referral'])) {
+            $limit = $automatic ? '' : ' LIMIT 1';
+            $campaigns = self::db()->execute(
+                "SELECT * FROM voucher_campaigns WHERE kind='referral' AND partner_id=? AND active=1
+                 AND scope IN ('all',?,?) AND starts_at<=? AND (ends_at IS NULL OR ends_at>?)
+                 ORDER BY id DESC" . $limit . $campaignLock,
+                [$result['partner']['id'], $kind, self::groupScope($kind), $now, $now]
+            )->fetchAll('assoc');
+            foreach ($campaigns as $campaign) {
+                $choices['referral'][] = self::discountLine($campaign, null, $campaign['code'], $base, true);
+            }
+        }
+        $best = self::bestChoices(array_diff_key($choices, $selected), $remaining - 1);
+        foreach ($best as $type => $line) {
+            if ($lock && $type === 'loyalty' && $line['grant_id'] === null) {
+                $campaign = self::db()->execute('SELECT * FROM voucher_campaigns WHERE id=? LOCK IN SHARE MODE',
+                    [$line['campaign_id']])->fetch('assoc');
+                $grant = self::grant($campaign, $owner, 0, $line['expires_at'], $now);
+                if (!$grant || $grant['used_at'] !== null || ($grant['expires_at'] !== null && (int)$grant['expires_at'] <= $now)) {
+                    throw new InvalidArgumentException('Ưu đãi vừa thay đổi. Vui lòng kiểm tra lại đơn.');
+                }
+                $line = self::discountLine($campaign, $grant, $grant['code'], $base, true);
+            }
+            $selected[$type] = $line;
+        }
+
+        $result['discounts'] = array_values(array_replace(array_intersect_key(self::KINDS, $selected), $selected));
+        $result['total'] = $base - array_sum(array_column($result['discounts'], 'amount'));
+        if ($result['total'] < 1) {
+            throw new InvalidArgumentException('Ưu đãi vừa thay đổi. Vui lòng kiểm tra lại đơn.');
         }
         return $result;
     }
 
+    private static function discountLine(array $campaign, ?array $grant, string $code, int $base, bool $automatic): array
+    {
+        $kind = $campaign['kind'];
+        $discount = $kind === 'study' ? $campaign : ($grant ?? []);
+        $value = (int)($discount['discount_value'] ?? $campaign['discount_value']);
+        $type = $discount['discount_type'] ?? $campaign['discount_type'];
+        $amount = $type === 'percent'
+            ? intdiv($base, 100) * $value + intdiv(($base % 100) * $value, 100)
+            : $value;
+        $expiries = array_filter([$campaign['ends_at'] ?? null, $grant['expires_at'] ?? null]);
+        return [
+            'kind' => $kind, 'label' => self::KINDS[$kind], 'name' => $campaign['name'],
+            'amount' => $amount, 'code' => $code, 'campaign_id' => (int)$campaign['id'],
+            'grant_id' => isset($grant['id']) ? (int)$grant['id'] : null, 'automatic' => $automatic,
+            'expires_at' => $expiries ? (int)min($expiries) : null, 'badge' => $campaign['badge'] ?? null,
+        ];
+    }
+
+    private static function productChoices(string $kind, int $base, array $lines, int $now, bool $auto, bool $lock): array
+    {
+        if (!ProductOffers::installed()) {
+            return [];
+        }
+        $shopScopes = $kind === 'shop' ? ",'book','equipment','blouse'" : '';
+        $eligibleKinds = $auto ? "'flash','common'" : "'flash'";
+        $rows = self::db()->execute(
+            "SELECT c.*, offer.product_id, offer.badge
+             FROM voucher_campaigns c JOIN voucher_product_offers offer ON offer.campaign_id=c.id
+             WHERE c.kind IN ($eligibleKinds) AND c.scope IN ('all',?,?$shopScopes)
+               AND c.active=1 AND c.starts_at<=? AND (c.ends_at IS NULL OR c.ends_at>?)
+             ORDER BY c.id DESC" . ($lock ? ' LOCK IN SHARE MODE' : ''),
+            [$kind, self::groupScope($kind), $now, $now]
+        )->fetchAll('assoc');
+        $choices = [];
+        foreach ($rows as $campaign) {
+            $flash = $campaign['kind'] === 'flash';
+            $subtotal = $flash ? ProductOffers::flashSubtotal($campaign, $kind, $base, $lines) : $base;
+            if ($subtotal < 1) {
+                continue;
+            }
+            $code = $flash ? 'FLASH-' . $campaign['id'] : $campaign['code'];
+            $line = self::discountLine($campaign, null, $code, $subtotal, true);
+            $line['amount'] = min($subtotal, $line['amount']);
+            $choices[$campaign['kind']][] = $line;
+        }
+        return $choices;
+    }
+
+    private static function personalChoices(array $customer, string $kind, int $base, int $now, bool $lock, array &$spend): array
+    {
+        $week = WeeklyOnlineTime::week($now)[0];
+        $rows = self::db()->execute(
+            "SELECT c.*, g.id AS grant_id, g.code AS grant_code, g.used_at, g.expires_at,
+                g.discount_type AS grant_type, g.discount_value AS grant_value
+             FROM voucher_campaigns c LEFT JOIN voucher_grants g
+               ON g.campaign_id=c.id AND g.customer_id=? AND g.period_start=IF(c.kind='study',?,0)
+             WHERE c.kind IN ('loyalty','study') AND c.active=1 AND c.starts_at<=?
+                AND (c.ends_at IS NULL OR c.ends_at>?) AND c.scope IN ('all',?,?)
+             ORDER BY c.id DESC" . ($lock ? ' LOCK IN SHARE MODE' : ''),
+            [(int)$customer['id'], $week, $now, $now, $kind, self::groupScope($kind)]
+        )->fetchAll('assoc');
+        $choices = [];
+        foreach ($rows as $campaign) {
+            if (!self::applies($campaign, $kind, $now) || $campaign['used_at'] !== null
+                || ($campaign['expires_at'] !== null && (int)$campaign['expires_at'] <= $now)) {
+                continue;
+            }
+            $type = $campaign['kind'];
+            $grant = $campaign['grant_id'] === null ? null : [
+                'id' => $campaign['grant_id'], 'expires_at' => $campaign['expires_at'],
+                'discount_type' => $campaign['grant_type'], 'discount_value' => $campaign['grant_value'],
+            ];
+            if (($type === 'study' && !$grant)
+                || ($type === 'loyalty' && !self::reachedLoyaltyThreshold($customer, $campaign, $spend))) {
+                continue;
+            }
+            $choices[$type][] = self::discountLine($campaign, $grant, $campaign['grant_code'] ?? '', $base, true);
+        }
+        return $choices;
+    }
+
+    /** One eligible code per kind. A smaller code may beat the largest code when combined with others. */
+    private static function bestChoices(array $choices, int $limit): array
+    {
+        $groups = [];
+        foreach ($choices as $kind => $lines) {
+            $byAmount = [];
+            foreach ($lines as $line) {
+                $amount = $line['amount'];
+                if ($amount > 0 && $amount <= $limit && !isset($byAmount[$amount])) {
+                    $byAmount[$amount] = $line;
+                }
+            }
+            if ($byAmount) {
+                krsort($byAmount, SORT_NUMERIC);
+                $groups[] = [$kind, $byAmount];
+            }
+        }
+        $upper = [count($groups) => 0];
+        for ($i = count($groups) - 1; $i >= 0; --$i) {
+            $upper[$i] = $upper[$i + 1] + (int)array_key_first($groups[$i][1]);
+        }
+        $best = [];
+        $saving = 0;
+        $search = function (int $i, int $current, array $picked) use (&$search, &$best, &$saving, $groups, $upper, $limit): void {
+            if ($current > $saving) {
+                $best = $picked;
+                $saving = $current;
+            }
+            if ($saving === $limit || $current + $upper[$i] <= $saving || $i === count($groups)) {
+                return;
+            }
+            [$kind, $lines] = $groups[$i];
+            foreach ($lines as $amount => $line) {
+                if ($current + $amount <= $limit) {
+                    $search($i + 1, $current + $amount, $picked + [$kind => $line]);
+                }
+                if ($saving === $limit) {
+                    return;
+                }
+            }
+            $search($i + 1, $current, $picked);
+        };
+        $search(0, 0, []);
+        return $best;
+    }
+
     public static function checkoutInput(array $input): array
     {
-        return array_intersect_key($input, array_flip(['voucher_codes', 'voucher_referral', 'voucher_expected_amount', 'voucher_skip_referral']));
+        return array_intersect_key($input, array_flip(['voucher_codes', 'voucher_referral', 'voucher_expected_amount', 'voucher_skip_referral', 'voucher_auto']));
     }
 
     /** Re-evaluate within the same transaction that creates the order and records its uses. */
-    public static function confirm(array $customer, string $kind, int $base, array $data): array
+    public static function confirm(array $customer, string $kind, int $base, array $data, array $lines = []): array
     {
-        $quote = self::quote($customer, $kind, $base, $data, true);
+        $quote = self::quote($customer, $kind, $base, $data, true, $lines);
         $expected = $data['voucher_expected_amount'] ?? null;
         if (($quote['discounts'] || $expected !== null) && filter_var($expected, FILTER_VALIDATE_INT) !== $quote['total']) {
             throw new InvalidArgumentException('Ưu đãi hoặc giá đã thay đổi. Kiểm tra lại số tiền trước khi đặt hàng.');

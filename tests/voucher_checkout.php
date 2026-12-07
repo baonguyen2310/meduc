@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Service\CommercePurchases;
+use App\Service\ProductOffers;
 use App\Service\Vouchers;
 use App\Service\WeeklyOnlineTime;
 use Cake\Datasource\ConnectionManager;
@@ -77,6 +78,7 @@ function shopFixture($db, int $form, array $payload, int $created): int
 
 $db = ConnectionManager::get('default');
 expectVoucher(WeeklyOnlineTime::installed() && CommercePurchases::installed(), 'Apply the voucher, online rewards and commerce migrations first.');
+expectVoucher(ProductOffers::installed(), 'Apply voucher_product_offers.sql to the fixture database.');
 $db->enableSavePoints(true);
 $db->begin();
 try {
@@ -211,6 +213,70 @@ try {
     rejectsVoucher(fn() => Vouchers::quote($buyer, 'shop', 300000, ['voucher_codes' => [$common, $shopOnly]]));
     rejectsVoucher(fn() => Vouchers::quote($buyer, 'knowledge', 50000, ['voucher_codes' => [$loyaltyCode]]));
 
+    // A larger individual code can cost more when it rules out another type.
+    $db->begin();
+    try {
+        $look = ['voucher_auto' => '1'];
+        Vouchers::saveCampaign(0, ['kind' => 'common', 'scope' => 'knowledge', 'code' => 'PUBLIC-A-' . $suffix,
+            'discount_value' => 80000, 'auto_apply' => 1] + $program);
+        Vouchers::saveCampaign(0, ['kind' => 'common', 'scope' => 'knowledge', 'code' => 'PUBLIC-B-' . $suffix,
+            'discount_value' => 24000, 'auto_apply' => 1, 'badge' => 'Ưu đãi mùa thi'] + $program);
+        Vouchers::saveCampaign(0, ['kind' => 'common', 'scope' => 'knowledge', 'code' => 'MANUAL-' . $suffix,
+            'discount_value' => 99000] + $program);
+        $anonymous = Vouchers::quote([], 'knowledge', 100000, $look);
+        expectVoucher($anonymous['total'] === 20000 && count($anonymous['discounts']) === 1,
+            'Signed-out price leaked a private/manual code or missed the strongest public code.');
+        $best = Vouchers::quote($buyer, 'knowledge', 100000, $look);
+        expectVoucher($best['total'] === 6000 && count($best['discounts']) === 3
+            && in_array('PUBLIC-B-' . $suffix, array_column($best['discounts'], 'code'), true),
+            'Best combination chose the largest standalone code instead of maximizing real savings.');
+        expectVoucher(count(Vouchers::personalOffers($buyer, 'knowledge', $now)) === 2,
+            'Preview consumed a personal voucher.');
+        $confirmed = Vouchers::confirm($buyer, 'knowledge', 100000, ['voucher_expected_amount' => 6000] + $look);
+        expectVoucher($confirmed['discounts'] === $best['discounts'], 'Checkout changed the advertised best offer.');
+        $db->execute('UPDATE voucher_grants SET used_at=? WHERE code=?', [$now, $offers['study']['code']]);
+        rejectsVoucher(fn() => Vouchers::confirm($buyer, 'knowledge', 100000, ['voucher_expected_amount' => 6000] + $look));
+    } finally {
+        $db->rollback();
+    }
+
+    $db->begin();
+    try {
+        $name = 'Flash fixture ' . $suffix;
+        $before = $today->modify('-1 day')->format('Y-m-d');
+        $after = $today->modify('+1 day')->format('Y-m-d');
+        Vouchers::saveCampaign(0, [
+            'kind' => 'flash', 'name' => $name, 'scope' => 'book', 'discount_type' => 'percent',
+            'discount_value' => 20, 'starts_at' => $before, 'ends_at' => $after,
+            'starts_time' => '07:00', 'ends_time' => '20:30', 'badge' => 'Áp dụng hôm nay',
+        ] + $program);
+        $id = (int)$db->execute("SELECT id FROM voucher_campaigns WHERE name=? AND kind='flash'", [$name])->fetchColumn(0);
+        $lines = [
+            ['product_id' => 11, 'amount' => 80000, 'groups' => ['book']],
+            ['product_id' => 12, 'amount' => 20000, 'groups' => ['book']],
+            ['product_id' => 13, 'amount' => 100000, 'groups' => ['equipment']],
+        ];
+        $group = Vouchers::quote([], 'shop', 200000, [], false, $lines);
+        expectVoucher($group['total'] === 180000 && count($group['discounts']) === 1,
+            'A group Flash Sale did not discount exactly the eligible products.');
+        $expiry = new DateTimeImmutable($after . ' 20:30', $tz);
+        expectVoucher($group['discounts'][0]['expires_at'] === $expiry->getTimestamp()
+            && $group['discounts'][0]['badge'] === 'Áp dụng hôm nay', 'Flash Sale expiry or badge differs from admin settings.');
+
+        $db->update('voucher_product_offers', ['product_id' => 11], ['campaign_id' => $id]);
+        $single = Vouchers::quote([], 'shop', 200000, [], false, $lines);
+        expectVoucher($single['total'] === 184000, 'A single-product Flash Sale discounted other products.');
+        $stays = Vouchers::confirm($buyer, 'shop', 200000, ['voucher_expected_amount' => 184000], $lines);
+        expectVoucher($stays['total'] === $single['total'], 'Shop checkout changed the Flash Sale price.');
+
+        $db->update('voucher_campaigns', ['ends_at' => $now], ['id' => $id]);
+        rejectsVoucher(fn() => Vouchers::confirm($buyer, 'shop', 200000, ['voucher_expected_amount' => 184000], $lines));
+        expectVoucher(Vouchers::quote([], 'shop', 200000, [], false, $lines)['total'] === 200000,
+            'An expired Flash Sale continued to reduce prices.');
+    } finally {
+        $db->rollback();
+    }
+
     $input = ['voucher_codes' => [$common, $loyaltyCode, $offers['study']['code']],
         'voucher_referral' => $partner['code'], 'voucher_expected_amount' => 185000];
     $quote = Vouchers::quote($buyer, 'knowledge', 300000, $input);
@@ -225,7 +291,7 @@ try {
     rejectsVoucher(fn() => Vouchers::quote($partner, 'knowledge', 300000, ['voucher_codes' => [$referral]]));
     rejectsVoucher(fn() => Vouchers::confirm($buyer, 'knowledge', 300000, ['voucher_expected_amount' => 1] + $input));
 
-    $purchaseQuote = ['amount' => 300000, 'courses' => [['id' => 1, 'item_id' => 1]], 'package' => [
+    $purchaseQuote = ['amount' => 300000, 'courses' => [['id' => 1, 'item_id' => 1, 'name' => 'Khoá kiểm thử']], 'package' => [
         'id' => 1, 'name' => 'Gói kiểm thử', 'list_name' => 'Voucher fixture', 'course_type' => 'knowledge',
         'duration_months' => 6, 'credit_count' => 0, 'price' => 400000,
     ]];

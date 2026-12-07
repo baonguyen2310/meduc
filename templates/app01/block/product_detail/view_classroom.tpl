@@ -234,9 +234,12 @@
                 </section>
             {/if}
             <div class="mcr-buy-payment">
-                <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
-                <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
-                {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
+                {if $entry_offer}{$this->element('course_price/product_offer', ['product_id' => $product.id])}{/if}
+                <div data-offer-regular>
+                    <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
+                    <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
+                    {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
+                </div>
             </div>
         {/if}
         <div class="mcr-buy-actions">

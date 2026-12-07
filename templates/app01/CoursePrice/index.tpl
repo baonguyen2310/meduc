@@ -38,8 +38,16 @@
         <article class="mpr-package{if $p.recommended} is-recommended{/if}" data-package="{$p.id}" data-count="{$p.course_count}" data-amount="{$p.amount}" data-name="{$p.name|escape}">
           <div class="mpr-package-heading"><h2>{if $list.course_type=='quiz'}{if $p.duration_months==12}1 <span>năm</span>{else}{$p.duration_months} <span>tháng</span>{/if}{elseif $list.course_type=='document'}{$p.credit_count} <span>lượt tải</span>{elseif $p.bonus_count}{$p.course_count-$p.bonus_count}<span class="mpr-bonus"> + {$p.bonus_count}</span> <span>môn học</span>{else}{$p.course_count} <span>môn học</span>{/if}</h2>{if $p.recommended}<span class="mpr-tag">{if $p.bonus_count}Ưu đãi tốt nhất{else}Tiết kiệm nhất{/if}</span>{/if}</div>
           {capture name=mpr_plan_price}
-            <div class="mpr-price-panel"><span class="mpr-price-label">{if $list.course_type=='document'}Trọn gói{elseif $list.course_type=='quiz'}Giá gói{else}Học phí{/if}</span>
             {$show_price_term = isset($p.unit_amount)}
+            {$unit_count = 0}
+            {$unit_label = 'lượt'}
+            {if $list.course_type=='quiz'}{$unit_label = 'tháng'}{/if}
+            {if $show_price_term}
+              {if $list.course_type=='quiz'}{$unit_count = $p.duration_months}{else}{$unit_count = $p.credit_count}{/if}
+            {/if}
+            <div class="mpr-plan-pricing">
+            {$this->element('course_price/product_offer', ['package_id' => $p.id, 'description' => $p.name, 'unit_count' => $unit_count, 'unit_label' => $unit_label])}
+            <div class="mpr-price-panel" data-offer-regular><span class="mpr-price-label">{if $list.course_type=='document'}Trọn gói{elseif $list.course_type=='quiz'}Giá gói{else}Học phí{/if}</span>
             <div class="mpr-price{if $show_price_term} mpr-price--with-term{/if}">
               <span>{$p.amount|number_format:0:',':'.'}{if $show_price_term} {/if}<small>đ</small></span>
               {if $show_price_term}<span class="mpr-price-term">/ {if $list.course_type=='quiz'}{$p.duration_months} tháng{else}{$p.credit_count} lượt{/if}</span>{/if}
@@ -47,9 +55,10 @@
             <div class="mpr-price-meta">{if $p.saving}<del>{$p.price|number_format:0:',':'.'}đ</del><span class="mpr-saving">Tiết kiệm {$p.saving}%</span>{else}<span>{if $list.course_type=='document'}Thanh toán một lần{elseif $list.course_type=='quiz'}Trọn thời hạn đã chọn{else}Học phí trọn gói{/if}</span>{/if}</div>
             {if $show_price_term}
               <p class="mpr-unit-price">
-                Bình quân: <strong>{$p.unit_amount|number_format:0:',':'.'} đ / {if $list.course_type=='quiz'}tháng{else}lượt{/if}</strong>
+                Bình quân: <strong>{$p.unit_amount|number_format:0:',':'.'} đ / {$unit_label}</strong>
               </p>
             {/if}
+            </div>
             </div>
           {/capture}
           {if $list.course_type=='document'}{$smarty.capture.mpr_plan_price}{/if}

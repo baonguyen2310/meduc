@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Lib\BookCheckout;
 use App\Service\CheckoutContact;
 use App\Service\CoursePricing;
+use App\Service\ProductOffers;
 use App\Service\Vouchers;
 use App\Service\WeeklyOnlineTime;
 use InvalidArgumentException;
@@ -29,8 +30,7 @@ class VoucherController extends AppController
         }
 
         $input = (array)$this->request->getData();
-        $member = $this->request->getSession()->read(MEMBER) ?: [];
-        $customer = CheckoutContact::customer((int)($member['id'] ?? 0));
+        $customer = $this->currentCustomer();
 
         try {
             if (($input['source'] ?? '') === 'shop') {
@@ -41,21 +41,100 @@ class VoucherController extends AppController
                 $products = BookCheckout::quote(is_array($items) ? $items : []);
                 $base = (int)round(array_sum(array_column($products, 'total')));
                 $kind = 'shop';
+                $lines = ProductOffers::shopLines($products);
             } elseif (($input['source'] ?? '') === 'package') {
                 $plan = CoursePricing::quote((int)($input['package_id'] ?? 0), is_array($input['course_ids'] ?? null) ? $input['course_ids'] : []);
                 $base = (int)$plan['amount'];
                 $kind = $plan['package']['course_type'];
+                $lines = ProductOffers::packageLines($plan);
             } else {
                 throw new InvalidArgumentException('Chọn sản phẩm hoặc gói để kiểm tra ưu đãi.');
             }
             $now = time();
             $enabled = Vouchers::available($kind, $now, (int)($customer['id'] ?? 0));
             $offers = $enabled ? Vouchers::personalOffers($customer, $kind, $now) : [];
-            $quote = Vouchers::quote($customer, $kind, $base, $input);
-            return $this->json(200, '', $quote + ['enabled' => $enabled, 'offers' => $offers]);
+            $quote = Vouchers::quote($customer, $kind, $base, $input, false, $lines);
+            return $this->json(200, '', $quote + [
+                'enabled' => $enabled || (bool)$quote['discounts'],
+                'auto_available' => ProductOffers::installed(),
+                'offers' => $offers,
+            ]);
         } catch (InvalidArgumentException $e) {
             return $this->json(422, $e->getMessage());
         }
+    }
+
+    /** Purchasable single-item offer, before the visitor opens checkout. */
+    public function product($productId = null)
+    {
+        $this->request->allowMethod(['get']);
+        $id = (int)$productId;
+        if ($id < 1 || !Vouchers::installed() || !ProductOffers::installed()) {
+            return $this->json(200, '', ['enabled' => false]);
+        }
+        try {
+            $sku = (int)$this->request->getQuery('sku');
+            if ($sku > 0) {
+                $items = BookCheckout::quote([['id' => $sku, 'quantity' => 1]]);
+                $item = $items[0];
+                if ((int)$item['product_id'] !== $id) {
+                    return $this->json(200, '', ['enabled' => false]);
+                }
+                $lines = ProductOffers::shopLines($items);
+                $base = (int)round($item['total']);
+                $regular = (int)round($item['price']);
+                $kind = 'shop';
+                $months = 0;
+            } else {
+                $entry = CoursePricing::startingOffer($id);
+                if (!$entry) {
+                    return $this->json(200, '', ['enabled' => false]);
+                }
+                $plan = CoursePricing::quote((int)$entry['id'], [$id]);
+                $lines = ProductOffers::packageLines($plan);
+                $base = (int)$plan['amount'];
+                $regular = (int)$entry['price'];
+                $kind = $plan['package']['course_type'];
+                $months = $kind === 'quiz' ? (int)$entry['duration_months'] : 0;
+            }
+
+            return $this->displayOffer($kind, $base, $regular, $lines, $months);
+        } catch (InvalidArgumentException $error) {
+            return $this->json(200, '', ['enabled' => false]);
+        }
+    }
+
+    public function packageOffer($packageId = null)
+    {
+        $this->request->allowMethod(['get']);
+        if ((int)$packageId < 1 || !Vouchers::installed() || !ProductOffers::installed()) {
+            return $this->json(200, '', ['enabled' => false]);
+        }
+        try {
+            $selection = $this->request->getQuery('course_ids', []);
+            $plan = CoursePricing::quote((int)$packageId, is_array($selection) ? $selection : []);
+            return $this->displayOffer($plan['package']['course_type'], (int)$plan['amount'],
+                (int)$plan['package']['price'], ProductOffers::packageLines($plan));
+        } catch (InvalidArgumentException $error) {
+            return $this->json(422, $error->getMessage());
+        }
+    }
+
+    private function displayOffer(string $kind, int $base, int $regular, array $lines, int $months = 0)
+    {
+        $quote = Vouchers::quote($this->currentCustomer(), $kind, $base, [
+            'voucher_auto' => '1',
+            'voucher_referral' => $this->request->getQuery('ref'),
+        ], false, $lines);
+        $discounts = [];
+        foreach ($quote['discounts'] as $line) {
+            $discounts[] = array_intersect_key($line, array_flip(['kind', 'label', 'name', 'amount', 'expires_at', 'badge']));
+        }
+        return $this->json(200, '', [
+            'enabled' => (bool)$discounts, 'original' => max($regular, $base), 'base' => $base,
+            'total' => $quote['total'], 'months' => $months, 'server_at' => $quote['server_at'],
+            'discounts' => $discounts,
+        ]);
     }
 
     // Older course tabs can still send a progress request and hide the retired panel.
