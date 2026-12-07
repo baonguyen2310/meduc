@@ -247,18 +247,55 @@
     });
   }
 
+  const badgeLabels = {
+    package: ['Giảm theo gói', '−'],
+    flash: ['Flash Sale', 'ϟ'],
+    common: ['Mã giảm giá', '%'],
+    study: ['Thưởng online', '+'],
+    loyalty: ['Tích lũy', '★'],
+    referral: ['Giới thiệu', '↗']
+  };
+
+  function badge(kind, label, amount) {
+    const style = badgeLabels[kind];
+    const element = node('span', 'mv-badge' + (style ? ' mv-badge--' + kind : ''));
+    if (style) {
+      const mark = node('span', 'mv-badge-mark', style[1]);
+      mark.setAttribute('aria-hidden', 'true');
+      element.append(mark);
+    }
+    element.append(label || style?.[0] || 'Ưu đãi');
+    if (amount > 0) element.append(node('strong', 'mv-badge-amount', '−' + money(amount)));
+    return element;
+  }
+
+  function offerBreakdown(container, original, base, discounts, baseLabel = 'Giảm theo gói') {
+    function append(label, amount, kind, extra) {
+      const term = node('dt');
+      term.append(kind ? badge(kind, label) : document.createTextNode(label));
+      if (extra && extra !== label) term.append(node('small', '', extra));
+      const value = node('dd', kind ? 'mv-offer-minus' : '', (kind ? '−' : '') + money(amount));
+      container.append(term, value);
+    }
+    container.replaceChildren();
+    append('Giá gốc', original);
+    if (original > base) append(baseLabel, original - base, 'package');
+    for (const line of discounts) append(line.label, line.amount, line.kind, line.name);
+  }
+
   function mountOffer(element) {
     const regular = element.parentElement.querySelector('[data-offer-regular]');
     const flash = element.querySelector('[data-offer-flash]');
-    const badge = element.querySelector('[data-offer-badge]');
+    const badges = element.querySelector('[data-offer-badges]');
     const clock = element.querySelector('[data-offer-clock]');
     const saving = element.querySelector('[data-offer-saving]');
     const total = element.querySelector('[data-offer-total]');
     const original = element.querySelector('[data-offer-original]');
     const scope = element.querySelector('[data-offer-scope]');
     const unit = element.querySelector('[data-offer-unit-count]');
-    const voucherCount = element.querySelector('[data-offer-voucher-count]');
     const details = element.querySelector('[data-offer-breakdown]');
+    const ctaPrice = element.closest('.mcr-buy')?.querySelector('[data-offer-cta-price]');
+    const startingPrice = ctaPrice?.textContent;
     const path = '/uu-dai/san-pham/' + element.dataset.productOffer;
     let sequence = 0;
     let timer;
@@ -268,38 +305,29 @@
       clearTimeout(timer);
       element.hidden = true;
       if (regular) regular.hidden = false;
-    }
-
-    function row(label, amount, discount = false) {
-      const term = node('dt', '', label);
-      const value = node('dd', discount ? 'mv-offer-minus' : '', (discount ? '−' : '') + money(amount));
-      return [term, value];
+      if (ctaPrice) ctaPrice.textContent = startingPrice;
     }
 
     function render(offer) {
       const flashLine = offer.discounts.find(line => line.kind === 'flash');
       const vouchers = offer.discounts.filter(line => line.kind !== 'flash');
-      if (voucherCount) {
-        voucherCount.textContent = vouchers.length ? '· ' + vouchers.length + ' mã' : '';
-        voucherCount.hidden = !vouchers.length;
-      }
-      const badgeLine = (flashLine?.badge ? flashLine : offer.discounts.find(line => line.badge));
       flash.hidden = !flashLine;
-      badge.hidden = !badgeLine;
-      badge.textContent = badgeLine?.badge || '';
+      element.toggleAttribute('data-flash-active', !!flashLine);
+      badges.replaceChildren(...vouchers.map(line => badge(line.kind, line.badge, line.amount)));
+      if (flashLine) badges.prepend(badge('flash', flashLine.badge, flashLine.amount));
+      if (!offer.discounts.length && offer.original > offer.base) {
+        badges.append(badge('package', currentSku === undefined ? 'Giảm theo gói' : 'Giảm giá sản phẩm', offer.original - offer.base));
+      }
       const percent = Math.round(100 * (offer.original - offer.total) / offer.original);
       saving.textContent = 'Tiết kiệm ' + (percent >= 1 ? percent + '%' : money(offer.original - offer.total));
       total.textContent = money(offer.total);
       original.textContent = money(offer.original);
+      if (ctaPrice) ctaPrice.textContent = money(offer.total) + (offer.months ? '/' + offer.months + ' tháng' : '');
       scope.textContent = offer.months ? 'Gói ' + offer.months + ' tháng cho một môn'
         : element.hasAttribute('data-offer-sku') ? 'Giá cho một sản phẩm' : 'Gói một môn';
       if (unit) unit.textContent = money(Math.round(offer.total / Number(unit.dataset.offerUnitCount)));
-      details.replaceChildren(...row('Giá gốc', offer.original));
-      if (offer.base < offer.original) details.append(...row(currentSku === undefined ? 'Ưu đãi theo gói' : 'Giảm giá sản phẩm', offer.original - offer.base, true));
-      for (const line of flashLine ? [flashLine, ...vouchers] : vouchers) {
-        const name = line.label && !line.name.startsWith(line.label) ? line.label + ' · ' + line.name : line.name;
-        details.append(...row(name, line.amount, true));
-      }
+      offerBreakdown(details, offer.original, offer.base, offer.discounts,
+        currentSku === undefined ? 'Giảm theo gói' : 'Giảm giá sản phẩm');
       element.hidden = false;
       if (regular) regular.hidden = true;
 
@@ -368,8 +396,11 @@
     const promo = element.querySelector('[data-price-promo]');
     const flash = element.querySelector('[data-price-flash]');
     const clock = element.querySelector('[data-price-clock]');
-    const badge = element.querySelector('[data-price-badge]');
+    const badges = element.querySelector('[data-price-badges]');
     const unit = element.querySelector('[data-price-unit]');
+    const details = element.querySelector('[data-price-details]');
+    const breakdown = element.querySelector('[data-offer-breakdown]');
+    const alternative = element.querySelector('[data-price-alternative]');
 
     function render(offer) {
       const payable = offer?.total ?? base;
@@ -378,9 +409,12 @@
       const percent = before > 0 ? Math.round(100 * reduction / before) : 0;
       const discounts = offer?.discounts || [];
       const flashLine = discounts.find(line => line.kind === 'flash');
+      const packageOffer = !!details;
+      const packageAmount = before - (offer?.base ?? base);
       const other = discounts.filter(line => line.kind !== 'flash');
-      const badgeText = other.find(line => line.badge)?.badge
-        || flashLine?.badge || (other.length ? other.length + ' mã áp dụng' : '');
+      const campaignBadges = packageOffer ? other : other.slice(0, 2);
+      const visibleBadges = campaignBadges.map(line => badge(line.kind, line.badge, packageOffer ? line.amount : undefined));
+      if (packageOffer && packageAmount > 0) visibleBadges.unshift(badge('package', null, packageAmount));
       total.textContent = digits.format(payable);
       list.hidden = !reduction;
       list.textContent = money(before);
@@ -391,15 +425,31 @@
         discount.hidden = !reduction;
         discount.textContent = 'Tiết kiệm ' + money(reduction);
       }
-      if (label) label.textContent = discounts.length ? 'Sau ưu đãi' : 'Giá gói';
+      if (label) label.textContent = discounts.length ? 'Giá sau ưu đãi' : 'Giá gói';
       if (unit) unit.textContent = money(Math.round(payable / Number(unit.dataset.priceUnit)));
-      promo.hidden = !flashLine && !badgeText;
+      promo.hidden = !flashLine && !visibleBadges.length;
       flash.hidden = !flashLine;
-      badge.hidden = !badgeText;
-      badge.textContent = badgeText;
+      badges.replaceChildren(...visibleBadges);
+      element.toggleAttribute('data-flash-active', !!flashLine);
+      if (details) {
+        details.hidden = !reduction;
+        if (reduction) offerBreakdown(breakdown, before, offer?.base ?? base, discounts);
+      }
+      const conditional = offer?.alternative;
+      if (alternative) {
+        alternative.hidden = !conditional;
+        if (conditional) {
+          alternative.dataset.offerCourse = conditional.product_id;
+          alternative.querySelector('[data-price-alt-course]').textContent = conditional.course;
+          alternative.querySelector('[data-price-alt-total]').textContent = money(conditional.total);
+          alternative.setAttribute('aria-label', 'Chọn ' + conditional.course + ' để có giá ' + money(conditional.total));
+        }
+      }
       if (element.hasAttribute('data-course-price')) element.dataset.coursePrice = String(payable);
 
-      const expiry = Math.min(...discounts.map(line => line.expires_at).filter(at => at > offer.server_at));
+      const dates = discounts.map(line => line.expires_at);
+      if (conditional) dates.push(conditional.expires_at);
+      const expiry = Math.min(...dates.filter(at => at > offer.server_at));
       if (!Number.isFinite(expiry)) return null;
       const received = performance.now();
       return () => {
@@ -508,5 +558,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initProductOffers, {once: true});
   else initProductOffers();
 
-  window.MeducVouchers = {panel, review, fields, packageOffer, referral: () => referral};
+  window.MeducVouchers = {panel, review, fields, packageOffer, badge, referral: () => referral};
 })();

@@ -6,8 +6,7 @@
       <div class="mco-panel-heading"><h2>Gói đã chọn</h2><a href="{$board_url|escape}">Đổi gói</a></div>
       <div class="mco-package-ticket">
         <div class="mco-package-ticket-name"><span>{$pack.list_name|escape}</span><strong>{$pack.name|escape}</strong></div>
-        {if $pack.duration_months > 0}<span class="mv-badge">{$pack.duration_months} tháng</span>{/if}
-        {if $pack.credit_count > 0}<span class="mv-badge">{$pack.credit_count} lượt tải</span>{/if}
+        <div class="mco-package-ticket-cost"><strong data-package-total>{$package_prices.amount|number_format:0:',':'.'}đ</strong><del data-package-original{if $package_prices.original <= $package_prices.amount} hidden{/if}>{$package_prices.original|number_format:0:',':'.'}đ</del></div>
       </div>
       {if $checkout_package.courses}
         <ul class="mco-package-subjects">
@@ -19,13 +18,15 @@
           {/foreach}
         </ul>
       {/if}
-      {if $package_gifts}
-        <div class="mco-package-gifts"><strong>Quà theo môn</strong><span>{$package_gifts[0].download_credits} lượt tải tài liệu và {$package_gifts[0].quiz_months} tháng Đề thi cùng môn.</span></div>
-      {/if}
+      <div class="mco-package-tags">
+        {if $pack.duration_months > 0}<span class="mv-badge mv-badge--study">Quyền học {$pack.duration_months} tháng</span>{/if}
+        {if $pack.credit_count > 0}<span class="mv-badge mv-badge--download">{$pack.credit_count} lượt tải</span>{/if}
+        {if $package_gifts}{include file='../element/course_price/benefit_badges.tpl' gifts=['downloads'=>$package_gifts[0].download_credits*count($package_gifts),'quiz_months'=>$package_gifts[0].quiz_months,'per_subject'=>count($package_gifts)>1]}{/if}
+      </div>
     </section>
     <section class="mco-panel mco-voucher-area">
       <details class="mco-voucher-controls" data-package-vouchers>
-        <summary><span>Mã ưu đãi</span><span class="mco-voucher-disclosure"><span data-package-voucher-count hidden></span><span aria-hidden="true">+</span></span></summary>
+        <summary><span class="mco-voucher-label"><span class="mco-voucher-icon" aria-hidden="true">%</span>Mã ưu đãi</span><span class="mco-voucher-disclosure"><span class="mv-badge mv-badge--common" data-package-voucher-value hidden></span><span aria-hidden="true">+</span></span></summary>
         <div data-package-voucher-panel></div>
       </details>
     </section>

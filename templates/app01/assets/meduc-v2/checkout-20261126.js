@@ -45,11 +45,8 @@
    const row = document.createElement('div');
    const title = document.createElement('dt');
    const value = document.createElement('dd');
-   if (kind === 'flash') {
-     const badge = document.createElement('span');
-     badge.className = 'mv-badge mv-badge--flash';
-     badge.textContent = label;
-     title.append(badge);
+   if (kind && window.MeducVouchers?.badge) {
+     title.append(window.MeducVouchers.badge(kind, label));
    } else {
      title.textContent = label;
    }
@@ -69,7 +66,7 @@
    const savings = root.querySelector('[data-cost-saving]');
    const saved = original - amount;
    list.replaceChildren(costLine('Giá gốc', original));
-   if (original > base) list.append(costLine('Ưu đãi theo gói', original - base, 'package'));
+   if (original > base) list.append(costLine('Giảm theo gói', original - base, 'package'));
    for (const entry of discounts) list.append(costLine(entry.label, entry.amount, entry.kind, entry.name || (entry.kind === 'flash' ? '' : entry.code)));
    list.hidden = saved <= 0;
    root.querySelector('[data-cost-total]').textContent = checkoutMoney(amount);
@@ -87,7 +84,9 @@
    const voucher = window.MeducVouchers;
    const submit = form.querySelector('[type="submit"]');
    const error = form.querySelector('[data-package-error]');
-   const codeCount = form.querySelector('[data-package-voucher-count]');
+   const voucherValue = form.querySelector('[data-package-voucher-value]');
+   const packageTotal = form.querySelector('[data-package-total]');
+   const packageOriginal = form.querySelector('[data-package-original]');
    const voucherControls = form.querySelector('[data-package-vouchers]');
    const selection = new FormData(form);
    const context = {source: 'package', packageId: selection.get('package_id'), courseIds: selection.getAll('course_ids[]')};
@@ -103,9 +102,12 @@
      submit.disabled = busy || !payload;
      if (!quote || pending) return;
      if (!busy) showError('');
-     const applied = quote.discounts.filter(entry => entry.kind !== 'flash').length;
-     codeCount.textContent = applied + ' mã đã áp dụng';
-     codeCount.hidden = !applied;
+     const applied = quote.base - quote.total;
+     voucherValue.textContent = '−' + checkoutMoney(applied);
+     voucherValue.hidden = applied <= 0;
+     packageTotal.textContent = checkoutMoney(quote.total);
+     packageOriginal.textContent = checkoutMoney(quote.original);
+     packageOriginal.hidden = quote.original <= quote.total;
      renderCosts(form, quote.original, quote.base, quote.total, quote.discounts);
    }, {compact: true});
    editor.refresh(context).then(() => {

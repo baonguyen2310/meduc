@@ -516,7 +516,8 @@ final class Vouchers
         return array_values(array_unique($codes));
     }
 
-    public static function quote(array $customer, string $kind, int $base, array $data, bool $lock = false, array $lines = []): array
+    public static function quote(array $customer, string $kind, int $base, array $data, bool $lock = false,
+        array $lines = [], array $unselected = []): array
     {
         $codes = self::codes($data['voucher_codes'] ?? []);
         $now = time();
@@ -587,7 +588,8 @@ final class Vouchers
         }
 
         $automatic = ProductOffers::installed() && !empty($data['voucher_auto']);
-        $choices = self::productChoices($kind, $base, $lines, $now, $automatic, $lock);
+        [$choices, $unselectedFlash] = self::productChoices($kind, $base, $lines, $now, $automatic, $lock,
+            $lock || $codes ? [] : $unselected);
         if ($automatic && $owner > 0 && (int)($customer['status'] ?? 0) === 1) {
             $choices += self::personalChoices($customer, $kind, $base, $now, $lock, $spend);
         }
@@ -622,6 +624,9 @@ final class Vouchers
         if ($result['total'] < 1) {
             throw new InvalidArgumentException('Ưu đãi vừa thay đổi. Vui lòng kiểm tra lại đơn.');
         }
+        if ($unselectedFlash) {
+            $result['alternative'] = self::bestFlashAlternative($choices, $unselectedFlash, $base, $result['total']);
+        }
         return $result;
     }
 
@@ -643,10 +648,10 @@ final class Vouchers
         ];
     }
 
-    private static function productChoices(string $kind, int $base, array $lines, int $now, bool $auto, bool $lock): array
+    private static function productChoices(string $kind, int $base, array $lines, int $now, bool $auto, bool $lock, array $unselected): array
     {
         if (!ProductOffers::installed()) {
-            return [];
+            return [[], []];
         }
         $shopScopes = $kind === 'shop' ? ",'book','equipment','blouse'" : '';
         $eligibleKinds = $auto ? "'flash','common'" : "'flash'";
@@ -658,19 +663,51 @@ final class Vouchers
              ORDER BY c.id DESC" . ($lock ? ' LOCK IN SHARE MODE' : ''),
             [$kind, self::groupScope($kind), $now, $now]
         )->fetchAll('assoc');
-        $choices = [];
+        $choices = $alternatives = [];
+        $nextSlot = 0;
+        if ($unselected) {
+            foreach ($lines as $line) {
+                if ($line['product_id'] === 0) {
+                    $nextSlot = $line['amount'];
+                    break;
+                }
+            }
+        }
         foreach ($rows as $campaign) {
             $flash = $campaign['kind'] === 'flash';
             $subtotal = $flash ? ProductOffers::flashSubtotal($campaign, $kind, $base, $lines) : $base;
+            $target = (int)$campaign['product_id'];
+            $conditional = $flash && $subtotal === 0 && $nextSlot > 0 && isset($unselected[$target]);
+            if ($conditional) $subtotal = $nextSlot;
             if ($subtotal < 1) {
                 continue;
             }
             $code = $flash ? 'FLASH-' . $campaign['id'] : $campaign['code'];
             $line = self::discountLine($campaign, null, $code, $subtotal, true);
             $line['amount'] = min($subtotal, $line['amount']);
-            $choices[$campaign['kind']][] = $line;
+            if ($conditional) {
+                $alternatives[$target][] = $line;
+            } else {
+                $choices[$campaign['kind']][] = $line;
+            }
         }
-        return $choices;
+        return [$choices, $alternatives];
+    }
+
+    private static function bestFlashAlternative(array $choices, array $alternatives, int $base, int $total): ?array
+    {
+        // A package can use one Flash Sale. Re-evaluate stacking with each available course.
+        $choice = null;
+        $other = array_diff_key($choices, ['flash' => true]);
+        foreach ($alternatives as $product => $flash) {
+            $candidate = self::bestChoices($other + ['flash' => $flash], $base - 1);
+            $payable = $base - array_sum(array_column($candidate, 'amount'));
+            if ($payable >= $total || empty($candidate['flash'])) continue;
+            $total = $payable;
+            $deadlines = array_filter(array_column($candidate, 'expires_at'));
+            $choice = ['product_id' => $product, 'total' => $payable, 'expires_at' => $deadlines ? min($deadlines) : null];
+        }
+        return $choice;
     }
 
     private static function personalChoices(array $customer, string $kind, int $base, int $now, bool $lock, array &$spend): array

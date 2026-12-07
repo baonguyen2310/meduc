@@ -168,12 +168,27 @@ class CoursePricing
     /** Validate the selected distinct courses and compute prices exclusively on the server. */
     public static function quote(int $packageId, array $selection): array
     {
+        return self::quoteSelection($packageId, $selection, false);
+    }
+
+    /** Show a package price while the customer is still choosing courses. */
+    public static function previewQuote(int $packageId, array $selection): array
+    {
+        return self::quoteSelection($packageId, $selection, true);
+    }
+
+    private static function quoteSelection(int $packageId, array $selection, bool $preview): array
+    {
         $p = self::db()->execute('SELECT p.*,l.name AS list_name,l.slug AS list_slug,l.course_type FROM course_price_packages p
             JOIN course_price_lists l ON l.id=p.price_list_id WHERE p.id=:id AND p.status=1 AND l.status=1', ['id'=>$packageId])->fetch('assoc');
         if (!$p) throw new \InvalidArgumentException('Gói học không còn mở đăng ký.');
         $p['course_type']=self::normalizeKind($p['course_type']);
-        $ids = array_map('intval', array_values($selection));
-        if (count($ids) !== (int)$p['course_count'] || count(array_unique($ids)) !== count($ids) || in_array(0,$ids,true)) {
+        $required = (int)$p['course_count'];
+        $ids = array_map(static function ($id): int {
+            return is_scalar($id) ? (int)$id : 0;
+        }, array_values($selection));
+        if (count($ids) > $required || (!$preview && count($ids) !== $required)
+            || count(array_unique($ids)) !== count($ids) || min($ids ?: [1]) < 1) {
             throw new \InvalidArgumentException('Vui lòng chọn đúng ' . (int)$p['course_count'] . ' môn khác nhau.');
         }
         $courses = array_column(self::courses((int)$p['price_list_id']), null, 'id');
@@ -185,7 +200,12 @@ class CoursePricing
         $amount = $p['sale_price'] !== null ? (int)$p['sale_price'] : (int)$p['price'];
         if ($amount < 1) throw new \InvalidArgumentException('Gói học chưa có giá hợp lệ.');
         $p['amount'] = $amount;
-        return ['package'=>$p, 'courses'=>$chosen, 'amount'=>$amount];
+        $quote = ['package'=>$p, 'courses'=>$chosen, 'amount'=>$amount];
+        if ($preview && count($ids) < $required) {
+            $available = array_filter($courses, static function (array $course): bool { return !empty($course['item_id']); });
+            $quote['unselected'] = count($available) >= $required ? array_diff_key($available, array_flip($ids)) : [];
+        }
+        return $quote;
     }
 
     public static function options(?string $kind=null): array

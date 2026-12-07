@@ -84,16 +84,20 @@ final class ProductOffers
     }
 
     /** Use the same whole-VND split as package checkout. */
-    public static function packageLines(array $quote): array
+    public static function packageLines(array $quote, bool $preview = false): array
     {
-        $count = count($quote['courses']);
+        $courses = array_values($quote['courses']);
+        if ($preview) {
+            $courses = array_pad($courses, (int)$quote['package']['course_count'], ['id' => 0]);
+        }
+        $count = count($courses);
         if (!$count) {
             return [];
         }
         $amount = (int)$quote['amount'];
         $share = intdiv($amount, $count);
         $lines = [];
-        foreach (array_values($quote['courses']) as $i => $course) {
+        foreach ($courses as $i => $course) {
             $lines[] = [
                 'product_id' => (int)$course['id'],
                 'amount' => $i === $count - 1 ? $amount - $share * $i : $share,

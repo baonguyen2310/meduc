@@ -270,7 +270,7 @@ class OrderController extends AppController {
         $original = max((int)$package['price'], (int)$quote['amount']);
         $lines = $voucher['discounts'];
         if ($original > $quote['amount']) {
-            array_unshift($lines, ['label' => 'Ưu đãi theo gói', 'amount' => $original - $quote['amount']]);
+            array_unshift($lines, ['kind' => 'package', 'label' => 'Giảm theo gói', 'amount' => $original - $quote['amount']]);
         }
         $this->set('checkout_package', $quote);
         $this->set('package_images', CoursePricing::courseImages(array_column($quote['courses'], 'item_id')));

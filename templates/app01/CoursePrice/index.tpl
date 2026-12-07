@@ -35,7 +35,7 @@
       <div class="mpr-packages">
       {foreach $packages as $p}
         <article class="mpr-package{if $p.recommended} is-recommended{/if}" data-package="{$p.id}" data-count="{$p.course_count}" data-amount="{$p.amount}" data-name="{$p.name|escape}">
-          <div class="mpr-package-heading"><h2>{if $list.course_type=='quiz'}{if $p.duration_months==12}1 <span>năm</span>{else}{$p.duration_months} <span>tháng</span>{/if}{elseif $list.course_type=='document'}{$p.credit_count} <span>lượt tải</span>{elseif $p.bonus_count}{$p.course_count-$p.bonus_count}<span class="mpr-bonus"> + {$p.bonus_count}</span> <span>môn học</span>{else}{$p.course_count} <span>môn học</span>{/if}</h2>{if $p.recommended}<span class="mpr-tag">{if $p.bonus_count}Ưu đãi tốt nhất{else}Tiết kiệm nhất{/if}</span>{/if}</div>
+          <div class="mpr-package-heading"><h2>{if $list.course_type=='quiz'}{if $p.duration_months==12}1 <span>năm</span>{else}{$p.duration_months} <span>tháng</span>{/if}{elseif $list.course_type=='document'}{$p.credit_count} <span>lượt tải</span>{elseif $p.bonus_count}{$p.course_count-$p.bonus_count}<span class="mpr-bonus"> + {$p.bonus_count}</span> <span>môn học</span>{else}{$p.course_count} <span>môn học</span>{/if}</h2>{if $p.bonus_count}<span class="mv-badge mv-badge--bonus">Tặng {$p.bonus_count} môn</span>{/if}</div>
           {capture name=mpr_plan_price}
             {$show_price_term = isset($p.unit_amount)}
             {$unit_count = 0}
@@ -45,6 +45,7 @@
               {if $list.course_type=='quiz'}{$unit_count = $p.duration_months}{else}{$unit_count = $p.credit_count}{/if}
             {/if}
             <div class="mpr-plan-pricing mpr-price-panel" data-package-offer="{$p.id}" data-price-base="{$p.amount}" data-price-original="{$p.price}">
+              <div class="mpr-price-amount">
               <div class="mpr-price-top">
                 <span class="mpr-price-label" data-price-label>Giá gói</span>
                 <span class="mv-rate" data-price-saving{if !$p.saving} hidden{/if}>−{$p.saving}%</span>
@@ -53,27 +54,44 @@
               <span><span data-price-total>{$p.amount|number_format:0:',':'.'}</span><small>đ</small></span>
               {if $show_price_term}<span class="mpr-price-term">/ {if $list.course_type=='quiz'}{$p.duration_months} tháng{else}{$p.credit_count} lượt{/if}</span>{/if}
             </div>
-            <div class="mpr-price-meta"><del data-price-list{if !$p.saving} hidden{/if}>{$p.price|number_format:0:',':'.'}đ</del><span data-price-discount{if !$p.saving} hidden{/if}>Tiết kiệm {($p.price-$p.amount)|number_format:0:',':'.'}đ</span></div>
-            <div class="mpr-price-promo" data-price-promo hidden>
-              <span class="mv-badge mv-badge--flash" data-price-flash hidden><span aria-hidden="true">⚡</span> Flash Sale <time data-price-clock></time></span>
-              <span class="mv-badge" data-price-badge hidden></span>
-            </div>
+            <div class="mpr-price-meta"><del data-price-list{if $p.price <= $p.amount} hidden{/if}>{$p.price|number_format:0:',':'.'}đ</del><span data-price-discount{if $p.price <= $p.amount} hidden{/if}>Tiết kiệm {($p.price-$p.amount)|number_format:0:',':'.'}đ</span></div>
             {if $show_price_term}
               <p class="mpr-unit-price">
                 Bình quân <strong><span data-price-unit="{$unit_count}">{$p.unit_amount|number_format:0:',':'.'}đ</span> / {$unit_label}</strong>
               </p>
             {/if}
+              </div>
+              <div class="mpr-price-items">
+                <div class="mpr-price-promo" data-price-promo{if $p.price <= $p.amount} hidden{/if}>
+                  <span class="mv-badge mv-badge--flash" data-price-flash hidden><span class="mv-badge-mark" aria-hidden="true">ϟ</span>Flash Sale <time data-price-clock></time></span>
+                  <span class="mv-offer-tags" data-price-badges>
+                    {if $p.price > $p.amount}<span class="mv-badge mv-badge--package">Giảm theo gói −{($p.price - $p.amount)|number_format:0:',':'.'}đ</span>{/if}
+                  </span>
+                </div>
+                <details class="mv-offer-details" data-price-details{if $p.price <= $p.amount} hidden{/if}>
+                  <summary>Chi tiết ưu đãi</summary>
+                  <dl data-offer-breakdown>
+                    {if $p.price > $p.amount}
+                      <dt>Giá gốc</dt><dd>{$p.price|number_format:0:',':'.'}đ</dd>
+                      <dt>Giảm theo gói</dt><dd class="mv-offer-minus">−{($p.price-$p.amount)|number_format:0:',':'.'}đ</dd>
+                    {/if}
+                  </dl>
+                </details>
+                {if $list.course_type!='document'}
+                  <button class="mpr-price-alternative" type="button" data-price-alternative data-edit-plan="{$p.id}" aria-haspopup="dialog" hidden>
+                    <span><strong>Flash Sale khi chọn môn</strong><small data-price-alt-course></small></span>
+                    <span><strong data-price-alt-total></strong><span aria-hidden="true">›</span></span>
+                  </button>
+                {/if}
+              </div>
             </div>
           {/capture}
           {if $list.course_type=='document'}{$smarty.capture.mpr_plan_price}{/if}
           {if $video_board && $p.duration_months}<p class="mpr-duration">Quyền học {$p.duration_months} tháng</p>{/if}
           <ul class="mpr-benefits">
             {foreach $p.lines as $line}<li><span class="mpr-benefit-check" aria-hidden="true">✓</span><span>{$line|escape}</span></li>{/foreach}
-            {if $video_board}
-              <li><span class="mpr-benefit-check" aria-hidden="true">✓</span><span><strong>Tặng {$p.course_count*$gift_downloads} lượt tải</strong>{if $p.course_count > 1} · {$gift_downloads} lượt mỗi môn{else} tài liệu đúng môn{/if}</span></li>
-              <li><span class="mpr-benefit-check" aria-hidden="true">✓</span><span><strong>Tặng {$gift_quiz_months} tháng Đề thi</strong> {if $p.course_count > 1}cho mỗi môn{else}cùng môn{/if}</span></li>
-            {/if}
           </ul>
+          {if $video_board}{include file='../element/course_price/benefit_badges.tpl' gifts=['downloads'=>$p.course_count*$gift_downloads,'quiz_months'=>$gift_quiz_months,'per_subject'=>$p.course_count>1]}{/if}
           {if $list.course_type!='document'}<div class="mpr-choice">
             <div class="mpr-choice-head"><strong data-plan-count aria-live="polite">Đã chọn {if $from}1{else}0{/if}/{$p.course_count} môn</strong><button type="button" data-edit-plan="{$p.id}" aria-haspopup="dialog">Chọn thêm <span aria-hidden="true">+</span></button></div>
             <div class="mpr-plan-courses" data-plan-courses></div>

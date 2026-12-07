@@ -3,6 +3,7 @@
 {$text = $data_extend.locale[{LANGUAGE}]|default:[]}
 {$catalog = $this->Product->prepareCourseCatalog($data_block.data|default:[], [102, 72, 103], PAGE_CATEGORY_ID, {LANGUAGE})}
 {$offers = $this->Product->catalogCourseOffers($catalog.groups)}
+{$gifts = $this->Product->courseOfferGifts($catalog.course_kind)}
 {$keyword = $this->getRequest()->getQuery('keyword')}
 {if !is_string($keyword)}{$keyword = ''}{/if}
 {$website = $this->Setting->getWebsiteInfo()}
@@ -24,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261207-offer-cards" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261207-offer-badges" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261029-solution" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261207-offer-cards" defer></script>
 
@@ -110,7 +111,7 @@
                 </div>
                 <div class="mcl-course-list" data-course-list id="course-list-{$group.id}">
                     {foreach from = $group.courses item = course key = course_index}
-                        {$this->element('../block/product/item_course_horizontal', ['course' => $course, 'course_index' => $course_index, 'entry_offer' => $offers[$course.id]|default:[]])}
+                        {$this->element('../block/product/item_course_horizontal', ['course' => $course, 'course_index' => $course_index, 'entry_offer' => $offers[$course.id]|default:[], 'gifts' => $gifts])}
                     {/foreach}
                 </div>
             </section>

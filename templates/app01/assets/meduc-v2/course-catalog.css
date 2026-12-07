@@ -205,3 +205,40 @@ html[data-meduc-theme="dark"] .mcl-offer-sticker.mv-rate { color:#fff; backgroun
   border:1px solid color-mix(in srgb,var(--mcl-red) 23%,transparent);
 }
 .mcl .mcl-card-copy .mcl-offer + .mcl-register:hover { color:#fff; background:#c61d3a; }
+
+.mcl-card-media { min-width:0; display:flex; flex-direction:column; }
+.mcl-card-media > .mcl-cover { flex:1; }
+.mcl-card-media .mv-benefit-strip { gap:0; align-items:stretch; background:#f6f2fa; }
+.mcl-card-media .mv-benefit-strip .mv-badge {
+  flex:1; justify-content:center; width:auto; max-width:none; border-radius:0;
+  min-height:27px; padding:5px 6px; font-size:11px; font-weight:770;
+}
+.mcl-card-media .mv-benefit-strip .mv-badge--exam { background:linear-gradient(115deg,#51348f,#6747af); }
+.mcl-card-media .mv-benefit-strip .mv-badge--download { background:linear-gradient(115deg,#147463,#087f79); }
+.mcl-card[data-flash-active] .mcl-offer-sticker.mv-rate { background:#b93f17; }
+.mcl-offer-amount { gap:2px 7px; }
+.mcl-offer .mcl-offer-tags { margin-top:3px; }
+.mcl .mcl-card-copy .mcl-offer + .mcl-register { font-weight:720; }
+.mcl-card .mcl-offer-sticker.mv-rate { padding:6px 7px; }
+@media(min-width:360px) and (max-width:640px) {
+  .mcl-group[data-course-layout="grid"] .mcl-course-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .mcl-group[data-course-layout="grid"] .mcl-card-copy { padding:9px 8px 10px; }
+  .mcl-group[data-course-layout="grid"] .mcl-card h3 {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+    min-height:2.62em; font:680 13px/1.31 Inter,Arial,sans-serif; letter-spacing:-.015em;
+  }
+  .mcl-group[data-course-layout="grid"] .mcl-card-meta { gap:4px; margin-top:6px; font-size:9px; }
+  .mcl-group[data-course-layout="grid"] .mcl-card-meta span+span::before { margin-right:4px; }
+  .mcl-group[data-course-layout="grid"] .mcl-card-description { display:none; }
+  .mcl-card-media .mv-benefit-strip .mv-badge { padding:4px 3px; gap:2px; min-height:24px; white-space:nowrap; font-size:9px; }
+  .mcl-card .mcl-offer-sticker.mv-rate { top:5px; right:5px; padding:4px 5px; font-size:10px; }
+  .mcl-card .mcl-offer { padding-top:8px; gap:3px; }
+  .mcl-card .mcl-offer-amount strong { font-size:16px; }
+  .mcl-card .mcl-offer-amount del, .mcl-card .mcl-offer-from { font-size:9px; }
+  .mcl-card .mcl-offer-tags .mv-badge { font-size:9px; gap:3px; padding:3px 4px; }
+  .mcl-group .mcl-card-copy > .mcl-register { min-height:34px; font-size:10px; padding:6px 7px; gap:4px; }
+  .mcl .mcl-card-copy .mcl-offer + .mcl-register { margin-top:7px; }
+  .mcl-card-copy > .mcl-register span { font-size:13px; }
+  .mcl-cover-placeholder--quiz { gap:5px; padding:8px; }
+  .mcl-cover-placeholder--quiz > strong { font-size:17px; }
+}

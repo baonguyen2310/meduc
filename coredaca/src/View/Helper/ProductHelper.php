@@ -14,6 +14,15 @@ class ProductHelper extends Helper
 {
     public function courseKind($id) { return \App\Service\CourseTypes::kind((int)$id); }
     public function startingCourseOffer($id) { return \App\Service\CoursePricing::startingOffer((int)$id); }
+    public function courseOfferGifts(string $kind): array
+    {
+        if (!in_array($kind, ['knowledge', 'exam_solution'], true)) return [];
+        return [
+            'downloads' => \App\Service\PurchaseGifts::COURSE_DOWNLOADS,
+            'quiz_months' => \App\Service\PurchaseGifts::COURSE_QUIZ_MONTHS,
+        ];
+    }
+
     public function catalogCourseOffers(array $groups): array
     {
         $ids = [];

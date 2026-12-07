@@ -76,7 +76,7 @@
         const selected = p.id === selectedId;
         p.el.classList.toggle('is-selected', selected);
         p.el.querySelector('[data-register-plan]').setAttribute('aria-pressed', String(selected));
-        p.setOfferCourses?.(chosen.length === p.count ? chosen : null);
+        p.setOfferCourses?.(chosen.length <= p.count ? chosen : []);
         if(kind==='document')return;
         const overflow=chosen.length>p.count;
         p.el.querySelector('[data-plan-count]').textContent = kind==='quiz'?(chosen.length?'Môn đã chọn':'Chọn 1 môn để luyện đề'):overflow ? `Đã chọn ${chosen.length} môn` : `Đã chọn ${chosen.length}/${p.count} môn`;
@@ -155,7 +155,8 @@
     }
     function openPicker(id, trigger) {
       plan = plans.get(String(id)); if (!plan) return;
-      draft = [...chosen]; search.value = ''; year.value = preferredYear;cart?.activate(listId,plan.id);
+      const promoted = byId.get(trigger?.dataset.offerCourse);
+      draft = [...chosen]; search.value = promoted?.name || ''; year.value = promoted ? '' : preferredYear;cart?.activate(listId,plan.id);
       updateCards();
       picker.querySelector('#mpr-dialog-title').textContent = `Chọn môn · ${plan.name}`;
       picker.querySelector('[data-dialog-error]').textContent = '';

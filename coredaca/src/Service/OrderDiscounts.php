@@ -44,14 +44,14 @@ final class OrderDiscounts
 
         $lines = [];
         foreach ([
-            ['Ưu đãi theo gói', '', $packageDiscount],
-            ['Giảm giá sản phẩm', '', $shopSavings + $itemDiscount],
-            ['Phiếu giảm giá', $order['coupon_code'] ?? '', $coupon],
-            ['Mã giới thiệu', $order['affiliate_code'] ?? '', $affiliate],
-            ['Giảm giá đơn hàng', '', $orderDiscount],
-        ] as [$label, $code, $amount]) {
+            ['package', 'Giảm theo gói', '', $packageDiscount],
+            ['package', 'Giảm giá sản phẩm', '', $shopSavings + $itemDiscount],
+            ['common', 'Phiếu giảm giá', $order['coupon_code'] ?? '', $coupon],
+            ['referral', 'Mã giới thiệu', $order['affiliate_code'] ?? '', $affiliate],
+            ['package', 'Giảm giá đơn hàng', '', $orderDiscount],
+        ] as [$kind, $label, $code, $amount]) {
             if ($amount <= 0 || ($code !== '' && in_array($code, $voucherCodes, true))) continue;
-            $lines[] = ['label' => $label, 'name' => '', 'code' => $code, 'amount' => $amount];
+            $lines[] = ['kind' => $kind, 'label' => $label, 'name' => '', 'code' => $code, 'amount' => $amount];
         }
         $lines = array_merge($lines, $vouchers);
         $total = array_sum(array_column($lines, 'amount'));

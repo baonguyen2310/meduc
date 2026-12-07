@@ -115,9 +115,10 @@ class VoucherController extends AppController
         }
         try {
             $selection = $this->request->getQuery('course_ids', []);
-            $plan = CoursePricing::quote((int)$packageId, is_array($selection) ? $selection : []);
-            return $this->displayOffer($plan['package']['course_type'], (int)$plan['amount'],
-                (int)$plan['package']['price'], ProductOffers::packageLines($plan));
+            $plan = CoursePricing::previewQuote((int)$packageId, is_array($selection) ? $selection : []);
+            $data = $this->displayData($this->currentCustomer(), $plan['package']['course_type'], (int)$plan['amount'],
+                (int)$plan['package']['price'], ProductOffers::packageLines($plan, true), 0, $plan['unselected'] ?? []);
+            return $this->json(200, '', $data);
         } catch (InvalidArgumentException $error) {
             return $this->json(422, $error->getMessage());
         }
@@ -151,22 +152,28 @@ class VoucherController extends AppController
         return $this->json(200, '', $this->displayData($this->currentCustomer(), $kind, $base, $regular, $lines, $months));
     }
 
-    private function displayData(array $customer, string $kind, int $base, int $regular, array $lines, int $months = 0): array
+    private function displayData(array $customer, string $kind, int $base, int $regular, array $lines, int $months = 0,
+        array $unselected = []): array
     {
         $quote = Vouchers::quote($customer, $kind, $base, [
             'voucher_auto' => '1',
             'voucher_referral' => $this->request->getQuery('ref'),
-        ], false, $lines);
+        ], false, $lines, $unselected);
         $discounts = [];
         foreach ($quote['discounts'] as $line) {
             $discounts[] = array_intersect_key($line, array_flip(['kind', 'label', 'name', 'amount', 'expires_at', 'badge']));
         }
         $original = max($regular, $base);
-        return [
+        $data = [
             'enabled' => $quote['total'] < $original, 'original' => $original, 'base' => $base,
             'total' => $quote['total'], 'months' => $months, 'server_at' => $quote['server_at'],
             'discounts' => $discounts,
         ];
+        if (!empty($quote['alternative'])) {
+            $alternative = $quote['alternative'];
+            $data['alternative'] = $alternative + ['course' => $unselected[$alternative['product_id']]['name']];
+        }
+        return $data;
     }
 
     // Older course tabs can still send a progress request and hide the retired panel.

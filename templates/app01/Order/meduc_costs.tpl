@@ -3,7 +3,7 @@
     <div><dt>Giá gốc</dt><dd>{$prices.original|number_format:0:',':'.'}đ</dd></div>
     {foreach $prices.discounts as $line}
       <div class="mco-cost-discount">
-        <dt>{if ($line.kind|default:'') == 'flash'}<span class="mv-badge mv-badge--flash">Flash Sale</span>{else}{$line.label|escape}{/if}
+        <dt>{if !empty($line.kind)}<span class="mv-badge mv-badge--{$line.kind|escape}">{$line.label|escape}</span>{else}{$line.label|escape}{/if}
           {if !empty($line.name) && $line.name != $line.label}<small>{$line.name|escape}</small>
           {elseif ($line.kind|default:'') != 'flash' && !empty($line.code)}<small>{$line.code|escape}</small>{/if}
         </dt>

@@ -30,32 +30,67 @@ html[data-meduc-theme="dark"] .mv-product-offer { --offer-ink:#fbf8fa; --offer-m
 html[data-meduc-theme="dark"] .mv-savings { color:#ff9bad; }
 .mv-product-offer [hidden], .mv-product-offer[hidden], [data-offer-regular][hidden], .mv-auto[hidden] { display:none !important; }
 .mv-offer-content { display:grid; gap:7px; padding:14px 16px; }
-.mv-offer-flash { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:8px 16px; background:#ae1836; color:white; font-size:13px; line-height:1.4; }
-.mv-offer-flash strong { letter-spacing:.015em; }
-.mv-offer-flash time { font-variant-numeric:tabular-nums; font-weight:750; white-space:nowrap; }
-.mv-offer-heading,.mv-offer-prices { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px; }
-.mv-offer-heading { font-size:13px; font-weight:700; }
-.mv-offer-saving { color:var(--offer-red); }
-.mv-offer-prices strong { color:var(--offer-red); font-size:clamp(24px,6vw,32px); font-weight:800; letter-spacing:-.035em; line-height:1.2; }
-.mv-offer-prices del { color:var(--offer-muted); font-size:14px; }
+.mv-offer-banner {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px 10px;
+  padding:12px 15px; color:#fff; background:linear-gradient(110deg,#ab1645,#cc1e49 68%,#d33456);
+  font-size:12px; font-weight:650; line-height:1.35;
+}
+.mv-product-offer[data-flash-active] .mv-offer-banner { background:linear-gradient(112deg,#a9331c,#bd4522 72%,#d85124); }
+.mv-offer-banner .mv-rate { color:#8d1732; background:#fff8fa; justify-self:end; }
+.mv-offer-prices { grid-column:1/-1; display:flex; gap:2px 10px; flex-wrap:wrap; align-items:baseline; }
+.mv-offer-prices strong { color:inherit; font-size:clamp(24px,5vw,33px); font-weight:820; letter-spacing:-.035em; line-height:1.16; white-space:nowrap; }
+.mv-offer-prices del { color:#fff4f6; font-size:12px; white-space:nowrap; }
+.mv-offer-flash {
+  grid-column:1/-1; justify-self:start; display:inline-flex; align-items:center; gap:8px;
+  background:#fff1db; color:#873314; padding:4px 7px; border-radius:5px; margin-top:2px;
+}
+.mv-offer-flash time, .mv-badge--flash time { font-variant-numeric:tabular-nums; font-weight:780; white-space:nowrap; }
 .mv-offer-scope, .mv-offer-details { color:var(--offer-muted); font-size:13px; line-height:1.45; }
 .mv-offer-unit { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin:0; color:var(--offer-muted); font-size:13px; line-height:1.45; }
 .mv-offer-unit strong { color:var(--offer-ink); font-weight:700; }
-.mv-offer-badge { justify-self:start; margin:2px 0; padding:3px 8px; border-radius:5px; border:1px solid var(--offer-line); color:var(--offer-red); font-size:12px; font-weight:700; overflow-wrap:anywhere; }
-.mv-offer-details summary { width:fit-content; cursor:pointer; font-weight:650; }
-.mv-offer-details dl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; margin:10px 0 0; padding-top:8px; border-top:1px solid var(--offer-line); }
+.mv-offer-details summary {
+  display:inline-flex; align-items:center; gap:8px; width:fit-content; list-style:none;
+  cursor:pointer; font-weight:720; color:var(--offer-red,#a6163c);
+}
+.mv-offer-details summary::-webkit-details-marker { display:none; }
+.mv-offer-details summary::after {
+  content:""; width:6px; height:6px; margin-top:-3px;
+  border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg);
+}
+.mv-offer-details[open] summary::after { transform:rotate(225deg); margin-top:3px; }
+.mv-offer-details summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.mv-offer-details dl { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px 10px; margin:9px 0 0; padding-top:9px; border-top:1px solid var(--offer-line,#ddd4de); }
 .mv-offer-details dt, .mv-offer-details dd { margin:0; }
 .mv-offer-details dt { overflow-wrap:anywhere; }
-.mv-offer-minus { color:var(--offer-red); }
+.mv-offer-details dt small { display:block; margin-top:2px; font-size:11px; }
+.mv-offer-details dd { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.mv-offer-minus { color:var(--offer-red,#b61942); font-weight:730; }
 
 .mv-rate, .mv-badge {
   display:inline-flex; align-items:center; gap:5px; width:fit-content; max-width:100%;
-  padding:4px 8px; border-radius:6px; color:#a80e32; background:#fce8ed;
-  font-size:11px; font-weight:750; line-height:1.35; overflow-wrap:anywhere;
+  padding:4px 7px; border-radius:5px; color:var(--promo-ink,#972047); background:var(--promo-fill,#f8e6ec);
+  font-size:11px; font-weight:750; line-height:1.3; overflow-wrap:anywhere;
 }
 .mv-rate { white-space:nowrap; font-variant-numeric:tabular-nums; }
-.mv-badge--flash { color:#914014; background:#ffecdc; }
-.mv-badge--flash time { font-variant-numeric:tabular-nums; white-space:nowrap; }
-html[data-meduc-theme="dark"] :is(.mv-rate, .mv-badge) { color:#ffb4c6; background:#4b2332; }
-html[data-meduc-theme="dark"] .mv-badge--flash { color:#ffd1a9; background:#4c3023; }
-:is(.mv-rate,.mv-badge,[data-price-promo],[data-price-list],[data-price-discount])[hidden] { display:none !important; }
+.mv-badge-mark { font-size:1.14em; font-weight:850; line-height:.9; flex:none; }
+.mv-badge-amount { font-weight:800; white-space:nowrap; }
+.mv-badge--package { --promo-ink:#a6163c; --promo-fill:#fddce5; }
+.mv-badge--common { --promo-ink:#552095; --promo-fill:#edddff; }
+.mv-badge--study { --promo-ink:#07578c; --promo-fill:#d4ecff; }
+.mv-badge--loyalty,.mv-badge--bonus { --promo-ink:#644004; --promo-fill:#ffe39a; }
+.mv-badge--referral { --promo-ink:#176451; --promo-fill:#d4f1df; }
+.mv-badge--flash { --promo-ink:#90320e; --promo-fill:#ffddbc; }
+.mv-badge--exam { --promo-ink:#fff; --promo-fill:#6041a7; }
+.mv-badge--download { --promo-ink:#fff; --promo-fill:#087970; }
+.mv-benefit-strip,.mv-offer-tags { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; }
+.mv-offer-tags:empty { display:none; }
+.mcr-buy-payment > .mv-benefit-strip { margin:0 0 8px; }
+.mcr .mcr-buy-title + .mcr-buy-payment { margin-top:12px; padding-top:0; border-top:0; }
+.mcr .mcr-buy-actions .mcr-btn--primary:has(.mcr-cta-price) { justify-content:space-between; gap:6px 10px; flex-wrap:wrap; }
+.mcr-cta-price { padding:4px 7px; border-radius:5px; background:#fff3; color:#fff; font-size:12px; font-weight:750; white-space:nowrap; }
+.mcr .mcr-buy-actions + .mcr-specs { margin-top:12px; }
+html[data-meduc-theme="dark"] .mv-rate { color:#ffd4df; background:#5b2639; }
+html[data-meduc-theme="dark"] .mv-offer-banner .mv-rate { color:#8d1732; background:#fff8fa; }
+html[data-meduc-theme="dark"] .mv-offer-minus { color:#ff9eb8; }
+html[data-meduc-theme="dark"] .mv-offer-details summary { color:#ff9eb8; }
+:is(.mv-rate,.mv-badge,[data-price-promo],[data-price-list],[data-price-discount],[data-price-details],[data-price-alternative])[hidden] { display:none !important; }
