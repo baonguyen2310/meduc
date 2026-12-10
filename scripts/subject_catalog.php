@@ -27,7 +27,7 @@ if (!defined('CDN_URL')) {
 
 function subjectCatalogPlan(): array
 {
-    $subjects = $products = $articles = $relations = $productLabels = [];
+    $subjects = $products = $articles = $relations = $productLabels = $examParts = [];
     $unlinkedShop = 0;
     $knownNames = [
         'giai-phau' => 'Giải phẫu',
@@ -51,6 +51,9 @@ function subjectCatalogPlan(): array
             $subjects[$code] = $subjects[$code] ?? ($knownNames[$code] ?? $label);
             $products[(int)$product['id']] = [$code];
             $productLabels[(int)$product['id']] = Text::slug(mb_strtolower($label, 'UTF-8'), '-');
+            if ($product['kind'] === 'quiz') {
+                $examParts[(int)$product['id']] = $code;
+            }
         }
     }
 
@@ -64,6 +67,18 @@ function subjectCatalogPlan(): array
             if (isset($subjects[$part])) {
                 $products[$productId][] = $part;
             }
+        }
+    }
+    // A Đề thi for a numbered part also serves purchases covering the full subject.
+    $wholeSubjects = [
+        'giai-phau-1' => 'giai-phau', 'giai-phau-2' => 'giai-phau',
+        'sinh-ly-1' => 'sinh-ly', 'sinh-ly-2' => 'sinh-ly',
+        'tien-lam-sang-1' => 'tien-lam-sang', 'tien-lam-sang-2' => 'tien-lam-sang',
+    ];
+    foreach ($examParts as $productId => $part) {
+        $whole = $wholeSubjects[$part] ?? '';
+        if (isset($subjects[$whole])) {
+            $products[$productId][] = $whole;
         }
     }
 

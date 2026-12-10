@@ -2,12 +2,14 @@
 declare(strict_types=1);
 
 use App\Service\CommercePurchases as Purchases;
+use App\Lib\BlouseProducts;
 use App\Service\DocumentCredits;
 use App\Service\DocumentDownloads;
 use App\Service\OrderPayments;
 use App\Service\PurchaseGifts;
 use App\Service\PurchaseGiftSubjects;
 use App\Service\ShopOrders;
+use App\Service\SubjectCatalog;
 use Cake\ORM\TableRegistry;
 
 if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--fixtures') exit(1);
@@ -79,6 +81,12 @@ try {
     $book = $product(null,'Sách Giải phẫu','gift-book',false,79);
     $equipment = $product(null,'Thiết bị','gift-equipment',false,80);
     $blouse = $product(null,'Áo blouse','gift-blouse',false,997);
+    $size = $insert('attributes', ['attribute_type'=>PRODUCT_ITEM,'code'=>BlouseProducts::SIZE_CODE,'input_type'=>SPECICAL_SELECT_ITEM,'status'=>1,'deleted'=>0]);
+    $option = $insert('attributes_options', ['attribute_id'=>$size,'code'=>'gift-size-m','deleted'=>0]);
+    $db->insert('attributes_content', ['attribute_id'=>$size,'lang'=>'vi','name'=>'Size']);
+    $db->insert('attributes_options_content', ['attribute_option_id'=>$option,'lang'=>'vi','name'=>'M']);
+    $db->insert('products_item_attribute', ['product_item_id'=>$blouse['item_id'],'attribute_id'=>$size,'value'=>(string)$option]);
+    $db->update('products_item', ['quantity_available'=>5], ['id'=>$blouse['item_id']]);
     PurchaseGiftSubjects::assignShopProduct($book['id'],$qa);
     giftReject(fn() => PurchaseGiftSubjects::assignShopProduct($equipment['id'],$fa), 'Fa was selectable as a Shop gift.');
 
@@ -220,6 +228,76 @@ try {
     $approve($sameOrder($shopBuyer,[['id'=>$blouse['item_id'],'quantity'=>1]],COD));
     giftCheck(DocumentCredits::balance($shopBuyer['id']) === 9 && isset($access($shopBuyer['id'])[$qb]),
         'A blouse purchase did not receive its configured Shop gifts.');
+
+    if (SubjectCatalog::installed()) {
+        $subject = static function (string $name) use ($insert): int {
+            return $insert('subjects', ['name'=>$name,'code'=>'gift-fixture-' . bin2hex(random_bytes(5))]);
+        };
+        $link = static function (int $productId, int $subjectId) use ($db): void {
+            $db->insert('product_subjects', ['product_id'=>$productId,'subject_id'=>$subjectId]);
+        };
+        $anatomySubject = $subject('Giải phẫu');
+        $chemistrySubject = $subject('Hóa học');
+        $unavailableSubject = $subject('Đang chuẩn bị đề');
+        $link($qa, $anatomySubject);
+        $link($qc, $chemistrySubject);
+        $link($fa, $unavailableSubject);
+        $placeholder = $product('quiz','Bộ đề đang soạn','quiz-unpublished-catalog')['id'];
+        $link($placeholder, $unavailableSubject);
+
+        $catalogCourse = $product('knowledge','Giải phẫu bệnh','catalog-course');
+        $link($catalogCourse['id'], $anatomySubject);
+        $owner = $buyer();
+        $paid = $approve($create($owner,'knowledge',[$catalogCourse],36));
+        giftCheck(DocumentCredits::balance($owner['id']) === 5 && !isset($access($owner['id'])[$unrelated]) &&
+            (int)$access($owner['id'])[$qa]['expires_at'] === Purchases::addMonths((int)$paid['approved_at'],3),
+            'A shared subject did not take precedence over the course title.');
+
+        $link($catalogCourse['id'], $chemistrySubject);
+        $combinedBuyer = $buyer();
+        $approve($create($combinedBuyer,'knowledge',[$catalogCourse],36));
+        $pending = PurchaseGifts::pendingQuizGifts($combinedBuyer['id']);
+        giftCheck(count($pending) === 1 && $pending[0]['months'] === 3 &&
+            count(array_intersect([$qa,$qc],array_column($pending[0]['choices'],'id'))) === 2 &&
+            count($pending[0]['choices']) === 2 && DocumentCredits::balance($combinedBuyer['id']) === 5,
+            'A course covering two subjects did not offer one three-month gift.');
+        giftReject(fn() => PurchaseGifts::activateQuiz($combinedBuyer['id'],$pending[0]['id'],$unrelated),
+            'A course claim accepted an off-catalog Đề thi.');
+        PurchaseGifts::activateQuiz($combinedBuyer['id'],$pending[0]['id'],$qc);
+        giftReject(fn() => PurchaseGifts::activateQuiz($combinedBuyer['id'],$pending[0]['id'],$qa),
+            'A course gift opened a second Đề thi.');
+
+        $waitingCourse = $product('exam_solution','Giải phẫu học','catalog-waiting-course');
+        $link($waitingCourse['id'], $unavailableSubject);
+        $waitingBuyer = $buyer();
+        $approve($create($waitingBuyer,'exam_solution',[$waitingCourse],36));
+        $waiting = PurchaseGifts::pendingQuizGifts($waitingBuyer['id']);
+        giftCheck(count($waiting) === 1 && $waiting[0]['choices'] === [] && DocumentCredits::balance($waitingBuyer['id']) === 5,
+            'A course with unpublished or private matches used its legacy title as a substitute.');
+        $db->execute("UPDATE quizs_attribute SET value='[{}]' WHERE attribute_id=18 AND quiz_id IN
+            (SELECT quiz_id FROM course_quiz_slots WHERE product_id=?)",[$placeholder]);
+        giftCheck(array_column(PurchaseGifts::pendingQuizGifts($waitingBuyer['id'])[0]['choices'],'id') === [$placeholder],
+            'An existing pending gift did not see the newly published matching Đề thi.');
+        PurchaseGifts::activateQuiz($waitingBuyer['id'],$waiting[0]['id'],$placeholder);
+        giftCheck(isset($access($waitingBuyer['id'])[$placeholder]), 'The matching Đề thi did not activate.');
+
+        $automaticBook = $product(null,'Sách gắn môn','catalog-book',false,79);
+        $link($automaticBook['id'], $chemistrySubject);
+        $link($equipment['id'], $anatomySubject);
+        $catalogShopBuyer = $buyer();
+        $paid = $approve($sameOrder($catalogShopBuyer,[['id'=>$automaticBook['item_id'],'quantity'=>2]],BANK));
+        giftCheck(DocumentCredits::balance($catalogShopBuyer['id']) === 3 &&
+            (int)$access($catalogShopBuyer['id'])[$qc]['expires_at'] === Purchases::addMonths((int)$paid['approved_at'],1),
+            'A book without a manual assignment did not get the one-month shared-subject gift.');
+        $paid = $approve($sameOrder($catalogShopBuyer,[['id'=>$equipment['item_id'],'quantity'=>1]],COD));
+        giftCheck((int)$access($catalogShopBuyer['id'])[$qa]['expires_at'] === Purchases::addMonths((int)$paid['approved_at'],1),
+            'An old Shop preference overrode the current catalog subject.');
+        $approve($sameOrder($catalogShopBuyer,[['id'=>$automaticBook['item_id'],'quantity'=>1],['id'=>$equipment['item_id'],'quantity'=>1]],COD));
+        $pending = PurchaseGifts::pendingQuizGifts($catalogShopBuyer['id']);
+        giftCheck(count($pending) === 1 && count($pending[0]['choices']) === 2 && $pending[0]['months'] === 1 &&
+            DocumentCredits::balance($catalogShopBuyer['id']) === 9, 'A mixed Shop order did not retain one gift per order.');
+        echo "Shared subject gifts: catalog priority, pending choices, unchanged terms and automatic Shop gifts passed.\n";
+    }
     echo "Purchase gifts: course and combos, scoped credits, stacked quiz access, refunds, COD and configurable Shop gifts passed.\n";
 } finally {
     $db->rollback();

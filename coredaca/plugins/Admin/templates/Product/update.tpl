@@ -364,9 +364,9 @@
                 {if in_array(997, $categories_selected)}<div class="alert alert-info">Áo blouse: trong mục <strong>Ảnh và giá</strong>, chọn thuộc tính <strong>Size áo blouse</strong> rồi áp dụng. Tạo các size đang bán, nhập mã hàng, giá và tồn kho riêng cho mỗi size. Size không có giá hoặc hết tồn kho sẽ không mua được. Nhập bảng size của nhà cung cấp trong phần nội dung sản phẩm.</div>{/if}
                 {if isset($shop_gift_options)}
                     <div class="form-group">
-                        <label for="purchase-gift-quiz">Môn Đề thi tặng kèm</label>
-                        {$this->Form->select('purchase_gift_quiz_id', $shop_gift_options, ['id'=>'purchase-gift-quiz','empty'=>'Chưa gắn môn','default'=>$shop_gift_quiz_id,'class'=>'form-control'])}
-                        <small class="form-text text-muted">Đơn Shop đã thanh toán đủ được tặng 3 lượt tải và 1 tháng Đề thi. Chọn môn liên quan đến sản phẩm này.</small>
+                        <label for="purchase-gift-quiz">Đề thi tặng kèm ưu tiên</label>
+                        {$this->Form->select('purchase_gift_quiz_id', $shop_gift_options, ['id'=>'purchase-gift-quiz','empty'=>'Tự chọn theo danh mục môn','default'=>$shop_gift_quiz_id,'class'=>'form-control'])}
+                        <small class="form-text text-muted">Đơn Shop đã thanh toán đủ được tặng 3 lượt tải và 1 tháng Đề thi. Khi sản phẩm đã gắn môn, bộ Đề thi ưu tiên phải khớp với <a href="{ADMIN_PATH}/subjects">danh mục môn</a>.</small>
                     </div>
                 {/if}
                 {if !empty($show_teacher_assignment)}

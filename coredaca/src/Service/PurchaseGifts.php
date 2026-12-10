@@ -55,19 +55,14 @@ final class PurchaseGifts
         if (!$owner || !$terms) return;
 
         $orderId = (int)$purchase['order_id'];
-        $shop = $purchase['kind'] === 'shop';
-        $configured = $shop ? (PurchaseGiftSubjects::forShopOrders([$orderId])[$orderId] ?? []) : [];
-        $catalog = !$shop || $configured ? PurchaseGiftSubjects::quizCatalog() : [];
-        foreach ($terms as $term) {
-            $target = 0;
-            if (!$shop) {
-                $target = PurchaseGiftSubjects::matchingQuiz($catalog, $term['subject_key'])['id'] ?? 0;
-            } elseif (count($configured) === 1 && isset($catalog[$configured[0]])) {
-                $target = $configured[0];
-            }
+        $choices = PurchaseGiftSubjects::quizChoices(array_map(static function (array $term) use ($orderId): array {
+            return ['order_id' => $orderId] + $term;
+        }, $terms));
+        foreach ($terms as $index => $term) {
+            $target = count($choices[$index]) === 1 ? array_key_first($choices[$index]) : null;
             CommercePurchases::db()->insert('purchase_gifts', $term + [
                 'order_id'=>$orderId, 'customer_id'=>$owner, 'granted_at'=>$settledAt,
-                'quiz_product_id'=>$target ?: null, 'quiz_started_at'=>$target ? $settledAt : null,
+                'quiz_product_id'=>$target, 'quiz_started_at'=>$target ? $settledAt : null,
             ]);
         }
     }
@@ -160,18 +155,12 @@ final class PurchaseGifts
             ' AND g.quiz_started_at IS NULL ORDER BY g.granted_at,g.id');
         if (!$rows) return [];
 
-        $catalog = PurchaseGiftSubjects::quizCatalog();
-        $shop = array_filter($rows, static function (array $row): bool { return $row['kind'] === 'shop'; });
-        $configured = PurchaseGiftSubjects::forShopOrders(array_column($shop, 'order_id'));
+        $choices = PurchaseGiftSubjects::quizChoices($rows);
         $result = [];
-        foreach ($rows as $row) {
-            $shop = $row['kind'] === 'shop';
-            $choices = $shop
-                ? array_intersect_key($catalog, array_fill_keys($configured[(int)$row['order_id']] ?? [], true))
-                : array_filter([PurchaseGiftSubjects::matchingQuiz($catalog, $row['subject_key'])]);
+        foreach ($rows as $index => $row) {
             $result[] = [
                 'id'=>(int)$row['id'], 'order_code'=>$row['order_code'], 'subject_name'=>$row['subject_name'],
-                'months'=>(int)$row['quiz_months'], 'shop'=>$shop, 'choices'=>array_values($choices),
+                'months'=>(int)$row['quiz_months'], 'shop'=>$row['kind'] === 'shop', 'choices'=>array_values($choices[$index]),
             ];
         }
         return $result;
@@ -190,11 +179,8 @@ final class PurchaseGifts
                 if ((int)$gift['quiz_product_id'] === $product) return;
                 throw new InvalidArgumentException('Quà này đã được nhận.');
             }
-            $catalog = PurchaseGiftSubjects::quizCatalog();
-            $eligible = $order['kind'] === 'shop'
-                ? (PurchaseGiftSubjects::forShopOrders([(int)$gift['order_id']])[(int)$gift['order_id']] ?? [])
-                : [PurchaseGiftSubjects::matchingQuiz($catalog, $gift['subject_key'])['id'] ?? 0];
-            if (!isset($catalog[$product]) || !in_array($product, $eligible, true)) {
+            $choices = PurchaseGiftSubjects::quizChoices([$gift])[0];
+            if (!isset($choices[$product])) {
                 throw new InvalidArgumentException('Môn này không thuộc quà tặng của đơn.');
             }
             $db->update('purchase_gifts', ['quiz_product_id'=>$product,'quiz_started_at'=>time()], ['id'=>$id]);

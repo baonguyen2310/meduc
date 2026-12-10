@@ -64,14 +64,14 @@
                                 <input type="hidden" name="_csrfToken" value="{$this->getRequest()->getAttribute('csrfToken')|escape}">
                                 <input type="hidden" name="gift_id" value="{$gift.id}">
                                 {if count($gift.choices) > 1}
-                                    <label for="gift-quiz-{$gift.id}">Môn nhận quà</label>
+                                    <label for="gift-quiz-{$gift.id}">Chọn một bộ Đề thi nhận quà</label>
                                     <select id="gift-quiz-{$gift.id}" name="quiz_id" required>
                                         <option value="">Chọn môn</option>
                                         {foreach $gift.choices as $quiz}<option value="{$quiz.id}">{$quiz.name|escape}</option>{/foreach}
                                     </select>
                                 {else}
                                     <input type="hidden" name="quiz_id" value="{$gift.choices[0].id}">
-                                    {if !$gift.subject_name}<span>{$gift.choices[0].name|escape}</span>{/if}
+                                    {if $gift.choices[0].name != $gift.subject_name}<span>{$gift.choices[0].name|escape}</span>{/if}
                                 {/if}
                                 <button class="mcl-register" type="submit">Nhận quà</button>
                             </form>

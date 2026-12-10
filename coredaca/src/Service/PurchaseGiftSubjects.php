@@ -5,7 +5,7 @@ namespace App\Service;
 
 use Cake\Utility\Text;
 
-/** Stable subject keys shared by Academy gifts, Library documents and public exam courses. */
+/** Resolve eligible Đề thi gifts and keep the subject keys used by Library credits. */
 final class PurchaseGiftSubjects
 {
     private const ALIASES = [
@@ -81,10 +81,9 @@ final class PurchaseGiftSubjects
 
         $catalog = [];
         foreach ($rows as $row) {
-            $key = self::key($row['name']);
-            if ($key === null) continue;
+            if (trim($row['name']) === '') continue;
             $id = (int)$row['id'];
-            $catalog[$id] = ['id'=>$id, 'name'=>$row['name'], 'subject_key'=>$key];
+            $catalog[$id] = ['id'=>$id, 'name'=>$row['name'], 'subject_key'=>self::key($row['name'])];
         }
         return $catalog;
     }
@@ -121,16 +120,86 @@ final class PurchaseGiftSubjects
         );
     }
 
-    public static function forShopOrders(array $orderIds): array
+    /**
+     * Return ready choices keyed by gift and quiz product ID. A catalog link is
+     * authoritative even when its subject has no ready Đề thi.
+     */
+    public static function quizChoices(array $gifts): array
+    {
+        $catalog = $gifts ? self::quizCatalog() : [];
+        if (!$catalog) return array_fill_keys(array_keys($gifts), []);
+
+        $productIds = $shopOrderIds = [];
+        foreach ($gifts as $gift) {
+            if ($gift['course_product_id']) {
+                $productIds[(int)$gift['course_product_id']] = true;
+            } else {
+                $shopOrderIds[(int)$gift['order_id']] = true;
+            }
+        }
+        $shopItems = self::shopProductsByOrder(array_keys($shopOrderIds));
+        foreach ($shopItems as $items) {
+            $productIds += array_fill_keys(array_keys($items), true);
+        }
+        $matches = self::catalogMatches(array_keys($productIds), array_keys($catalog));
+
+        $choices = [];
+        foreach ($gifts as $index => $gift) {
+            $product = (int)$gift['course_product_id'];
+            if ($product) {
+                $eligible = $matches[$product] ?? null;
+                if ($eligible === null) {
+                    $legacy = self::matchingQuiz($catalog, $gift['subject_key'])['id'] ?? 0;
+                    $eligible = $legacy ? [$legacy => true] : [];
+                }
+            } else {
+                $eligible = [];
+                foreach ($shopItems[(int)$gift['order_id']] ?? [] as $item => $preferred) {
+                    $itemMatches = $matches[$item] ?? $catalog;
+                    if (isset($itemMatches[$preferred])) {
+                        $eligible[$preferred] = true;
+                    } else {
+                        $eligible += $matches[$item] ?? [];
+                    }
+                }
+            }
+            $choices[$index] = array_intersect_key($catalog, $eligible);
+        }
+        return $choices;
+    }
+
+    private static function catalogMatches(array $productIds, array $quizIds): array
+    {
+        if (!$productIds || !SubjectCatalog::installed()) return [];
+        $products = implode(',', array_fill(0, count($productIds), '?'));
+        $quizzes = implode(',', array_fill(0, count($quizIds), '?'));
+        $rows = CommercePurchases::db()->execute(
+            "SELECT DISTINCT item.product_id, quiz.product_id quiz_id
+             FROM product_subjects item
+             LEFT JOIN product_subjects quiz ON quiz.subject_id=item.subject_id AND quiz.product_id IN ($quizzes)
+             WHERE item.product_id IN ($products)",
+            array_merge($quizIds, $productIds)
+        )->fetchAll('assoc');
+        $matches = [];
+        foreach ($rows as $row) {
+            $product = (int)$row['product_id'];
+            $matches[$product] = $matches[$product] ?? [];
+            if ($row['quiz_id']) $matches[$product][(int)$row['quiz_id']] = true;
+        }
+        return $matches;
+    }
+
+    private static function shopProductsByOrder(array $orderIds): array
     {
         if (!$orderIds) return [];
         $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
         $rows = CommercePurchases::db()->execute(
-            "SELECT DISTINCT i.order_id,m.quiz_product_id FROM orders_item i
-             JOIN purchase_gift_products m ON m.product_id=i.product_id WHERE i.order_id IN ($placeholders)", $orderIds
+            "SELECT DISTINCT i.order_id,i.product_id,m.quiz_product_id FROM orders_item i
+             LEFT JOIN purchase_gift_products m ON m.product_id=i.product_id WHERE i.order_id IN ($placeholders)",
+            $orderIds
         )->fetchAll('assoc');
         $byOrder = [];
-        foreach ($rows as $row) $byOrder[(int)$row['order_id']][] = (int)$row['quiz_product_id'];
+        foreach ($rows as $row) $byOrder[(int)$row['order_id']][(int)$row['product_id']] = (int)$row['quiz_product_id'];
         return $byOrder;
     }
 }
