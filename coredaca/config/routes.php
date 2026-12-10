@@ -594,6 +594,9 @@ $routes->scope(ADMIN_PATH, function (RouteBuilder $builder) {
     $builder->connect('/course-prices', ['plugin'=>'Admin','controller'=>'CoursePrice','action'=>'index']);
     $builder->connect('/course-prices/add', ['plugin'=>'Admin','controller'=>'CoursePrice','action'=>'edit']);
     $builder->connect('/course-prices/edit/:id', ['plugin'=>'Admin','controller'=>'CoursePrice','action'=>'edit'], ['pass'=>['id'],'id'=>'[0-9]+']);
+    $builder->connect('/subjects', ['plugin'=>'Admin','controller'=>'Subject','action'=>'index']);
+    $builder->connect('/subjects/add', ['plugin'=>'Admin','controller'=>'Subject','action'=>'edit']);
+    $builder->connect('/subjects/edit/:id', ['plugin'=>'Admin','controller'=>'Subject','action'=>'edit'], ['pass'=>['id'],'id'=>'[0-9]+']);
     $builder->connect('/faculty-applications', ['plugin'=>'Admin','controller'=>'FacultyApplication','action'=>'index']);
     $builder->connect('/faculty-applications/detail/:id', ['plugin'=>'Admin','controller'=>'FacultyApplication','action'=>'detail'], ['pass'=>['id'],'id'=>'[0-9]+']);
     $builder->connect('/faculty-applications/review/:id', ['plugin'=>'Admin','controller'=>'FacultyApplication','action'=>'review'], ['pass'=>['id'],'id'=>'[0-9]+']);

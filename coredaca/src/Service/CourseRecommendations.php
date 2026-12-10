@@ -48,6 +48,11 @@ final class CourseRecommendations
         'duoc-lam-sang' => ['duoc-ly-hoc'],
     ];
 
+    public static function supportingSubjectKeys(): array
+    {
+        return array_merge_recursive(self::KNOWLEDGE_MODULES, self::SOLUTION_SUBJECTS);
+    }
+
     private $lang;
     private $catalog;
 

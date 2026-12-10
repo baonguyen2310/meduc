@@ -1,0 +1,55 @@
+<div class="kt-subheader kt-grid__item">
+    <div class="kt-container kt-container--fluid">
+        <h3 class="kt-subheader__title">{$title_for_layout|escape}</h3>
+        <a href="{ADMIN_PATH}/subjects" class="btn btn-light">Danh sách môn</a>
+    </div>
+</div>
+<div class="kt-container kt-container--fluid">
+    {if $error}<div class="alert alert-danger" role="alert">{$error|escape}</div>{/if}
+    {if $saved && !$error}<div class="alert alert-success" role="status">Đã lưu môn và các liên kết.</div>{/if}
+    {$this->Form->create(null, ['url'=>$form_url, 'type'=>'post'])}
+    <div class="kt-portlet">
+        <div class="kt-portlet__body">
+            <div class="row">
+                <div class="col-md-6 form-group">
+                    <label for="subject-name">Tên môn</label>
+                    <input class="form-control" id="subject-name" name="name" value="{$subject.name|escape}" maxlength="180" required>
+                </div>
+                <div class="col-md-6 form-group">
+                    <label for="subject-code">Mã môn</label>
+                    {if $id}
+                        <input class="form-control" id="subject-code" value="{$subject.code|escape}" readonly>
+                    {else}
+                        <input class="form-control" id="subject-code" name="code" value="{$subject.code|escape}" maxlength="120"
+                            pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="Tự tạo từ tên nếu để trống">
+                    {/if}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 form-group">
+                    <label for="subject-products">Khóa học, Đề thi và sản phẩm Shop</label>
+                    {$this->Form->select('product_ids', $products, ['id'=>'subject-products', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.product_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn sản phẩm'])}
+                </div>
+                <div class="col-md-6 form-group">
+                    <label for="subject-documents">Tài liệu</label>
+                    {$this->Form->select('article_ids', $documents, ['id'=>'subject-documents', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.article_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn tài liệu'])}
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="subject-related">Môn bổ trợ cho môn này</label>
+                {$this->Form->select('related_ids', $related, ['id'=>'subject-related', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.related_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn môn bổ trợ'])}
+            </div>
+            <button type="submit" class="btn btn-brand">Lưu môn</button>
+        </div>
+    </div>
+    {$this->Form->end()}
+</div>
+{literal}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.jQuery && window.jQuery.fn.select2) {
+            window.jQuery('.subject-select').select2({width: '100%'});
+        }
+    });
+</script>
+{/literal}
