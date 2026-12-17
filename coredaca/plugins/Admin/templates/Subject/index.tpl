@@ -13,17 +13,18 @@
                 <div class="table-responsive">
                     <table class="table table-striped">
                         <thead>
-                            <tr><th>Tên môn</th><th>Mã môn</th><th>Sản phẩm</th><th>Tài liệu</th><th>Môn bổ trợ</th></tr>
+                            <tr><th scope="col" class="text-center">STT</th><th>Tên môn</th><th>Mã môn</th><th>Sản phẩm</th><th>Tài liệu</th><th>Môn bổ trợ</th></tr>
                         </thead>
                         <tbody>
                             {foreach $subjects as $subject}
                                 <tr>
+                                    <td class="text-center">{$subject@iteration}</td>
                                     <th scope="row"><a href="{ADMIN_PATH}/subjects/edit/{$subject.id}">{$subject.name|escape}</a></th>
                                     <td>{$subject.code|escape}</td>
                                     <td>{$subject.product_count}</td><td>{$subject.article_count}</td><td>{$subject.related_count}</td>
                                 </tr>
                             {foreachelse}
-                                <tr><td colspan="5">Chưa có môn nào.</td></tr>
+                                <tr><td colspan="6">Chưa có môn nào.</td></tr>
                             {/foreach}
                         </tbody>
                     </table>
