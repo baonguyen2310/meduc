@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Lib\BookCheckout;
+use App\Lib\BlouseProducts;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use InvalidArgumentException;
@@ -56,17 +56,30 @@ final class SubjectCatalog
 
     public static function products(): array
     {
-        $categories = BookCheckout::categoryIds();
+        $categoryGroups = [];
+        foreach (BlouseProducts::physicalCategoryGroups() as $group => $categoryIds) {
+            $categoryGroups += array_fill_keys($categoryIds, $group);
+        }
+        $categories = array_keys($categoryGroups);
         $placeholders = implode(',', array_fill(0, count($categories), '?'));
-        return ConnectionManager::get('default')->execute(
-            "SELECT p.id,p.status,p.draft,c.name,COALESCE(NULLIF(p.course_kind,''),'shop') kind
+        $products = ConnectionManager::get('default')->execute(
+            "SELECT p.id,p.status,p.draft,c.name,COALESCE(NULLIF(p.course_kind,''),'shop') kind,
+                    p.main_category_id,MIN(cp.category_id) shop_category_id
              FROM products p JOIN products_content c ON c.product_id=p.id AND c.lang='vi'
+             LEFT JOIN categories_product cp ON cp.product_id=p.id AND cp.category_id IN ($placeholders)
              WHERE p.deleted=0 AND (p.course_kind IN ('quiz','knowledge','exam_solution')
-                 OR (COALESCE(p.course_kind,'')='' AND EXISTS (
-                     SELECT 1 FROM categories_product cp WHERE cp.product_id=p.id AND cp.category_id IN ($placeholders)
-                 )))
+                 OR (COALESCE(p.course_kind,'')='' AND cp.product_id IS NOT NULL))
+             GROUP BY p.id,p.status,p.draft,c.name,p.course_kind,p.main_category_id
              ORDER BY (p.course_kind='quiz') DESC,c.name,p.id", $categories
         )->fetchAll('assoc');
+
+        foreach ($products as &$product) {
+            $product['group'] = $product['kind'] === 'shop'
+                ? ($categoryGroups[$product['main_category_id']] ?? $categoryGroups[$product['shop_category_id']])
+                : $product['kind'];
+        }
+        unset($product);
+        return $products;
     }
 
     public static function documents(): array

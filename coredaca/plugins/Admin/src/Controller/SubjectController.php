@@ -64,18 +64,27 @@ class SubjectController extends AppController
             }
         }
 
-        $labels = ['knowledge' => 'Khóa ôn kiến thức', 'exam_solution' => 'Khóa luyện thi', 'quiz' => 'Đề thi', 'shop' => 'Sản phẩm Shop'];
-        $products = array_fill_keys($labels, []);
-        foreach (SubjectCatalog::products() as $product) {
-            $products[$labels[$product['kind']]][$product['id']] = $product['name'];
+        $labels = [
+            'knowledge' => 'Khóa ôn kiến thức',
+            'exam_solution' => 'Khóa luyện thi',
+            'quiz' => 'Đề thi',
+            'book' => 'Sách',
+            'blouse' => 'Áo blouse',
+            'equipment' => 'Thiết bị y tế',
+        ];
+        $product_groups = [];
+        foreach ($labels as $group => $label) {
+            $product_groups[$group] = ['label' => $label, 'options' => []];
         }
-        $products = array_filter($products);
+        foreach (SubjectCatalog::products() as $product) {
+            $product_groups[$product['group']]['options'][$product['id']] = $product['name'];
+        }
         $documents = array_column(SubjectCatalog::documents(), 'name', 'id');
         $related = array_column(SubjectCatalog::all(), 'name', 'id');
         unset($related[$id]);
         $form_url = $id ? ADMIN_PATH . '/subjects/edit/' . $id : ADMIN_PATH . '/subjects/add';
         $saved = (bool)$this->request->getQuery('saved');
-        $this->set(compact('id', 'subject', 'selected', 'products', 'documents', 'related', 'form_url', 'error', 'saved'));
+        $this->set(compact('id', 'subject', 'selected', 'product_groups', 'documents', 'related', 'form_url', 'error', 'saved'));
         $this->set('path_menu', 'subjects');
         $this->set('title_for_layout', $id ? 'Sửa môn' : 'Thêm môn');
     }

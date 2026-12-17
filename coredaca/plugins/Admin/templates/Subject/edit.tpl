@@ -25,19 +25,22 @@
                     {/if}
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-6 form-group">
-                    <label for="subject-products">Khóa học, Đề thi và sản phẩm Shop</label>
-                    {$this->Form->select('product_ids', $products, ['id'=>'subject-products', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.product_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn sản phẩm'])}
-                </div>
-                <div class="col-md-6 form-group">
+            <div class="row subject-assignments">
+                {foreach $product_groups as $type => $group}
+                    {$input_id = "subject-products-{$type}"}
+                    <div class="col-lg-6 form-group">
+                        <label for="{$input_id|escape}">{$group.label|escape}</label>
+                        {$this->Form->select('product_ids', $group.options, ['id'=>$input_id, 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.product_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Tìm và chọn'])}
+                    </div>
+                {/foreach}
+                <div class="col-lg-6 form-group">
                     <label for="subject-documents">Tài liệu</label>
                     {$this->Form->select('article_ids', $documents, ['id'=>'subject-documents', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.article_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn tài liệu'])}
                 </div>
-            </div>
-            <div class="form-group">
-                <label for="subject-related">Môn bổ trợ cho môn này</label>
-                {$this->Form->select('related_ids', $related, ['id'=>'subject-related', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.related_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn môn bổ trợ'])}
+                <div class="col-lg-6 form-group">
+                    <label for="subject-related">Môn bổ trợ cho môn này</label>
+                    {$this->Form->select('related_ids', $related, ['id'=>'subject-related', 'multiple'=>true, 'hiddenField'=>false, 'default'=>$selected.related_ids, 'class'=>'form-control subject-select', 'data-placeholder'=>'Chọn môn bổ trợ'])}
+                </div>
             </div>
             <button type="submit" class="btn btn-brand">Lưu môn</button>
         </div>
@@ -45,6 +48,13 @@
     {$this->Form->end()}
 </div>
 {literal}
+<style>
+    .subject-assignments .select2-selection__choice {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+</style>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         if (window.jQuery && window.jQuery.fn.select2) {

@@ -24,12 +24,17 @@ final class BlouseProducts
 
     public static function physicalCategoryIds(): array
     {
+        return array_values(array_unique(array_merge(...array_values(self::physicalCategoryGroups()))));
+    }
+
+    public static function physicalCategoryGroups(): array
+    {
         $categories = \Cake\ORM\TableRegistry::get('Categories');
-        return array_values(array_unique(array_merge(
-            $categories->getAllChildCategoryId(79),
-            $categories->getAllChildCategoryId(80),
-            $categories->getAllChildCategoryId(self::CATEGORY_ID)
-        )));
+        return [
+            'book' => $categories->getAllChildCategoryId(79),
+            'equipment' => $categories->getAllChildCategoryId(80),
+            'blouse' => $categories->getAllChildCategoryId(self::CATEGORY_ID),
+        ];
     }
 
     /**
