@@ -17,7 +17,7 @@
                 <a class="mhb-hotline" href="tel:{$website_info.hotline|escape}">Hotline {$website_info.hotline|escape}</a>
             {/if}
         </div>
-        <nav class="mhb-actions" aria-label="Lối tắt MedUC">
+        <nav class="mhb-actions" data-mhb-shortcuts aria-label="Lối tắt MedUC">
             {foreach from = $shortcuts item = shortcut}
                 <a class="mhb-button mhb-button--primary" href="{$shortcut.url|escape}">
                     <svg class="mhb-icon" aria-hidden="true"><use href="#mhi-icon-{$shortcut.icon|escape}" /></svg>
@@ -25,6 +25,12 @@
                 </a>
             {/foreach}
         </nav>
+        <div class="mhb-actions mhb-actions--purchase" data-mhb-purchase-actions hidden>
+            <button type="button" class="mhb-button mhb-button--primary" data-mhb-purchase>
+                <svg class="mhb-icon" aria-hidden="true"><use /></svg>
+                <span></span>
+            </button>
+        </div>
     </div>
 </div>
 {/strip}

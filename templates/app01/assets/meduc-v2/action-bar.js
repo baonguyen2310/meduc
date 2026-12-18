@@ -1,8 +1,27 @@
-/* Bottom shortcuts shown after scrolling. */
+/* Bottom shortcuts or the detail page's purchase action, shown after scrolling. */
 (() => {
   "use strict";
   const bar = document.querySelector("#meduc-action-bar");
   if (!bar) return;
+  const source = document.querySelector("[data-mhb-action]");
+  const kind = source?.dataset.mhbAction;
+  const purchase = {
+    course: { label: "Đăng kí khoá học", icon: "users" },
+    quiz: { label: "Đăng kí đề thi", icon: "journal" },
+    document: { label: "Mua lượt tải", icon: "document" },
+  }[kind];
+  if (purchase) {
+    const button = bar.querySelector("[data-mhb-purchase]");
+    button.querySelector("span").textContent = purchase.label;
+    button.querySelector("use").setAttribute("href", `#mhi-icon-${purchase.icon}`);
+    bar.querySelector("[data-mhb-shortcuts]").hidden = true;
+    bar.querySelector("[data-mhb-purchase-actions]").hidden = false;
+    if (kind === "document") button.setAttribute("aria-haspopup", "dialog");
+    else button.addEventListener("click", () => source.click());
+  } else if (document.querySelector("[data-mcr]")) {
+    bar.hidden = true;
+    return;
+  }
   const root = document.documentElement;
 
   // The page keeps room for the bar, and floating buttons move above it, using its real height.

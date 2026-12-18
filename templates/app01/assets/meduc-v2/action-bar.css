@@ -45,9 +45,12 @@ html[data-meduc-theme="light"] .mhb {
 .mhb-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mhb-button--primary { background: var(--mhb-red); color: #fff !important; }
 .mhb-button--primary:hover { filter: brightness(1.1); }
+.mhb-button:disabled { opacity: .6; cursor: not-allowed; filter: none; }
+.mhb-actions--purchase > .mhb-button { min-width: 200px; }
 
 /* Keep space under the page and lift the floating contact and back-to-top buttons above the bar. */
-body.mhb-ready { padding-bottom: var(--mhb-h, 80px); }
+body.mhb-ready:not(.mpc-has-cart:has([data-mcr])) { padding-bottom: var(--mhb-h, 80px); }
+body.mpc-has-cart:has([data-mcr]) .mhb { display: none; }
 body.mhb-ready .contact-fixed, body.mhb-ready .rn-progress-parent { transition: bottom .25s ease; }
 body.mhb-on .contact-fixed { bottom: calc(100px + var(--mhb-h, 80px)) !important; }
 body.mhb-on .rn-progress-parent { bottom: calc(30px + var(--mhb-h, 80px)) !important; }
@@ -61,6 +64,8 @@ body.mhb-on .rn-progress-parent { bottom: calc(30px + var(--mhb-h, 80px)) !impor
   .mhb-info { display: none; }
   .mhb-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; align-items: stretch; gap: 6px; }
   .mhb-actions > .mhb-button { flex-direction: column; gap: 3px; width: 100%; min-height: 54px; padding: 6px 4px; font-size: clamp(11px, 3vw, 13px); text-align: center; white-space: normal; }
+  .mhb-actions--purchase { display: flex; }
+  .mhb-actions--purchase > .mhb-button { flex-direction: row; gap: 8px; min-width: 0; min-height: 46px; padding: 10px 14px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

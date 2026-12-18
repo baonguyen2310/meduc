@@ -3,7 +3,8 @@
   const detail = document.getElementById('document-detail-page');
   const payment = document.querySelector('[data-document-payment]');
   if (!detail && !payment) return;
-  let context = null, busy = false, loginIntent = null, requestSerial = 0, selectedPackage=null;
+  const purchaseButton = detail ? document.querySelector('#meduc-action-bar [data-mhb-purchase]') : null;
+  let context = null, busy = false, loginIntent = null, requestSerial = 0;
   const numberFormat = new Intl.NumberFormat('vi-VN');
   const money = amount => numberFormat.format(amount) + 'đ';
   const query = (selector) => (payment || detail).querySelector(selector);
@@ -35,8 +36,13 @@
     return Number(detail?.querySelector('[data-document-file][aria-current="true"]')?.dataset.documentFile || 0);
   }
   function updateButtons() {
+    const selected = selectedIndex();
+    if (purchaseButton) {
+      const file = context?.files.find((item) => item.index === selected);
+      purchaseButton.disabled = busy || !!file?.unavailable;
+    }
     detail?.querySelectorAll('[data-download-buy]').forEach((button) => {
-      const index = button.dataset.downloadBuy === 'selected' ? selectedIndex() : Number(button.dataset.downloadBuy);
+      const index = button.dataset.downloadBuy === 'selected' ? selected : Number(button.dataset.downloadBuy);
       const file = context?.files.find((item) => item.index === index);
       const state = file?.purchase?.state;
       const purchased = ['available','active'].includes(state);
@@ -55,38 +61,41 @@
     const serial = ++requestSerial;
     const next = await api('context?article=' + encodeURIComponent(detail.dataset.readingId));
     if (serial === requestSerial) { context = next; updateButtons(); }
-    return context;
+    return next;
   }
-  async function buy(index, trigger) {
+  async function buy(index, trigger, packageId = null) {
     if (busy) return;
     busy = true; updateButtons(); message('');
+    const intent = {index, trigger, packageId};
     try {
-      await refreshDetail();
-      if (!context.customer_id) { authenticate(trigger, index); return; }
-      const file = context.files.find((item) => item.index === index);
+      const current = await refreshDetail();
+      if (!current.customer_id) { authenticate(trigger, intent); return; }
+      const file = current.files.find((item) => item.index === index);
       if (!file || file.unavailable) throw new Error('Tệp này chưa hỗ trợ mua lượt tải.');
-      if (['available','active'].includes(file.purchase?.state)) {
+      if (packageId !== null) {
+        const voucher = window.MeducVouchers
+          ? await window.MeducVouchers.review({source:'package', packageId, courseIds:[]}, trigger)
+          : {};
+        if (voucher === null) return;
+        const result = await api('purchase', {nonce:file.nonce, expected_customer_id:current.customer_id, package_id:packageId, ...voucher});
+        location.assign(result.redirect);
+      } else if (['available','active'].includes(file.purchase?.state)) {
         const ticket = await api('start/' + file.purchase.code, {}); download(ticket.url);
         message('Đã bắt đầu tải. Bạn có thể thử lại trong 30 phút nếu mạng bị gián đoạn.');
-      } else if(context.balance>0){
+      } else if (current.balance > 0) {
         const ticket=await api('start-credit',{article:detail.dataset.readingId,index});download(ticket.url);
         message('Đang tải. Mỗi lần bấm tải mới dùng 1 lượt. Nếu bị gián đoạn, bạn có thể tiếp tục trong mục Tải xuống của trình duyệt trong 30 phút.');
         [1500,5000,12000].forEach(ms=>setTimeout(()=>refreshDetail().catch(()=>{}),ms));
       } else if (file.purchase?.state === 'pending') {
         location.assign(file.purchase.payment_url);
       } else {
-        const voucher = window.MeducVouchers
-          ? await window.MeducVouchers.review({source:'package', packageId:selectedPackage, courseIds:[]}, trigger)
-          : {};
-        if (voucher === null) return;
-        const result = await api('purchase', {nonce:file.nonce, expected_customer_id:context.customer_id,package_id:selectedPackage,...voucher});
-        location.assign(result.redirect);
+        showPlans(file, current, trigger);
       }
     } catch (error) {
-      if (error.status === 401) authenticate(trigger, index); else message(error.message, true);
+      if (error.status === 401) authenticate(trigger, intent); else message(error.message, true);
     } finally { busy = false; updateButtons(); }
   }
-  let priceDialog=null, selectedOffer=null, offerOpener=null;
+  let priceDialog = null, offerOpener = null;
   function packagePrice(plan) {
     const savings = Number(plan.price) - plan.amount;
     const percent = Number(plan.saving);
@@ -122,36 +131,57 @@
     return panel;
   }
 
-  async function choosePlan(index,trigger){
-    if(busy)return;
-    try{
-      await refreshDetail();
-      const file=context.files.find(item=>item.index===index);
-      if(!file||file.unavailable)throw new Error('Tệp này chưa hỗ trợ mua lượt tải.');
-      if(context.balance>0||file.purchase&&['pending','available','active'].includes(file.purchase.state)){buy(index,trigger);return;}
-      selectedOffer=index;offerOpener=trigger;
-      detail.querySelector('[data-document-dialog][open] [data-document-fullscreen]')?.click();
-      if(!priceDialog){
-        priceDialog=document.createElement('dialog');priceDialog.className='mds-price-dialog';priceDialog.setAttribute('aria-labelledby','mds-price-title');
-        priceDialog.innerHTML='<button type="button" class="mds-price-close" aria-label="Đóng bảng giá">×</button><p class="mds-price-kicker">MEDUC / BẢNG GIÁ TÀI LIỆU</p><h2 id="mds-price-title">Chọn gói lượt tải.</h2><p data-offer-file></p><p class="mds-wallet" data-credit-balance></p><div class="mds-credit-plans" data-credit-plans></div><p class="mds-credit-note">Admin xác nhận thanh toán để cộng lượt. Lượt dùng chung cho mọi tài liệu và không hết hạn.</p>';
-        document.body.append(priceDialog);
-        const close=()=>{priceDialog.close();offerOpener?.focus({preventScroll:true});};
-        priceDialog.querySelector('.mds-price-close').addEventListener('click',close);
-        priceDialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+  function showPlans(file, current, trigger) {
+    offerOpener = trigger;
+    detail.querySelector('[data-document-dialog][open] [data-document-fullscreen]')?.click();
+    if (!priceDialog) {
+      priceDialog = document.createElement('dialog');
+      priceDialog.className = 'mds-price-dialog';
+      priceDialog.setAttribute('aria-labelledby', 'mds-price-title');
+      priceDialog.innerHTML = '<button type="button" class="mds-price-close" aria-label="Đóng bảng giá">×</button><p class="mds-price-kicker">MEDUC / BẢNG GIÁ TÀI LIỆU</p><h2 id="mds-price-title">Chọn gói lượt tải.</h2><p data-offer-file></p><p class="mds-wallet" data-credit-balance></p><div class="mds-credit-plans" data-credit-plans></div><p class="mds-credit-note">Admin xác nhận thanh toán để cộng lượt. Lượt dùng chung cho mọi tài liệu và không hết hạn.</p>';
+      document.body.append(priceDialog);
+      const close = () => { priceDialog.close(); offerOpener?.focus({preventScroll:true}); };
+      priceDialog.querySelector('.mds-price-close').addEventListener('click', close);
+      priceDialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+    }
+    const plans = priceDialog.querySelector('[data-credit-plans]');
+    plans.replaceChildren();
+    for (const plan of current.packages || []) {
+      const card = document.createElement('article');
+      card.className = Number(plan.recommended) === 1 ? 'is-recommended' : '';
+      const name = document.createElement('h3');
+      name.textContent = plan.credit_count + ' lượt tải';
+      const per = document.createElement('p');
+      per.textContent = 'Dùng cho mọi tài liệu';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mds-buy';
+      button.textContent = 'Chọn mua';
+      button.addEventListener('click', () => {
+        priceDialog.close();
+        buy(file.index, trigger, plan.id);
+      });
+      card.append(name, packagePrice(plan), per, button);
+      plans.append(card);
+    }
+    priceDialog.querySelector('[data-credit-balance]').textContent = current.customer_id ? 'Số dư: ' + (current.balance || 0) + ' lượt tải' : '';
+    priceDialog.querySelector('[data-offer-file]').textContent = file.name;
+    priceDialog.showModal();
+  }
+
+  async function choosePlan(index, trigger, packagesOnly = false) {
+    if (busy || priceDialog?.open) return;
+    try {
+      const current = await refreshDetail();
+      if (busy || priceDialog?.open) return;
+      const file = current.files.find((item) => item.index === index);
+      if (!file || file.unavailable) throw new Error('Tệp này chưa hỗ trợ mua lượt tải.');
+      if (!packagesOnly && (current.balance > 0 || ['pending', 'available', 'active'].includes(file.purchase?.state))) {
+        buy(index, trigger);
+        return;
       }
-      const plans=priceDialog.querySelector('[data-credit-plans]');plans.replaceChildren();
-      for(const p of context.packages||[]){
-        const card=document.createElement('article');card.className=Number(p.recommended)===1?'is-recommended':'';
-        const name=document.createElement('h3');name.textContent=p.credit_count+' lượt tải';
-        const per=document.createElement('p');per.textContent='Dùng cho mọi tài liệu';
-        const button=document.createElement('button');button.type='button';button.className='mds-buy';button.textContent='Chọn mua';
-        button.addEventListener('click',()=>{selectedPackage=p.id;priceDialog.close();buy(selectedOffer,offerOpener);});
-        card.append(name,packagePrice(p),per,button);plans.append(card);
-      }
-      priceDialog.querySelector('[data-credit-balance]').textContent=context.customer_id?'Số dư: '+(context.balance||0)+' lượt tải':'';
-      priceDialog.querySelector('[data-offer-file]').textContent=file.name;
-      priceDialog.showModal();
-    }catch(error){message(error.message,true);}
+      showPlans(file, current, trigger);
+    } catch (error) { message(error.message, true); }
   }
   let paymentData = null;
   const labels = {pending:'Chờ thanh toán',available:'Đã thanh toán · Sẵn sàng tải',active:'Đã mở lượt tải',used:'Lượt tải đã sử dụng',cancelled:'Đơn đã huỷ',revoked:'Thanh toán không còn hiệu lực'};
@@ -188,6 +218,7 @@
     }
   }
   if (detail) {
+    purchaseButton?.addEventListener('click', () => choosePlan(selectedIndex(), purchaseButton, true));
     detail.addEventListener('click', (event) => {
       const button = event.target.closest('[data-download-buy]');
       if (button) choosePlan(button.dataset.downloadBuy === 'selected' ? selectedIndex() : Number(button.dataset.downloadBuy), button);
@@ -223,8 +254,9 @@
   }
   window.addEventListener('meduc:authenticated', async () => {
     const intent = loginIntent; loginIntent = null;
-    if (detail) { try { await refreshDetail(); if (Number.isInteger(intent)) buy(intent, query('[data-download-buy]')); } catch (error) { message(error.message, true); } }
-    else refreshPayment();
+    if (!detail) refreshPayment();
+    else if (intent) buy(intent.index, intent.trigger, intent.packageId);
+    else refreshDetail().catch((error) => message(error.message, true));
   });
   window.addEventListener('meduc:auth-closed', (event) => { if (!event.detail?.authenticated) loginIntent = null; });
   window.addEventListener('focus', () => { if (!busy) { if (detail) refreshDetail().catch(() => {}); else refreshPayment(true); } });

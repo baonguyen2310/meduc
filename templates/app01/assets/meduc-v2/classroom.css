@@ -532,10 +532,6 @@ html[data-meduc-theme="light"] .mcq-explain-option.is-wrong { color: #bf2944; }
 .mcr-slot .btn-primary, .mcr-slot .edu-btn { border-color: var(--mcr-red) !important; border-radius: 10px; background: var(--mcr-red) !important; color: #fff !important; }
 .mcr-slot .rating-list li, .mcr-slot .list-comment li { border-color: var(--mcr-line) !important; }
 
-/* Course pages use the registration card instead of a fixed bottom purchase bar. */
-body:has(.mcr) #meduc-action-bar { display: none !important; }
-body.mhb-ready:has(.mcr) { padding-bottom: 0; }
-
 @media (max-width: 1500px) {
   .mcr-layout { grid-template-columns: 340px minmax(0, 1fr); }
 }

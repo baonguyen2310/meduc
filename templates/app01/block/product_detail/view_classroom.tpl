@@ -252,7 +252,7 @@
         {/if}
         <div class="mcr-buy-actions">
             {if !$licensed}
-                <a class="mcr-btn mcr-btn--primary mcr-btn--block meduc-purchase-cta" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
+                <a class="mcr-btn mcr-btn--primary mcr-btn--block meduc-purchase-cta" data-mhb-action="{if $quiz_course}quiz{else}course{/if}" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
                 <a class="mcr-btn mcr-btn--ghost mcr-btn--block mcr-btn--zalo" href="{$consult_url|escape}" target="_blank" rel="noopener noreferrer">Tư vấn trên Zalo</a>
             {else}
                 {if $first_open > 0}<a class="mcr-btn mcr-btn--primary mcr-btn--block" href="?bai={$first_open}" data-mcr-start="{$first_open}"><span data-mcr-start-label>Vào học</span><span aria-hidden="true">→</span></a>{/if}
@@ -307,7 +307,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-lesson-action-colors" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-detail-actions" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261218-mock-period-list" defer></script>
 {if $quiz_count > 0}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
