@@ -9,8 +9,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .meduc-cta-repeat {
+    --meduc-cta-iterations: infinite;
+  }
+
   :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
-    animation: meduc-purchase-glow 2.2s ease-in-out 2;
+    animation: meduc-purchase-glow 2.2s ease-in-out var(--meduc-cta-iterations, 2);
   }
 
   :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused])::after {
@@ -20,7 +24,7 @@
     background: linear-gradient(110deg, transparent 33%, rgb(255 255 255 / .23) 50%, transparent 67%);
     content: "";
     pointer-events: none;
-    animation: meduc-purchase-sweep 2.2s ease-in-out 2;
+    animation: meduc-purchase-sweep 2.2s ease-in-out var(--meduc-cta-iterations, 2);
   }
 }
 

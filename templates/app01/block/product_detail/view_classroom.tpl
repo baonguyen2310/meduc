@@ -252,7 +252,7 @@
         {/if}
         <div class="mcr-buy-actions">
             {if !$licensed}
-                <a class="mcr-btn mcr-btn--primary mcr-btn--block meduc-purchase-cta" data-mhb-action="{if $quiz_course}quiz{else}course{/if}" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
+                <a class="mcr-btn mcr-btn--primary mcr-btn--block meduc-purchase-cta{if !$quiz_course} meduc-cta-repeat{/if}" data-mhb-action="{if $quiz_course}quiz{else}course{/if}" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
                 <a class="mcr-btn mcr-btn--ghost mcr-btn--block mcr-btn--zalo" href="{$consult_url|escape}" target="_blank" rel="noopener noreferrer">Tư vấn trên Zalo</a>
             {else}
                 {if $first_open > 0}<a class="mcr-btn mcr-btn--primary mcr-btn--block" href="?bai={$first_open}" data-mcr-start="{$first_open}"><span data-mcr-start-label>Vào học</span><span aria-hidden="true">→</span></a>{/if}
@@ -479,7 +479,7 @@
                                         </div>
                                         <div class="mcr-lesson-actions{if $course_kind == 'knowledge'} mcr-lesson-actions--knowledge{/if}" aria-label="Nội dung {$lesson.title|escape}">
                                             {if !$quiz_course && ($course_kind != 'knowledge' || $lesson.video != '')}
-                                                <button type="button" class="mcr-lesson-action{if $course_kind == 'knowledge'} mcr-lesson-action--trial{/if}" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="video">
+                                                <button type="button" class="mcr-lesson-action{if $course_kind == 'knowledge'} mcr-lesson-action--trial meduc-cta-repeat{/if}" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="video">
                                                     {if $course_kind == 'knowledge'}Học thử{elseif $course_kind == 'exam_solution'}Video chữa đề{else}Video{/if}
                                                 </button>
                                             {/if}
