@@ -14,7 +14,8 @@ final class MemberRemember
     private const COOKIE = '__Host-meduc-member';
     private const ISSUED = 'Meduc.MemberRememberIssued';
     private const TABLE = 'member_remember_tokens';
-    private const LIFETIME = 30 * 86400;
+    private const COOKIE_LIFETIME = 400 * 86400;
+    private const COOKIE_RENEWAL_INTERVAL = 86400;
 
     public static function resume(ServerRequest $request): void
     {
@@ -23,49 +24,71 @@ final class MemberRemember
         }
 
         $session = $request->getSession();
-        $tokenHash = self::tokenHash($request);
-        if ($session->check(MEMBER)) {
-            // Enroll sessions that were already signed in when remembering was enabled.
-            if ($request->is('get') && $tokenHash === null && !$session->check(self::ISSUED)) {
+        $member = $session->read(MEMBER);
+        $issued = $session->read(self::ISSUED);
+        $cookie = self::readToken($request);
+        if ($cookie === null) {
+            if ($member && $request->is('get') && !is_int($issued)) {
                 self::remember($request);
             }
             return;
         }
 
-        if ($tokenHash === null || $session->check('Meduc.GoogleProfile')) {
+        $now = time();
+        if (($member && is_int($issued) && $issued > $now - self::COOKIE_RENEWAL_INTERVAL)
+            || $session->check('Meduc.GoogleProfile')) {
             return;
         }
 
         try {
             $db = ConnectionManager::get('default');
+            $tokenHash = hash('sha256', $cookie);
             $token = $db->execute(
-                'SELECT t.account_id, t.credential_hash, a.customer_id
+                'SELECT t.account_id, t.credential_hash, t.expires_at, a.customer_id, a.password
                  FROM member_remember_tokens t
                  JOIN customers_account a ON a.id = t.account_id AND a.status = 1 AND a.deleted = 0
-                 WHERE t.token_hash = ? AND t.expires_at > ?',
-                [$tokenHash, time()]
+                 JOIN customers c ON c.id = a.customer_id AND c.status = 1 AND c.deleted = 0
+                 WHERE t.token_hash = ? AND (t.expires_at = 0 OR t.expires_at > ?)',
+                [$tokenHash, $now]
             )->fetch('assoc');
-            if (!$token) {
+            if (!$token || !hash_equals($token['credential_hash'], self::credentialHash((string)$token['password']))) {
                 return;
             }
 
-            $customers = TableRegistry::get('Customers');
-            $detail = $customers->getDetailCustomer((int)$token['customer_id'], [
-                'get_account' => true,
-                'get_default_address' => true,
-            ]);
-            $account = $detail['Account'] ?? [];
-            if ((int)($detail['status'] ?? 0) !== 1
-                || (int)($account['id'] ?? 0) !== (int)$token['account_id']
-                || (int)($account['status'] ?? 0) !== 1
-                || (int)($account['deleted'] ?? 1) !== 0
-                || !hash_equals($token['credential_hash'], self::credentialHash((string)($account['password'] ?? '')))) {
-                return;
+            if ($member) {
+                if ((int)($member['account_id'] ?? 0) !== (int)$token['account_id']
+                    || (int)($member['customer_id'] ?? 0) !== (int)$token['customer_id']) {
+                    return;
+                }
+            } else {
+                $customers = TableRegistry::get('Customers');
+                $detail = $customers->getDetailCustomer((int)$token['customer_id'], [
+                    'get_account' => true,
+                    'get_default_address' => true,
+                ]);
+                $account = $detail['Account'] ?? [];
+                if ((int)($detail['status'] ?? 0) !== 1
+                    || (int)($account['id'] ?? 0) !== (int)$token['account_id']
+                    || (int)($account['status'] ?? 0) !== 1
+                    || (int)($account['deleted'] ?? 1) !== 0
+                    || !hash_equals($token['credential_hash'], self::credentialHash((string)($account['password'] ?? '')))) {
+                    return;
+                }
+
+                $session->renew();
+                $session->write(MEMBER, $customers->formatDataCustomerDetail($detail));
             }
 
-            $session->renew();
-            $session->write(MEMBER, $customers->formatDataCustomerDetail($detail));
-            $session->write(self::ISSUED, true);
+            if (self::setCookie($cookie, $now + self::COOKIE_LIFETIME)) {
+                // Upgrade valid 30-day tokens as their browsers receive the new cookie.
+                $previousExpiry = (int)$token['expires_at'];
+                if ($previousExpiry > 0) {
+                    $db->update(self::TABLE, ['expires_at' => 0], [
+                        'token_hash' => $tokenHash, 'expires_at' => $previousExpiry,
+                    ]);
+                }
+                $session->write(self::ISSUED, $now);
+            }
         } catch (\Throwable $e) {
             Log::error('Unable to restore a remembered member login.');
         }
@@ -102,22 +125,21 @@ final class MemberRemember
             $tokenHash = hash('sha256', $token);
             $previousHash = self::tokenHash($request);
             $now = time();
-            $expires = $now + self::LIFETIME;
-            $db->transactional(static function ($db) use ($tokenHash, $previousHash, $accountId, $account, $now, $expires) {
+            $db->transactional(static function ($db) use ($tokenHash, $previousHash, $accountId, $account, $now) {
                 $db->insert(self::TABLE, [
                     'token_hash' => $tokenHash,
                     'credential_hash' => self::credentialHash((string)$account['password']),
                     'account_id' => $accountId,
-                    'expires_at' => $expires,
+                    'expires_at' => 0,
                 ]);
                 if ($previousHash !== null) {
                     $db->delete(self::TABLE, ['token_hash' => $previousHash]);
                 }
-                $db->execute('DELETE FROM member_remember_tokens WHERE expires_at <= ? ORDER BY expires_at LIMIT 100', [$now]);
+                $db->execute('DELETE FROM member_remember_tokens WHERE expires_at > 0 AND expires_at <= ? ORDER BY expires_at LIMIT 100', [$now]);
             });
 
-            if (self::setCookie($token, $expires)) {
-                $session->write(self::ISSUED, true);
+            if (self::setCookie($token, $now + self::COOKIE_LIFETIME)) {
+                $session->write(self::ISSUED, $now);
             } else {
                 $db->delete(self::TABLE, ['token_hash' => $tokenHash]);
             }
@@ -142,8 +164,14 @@ final class MemberRemember
 
     private static function tokenHash(ServerRequest $request): ?string
     {
+        $token = self::readToken($request);
+        return $token === null ? null : hash('sha256', $token);
+    }
+
+    private static function readToken(ServerRequest $request): ?string
+    {
         $token = $request->getCookie(self::COOKIE);
-        return is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token) ? hash('sha256', $token) : null;
+        return is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token) ? $token : null;
     }
 
     private static function credentialHash(string $passwordHash): string

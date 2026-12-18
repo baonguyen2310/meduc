@@ -149,8 +149,11 @@ class AppController extends Controller
             }
         }
 
-        if ($this->request->getParam('controller') !== 'Member'
-            || $this->request->getParam('action') !== 'logout') {
+        $changesMemberSession = $this->request->getParam('controller') === 'Member'
+            && in_array($this->request->getParam('action'), [
+                'ajaxLogin', 'ajaxRegister', 'socialLogin', 'completeGoogleProfile', 'logout',
+            ], true);
+        if (!$changesMemberSession) {
             MemberRemember::resume($this->request);
         }
     }
