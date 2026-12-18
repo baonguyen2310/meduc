@@ -1,10 +1,15 @@
+/* Keep both floating controls above sticky page navigation and below the site header. */
+.contact-fixed,
+.mob-float {
+  z-index: 1015;
+}
+
 .mob-float {
   --mob-fill: 0%;
   --mob-face: #fff;
   --mob-ink: #181a20;
   --mob-track: #efd8df;
   position: fixed;
-  z-index: 999;
   right: 24px;
   bottom: 100px;
   box-sizing: border-box;
