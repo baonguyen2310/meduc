@@ -83,6 +83,41 @@
     } finally { busy = false; updateButtons(); }
   }
   let priceDialog=null, selectedOffer=null, offerOpener=null;
+  function packagePrice(plan) {
+    const savings = Number(plan.price) - plan.amount;
+    const percent = Number(plan.saving);
+    const credits = Number(plan.credit_count);
+    const panel = document.createElement('div');
+    panel.className = 'mds-plan-price';
+    panel.innerHTML = `
+      <div class="mds-price-amount">
+        <div class="mds-price-top">
+          <span>Giá gói</span>
+          ${percent > 0 ? `<span class="mv-rate" aria-label="Giảm ${percent}%">−${percent}%</span>` : ''}
+        </div>
+        <p class="mds-price-total">
+          <strong>${numberFormat.format(plan.amount)}<small>đ</small></strong>
+          <span class="mds-price-term">/ ${credits} lượt</span>
+        </p>
+        ${savings > 0 ? `<div class="mds-price-meta"><del>${money(plan.price)}</del><span>Tiết kiệm ${money(savings)}</span></div>` : ''}
+        ${Number.isFinite(plan.unit_amount) ? `<p class="mds-unit-price">Bình quân <strong>${money(plan.unit_amount)} / lượt</strong></p>` : ''}
+      </div>
+      ${savings > 0 ? `<div class="mds-price-items">
+        <span class="mv-badge mv-badge--package">
+          <span class="mv-badge-mark" aria-hidden="true">−</span>Giảm theo gói
+          <strong class="mv-badge-amount">−${money(savings)}</strong>
+        </span>
+        <details class="mv-offer-details">
+          <summary>Chi tiết ưu đãi</summary>
+          <dl>
+            <dt>Giá gốc</dt><dd>${money(plan.price)}</dd>
+            <dt>Giảm theo gói</dt><dd class="mv-offer-minus">−${money(savings)}</dd>
+          </dl>
+        </details>
+      </div>` : ''}`;
+    return panel;
+  }
+
   async function choosePlan(index,trigger){
     if(busy)return;
     try{
@@ -104,31 +139,10 @@
       for(const p of context.packages||[]){
         const card=document.createElement('article');card.className=Number(p.recommended)===1?'is-recommended':'';
         const name=document.createElement('h3');name.textContent=p.credit_count+' lượt tải';
-        const price = document.createElement('strong');
-        price.className = 'mds-price-total';
-        const amount = document.createElement('span');
-        amount.textContent = numberFormat.format(p.amount) + ' đ';
-        const term = document.createElement('span');
-        term.className = 'mds-price-term';
-        term.textContent = `/ ${p.credit_count} lượt`;
-        price.append(amount, ' ', term);
-        card.append(name,price);
-        if (p.price > p.amount) {
-          const original = document.createElement('del');
-          original.textContent = money(p.price);
-          card.append(original);
-        }
-        if (Number.isFinite(p.unit_amount)) {
-          const average = document.createElement('p');
-          average.className = 'mds-unit-price';
-          const unitPrice = document.createElement('strong');
-          unitPrice.textContent = `${numberFormat.format(p.unit_amount)} đ / lượt`;
-          average.append('Bình quân: ', unitPrice);
-          card.append(average);
-        }
-        const per=document.createElement('p');per.textContent='Dùng cho mọi tài liệu';card.append(per);
+        const per=document.createElement('p');per.textContent='Dùng cho mọi tài liệu';
         const button=document.createElement('button');button.type='button';button.className='mds-buy';button.textContent='Chọn mua';
-        button.addEventListener('click',()=>{selectedPackage=p.id;priceDialog.close();buy(selectedOffer,offerOpener);});card.append(button);plans.append(card);
+        button.addEventListener('click',()=>{selectedPackage=p.id;priceDialog.close();buy(selectedOffer,offerOpener);});
+        card.append(name,packagePrice(p),per,button);plans.append(card);
       }
       priceDialog.querySelector('[data-credit-balance]').textContent=context.customer_id?'Số dư: '+(context.balance||0)+' lượt tải':'';
       priceDialog.querySelector('[data-offer-file]').textContent=file.name;
