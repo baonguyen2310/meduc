@@ -683,9 +683,11 @@ html:not([data-meduc-theme="light"]) .mcr-lesson-label--rare { background:#1c202
 .mcr-mock-pending { flex-basis:100%; margin:0; color:var(--mcr-muted); font:500 12px/1.5 Inter,Arial,sans-serif; }
 .mcr-mock-panel { padding:16px; border-top:1px solid var(--mcr-line); scroll-margin-top:calc(var(--mhi-header-h,66px) + 16px); }
 .mcr .mcr-mock-panel h3 { margin:0 0 12px; color:var(--mcr-ink); font:700 17px/1.4 Inter,Arial,sans-serif; }
-.mcr-mock-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.mcr-mock-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .mcr .mcr-mock-heading h3 { min-width:0; margin:0; }
+.mcr [data-mcr-mock-school-title]:focus { outline:none !important; }
 .mcr-mock-heading button { flex:none; }
+.mcr-mock-heading + .mcr-mock-pending { margin-top:12px; }
 .mcr-mock-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .mcr .mcr-mock-card {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:center; align-items:center; gap:5px 10px;

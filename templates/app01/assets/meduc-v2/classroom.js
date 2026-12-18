@@ -579,19 +579,32 @@
   function selectOutlineMode(mode, { expand = false } = {}) {
     if (!examPrep) return;
     const mock = Boolean(mockPanel) && mode === "mock";
+    const choosingSchool = mock && !activeMockSchool;
     root.dataset.mcrOutlineMode = mock ? "mock" : "regular";
     $("[data-mcr-lesson-exams]")?.setAttribute("aria-pressed", String(!mock));
     $("[data-mcr-mock-exam]")?.setAttribute("aria-pressed", String(mock));
-    outline.hidden = mock;
+    outline.hidden = choosingSchool;
     if (mockPanel) mockPanel.hidden = !mock;
     if (outlinePending) outlinePending.hidden = mock || lessons.some(lesson => !isMockLesson(lesson));
     if (mock) {
-      schoolChooser.hidden = Boolean(activeMockSchool);
-      mockPeriods.hidden = !activeMockSchool;
+      schoolChooser.hidden = !choosingSchool;
+      mockPeriods.hidden = choosingSchool;
       mockSchoolTitle.textContent = schoolName(activeMockSchool);
-    } else if (expand) {
-      outline.querySelectorAll("details:not([hidden])").forEach(group => { group.open = true; });
     }
+    if (choosingSchool) return;
+
+    lessons.forEach(lesson => {
+      const show = mock ? isMockLesson(lesson) && lesson.quizzes > 0 : !isMockLesson(lesson);
+      lesson.link.closest(".mcr-lesson-row").hidden = !show;
+    });
+    outline.querySelectorAll(".mcr-chapter").forEach(chapter => {
+      chapter.hidden = !chapter.querySelector(".mcr-lesson-row:not([hidden])");
+      if (expand && !chapter.hidden) chapter.open = true;
+    });
+    outline.querySelectorAll(".mcr-unit").forEach(unit => {
+      unit.hidden = !unit.querySelector(".mcr-chapter:not([hidden])");
+      if (expand && !unit.hidden) unit.open = true;
+    });
   }
 
   function openSchoolChooser(focus = false) {
@@ -609,7 +622,7 @@
   mockSchools.forEach((button, code) => button.addEventListener("click", () => {
     activeMockSchool = code;
     rememberMockSchool(code);
-    selectOutlineMode("mock");
+    selectOutlineMode("mock", { expand: true });
     mockPanel.scrollIntoView({ block: "start" });
     mockSchoolTitle.focus({preventScroll:true});
   }));
