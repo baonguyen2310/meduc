@@ -35,17 +35,24 @@ class ProductHelper extends Helper
 
     public function getPublicCourseCatalogCard(int $id, string $kind, string $lang): array
     {
+        return $this->publicCourseCatalogCards([$id], $kind, $lang)[$id] ?? [];
+    }
+
+    private function publicCourseCatalogCards(array $ids, string $kind, string $lang): array
+    {
         $courses = $this->getProducts([
             'get_categories' => true,
             'get_attributes' => true,
             'get_item_attributes' => true,
-            FILTER => ['ids' => [$id], 'id_categories' => [50], 'draft' => '0', 'course_kind' => $kind],
-            'limit' => 1,
+            FILTER => ['ids' => $ids, 'id_categories' => [50], 'draft' => '0', 'course_kind' => $kind],
+            'limit' => count($ids),
         ], $lang);
-        if (!$courses) return [];
-        $course = $courses[0];
-        $course['catalog_meta'] = $this->courseCatalogMeta($course, $kind === 'quiz', $lang);
-        return $course;
+        $cards = [];
+        foreach ($courses as $course) {
+            $course['catalog_meta'] = $this->courseCatalogMeta($course, $kind === 'quiz', $lang);
+            $cards[$course['id']] = $course;
+        }
+        return $cards;
     }
 
     private $courseRecommendations;
@@ -63,7 +70,35 @@ class ProductHelper extends Helper
 
     public function getRelatedLearning(string $type, array $source): array
     {
-        return (new RelatedLearning(LANGUAGE))->forDetail($type, $source);
+        $rows = [];
+        foreach ((new RelatedLearning(LANGUAGE))->forDetail($type, $source) as $row) {
+            $kind = $row['kind'];
+            $ids = array_column($row['cards'], 'id');
+            if ($kind === 'document') {
+                $category = $this->getView()->loadHelper('Category');
+                $document = $this->getView()->loadHelper('Document');
+                $categories = $category->getCategories(ARTICLE, LANGUAGE, [FILTER => ['parent_id' => 48]]);
+                $catalog = $document->getCatalog($categories, 48, LANGUAGE, $ids);
+                $cards = array_column($catalog['documents'], null, 'id');
+            } else {
+                $cards = $this->publicCourseCatalogCards($ids, $kind, LANGUAGE);
+                $row['gifts'] = $this->courseOfferGifts($kind);
+            }
+
+            $selected = [];
+            foreach ($row['cards'] as $candidate) {
+                $id = $candidate['id'];
+                if (!isset($cards[$id])) continue;
+                $card = $cards[$id];
+                if (isset($candidate['entry_offer'])) $card['entry_offer'] = $candidate['entry_offer'];
+                $selected[] = $card;
+            }
+            if ($selected) {
+                $row['cards'] = $selected;
+                $rows[] = $row;
+            }
+        }
+        return $rows;
     }
 
     public function getContentCourseRecommendations(string $title, array $subjects, $configured): array

@@ -51,12 +51,16 @@ class DocumentHelper extends Helper
         ];
     }
 
-    /** Read the existing document articles; no snapshot, new taxonomy or file access rules. */
-    public function getCatalog(array $categories, int $activeCategory, string $lang, ?int $articleId = null): array
+    /**
+     * Read public documents from the library.
+     *
+     * @param int|int[]|null $articleIds Optional IDs for a subset of the library.
+     */
+    public function getCatalog(array $categories, int $activeCategory, string $lang, $articleIds = null): array
     {
         $table = TableRegistry::get('Articles');
         $filter = [LANG => $lang, STATUS => 1, 'id_categories' => [48]];
-        if ($articleId !== null) $filter['ids'] = [$articleId];
+        if ($articleIds !== null) $filter['ids'] = (array)$articleIds;
         $query = $table->queryListArticles([
             'get_categories' => true,
             FILTER => $filter,

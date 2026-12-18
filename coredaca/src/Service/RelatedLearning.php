@@ -12,10 +12,10 @@ final class RelatedLearning
     public const LIMIT = 4;
     private const ROW_ORDER = ['knowledge', 'quiz', 'document'];
     private const TYPES = [
-        'knowledge' => ['label' => 'Khoá ôn kiến thức', 'action' => 'Xem khoá học', 'url' => '/khoa-hoc'],
-        'quiz' => ['label' => 'Đề thi trắc nghiệm', 'action' => 'Luyện đề', 'url' => '/trac-nghiem'],
-        'document' => ['label' => 'Tài liệu', 'action' => 'Đọc tài liệu', 'url' => '/tai-lieu-hoc-tap'],
-        'exam_solution' => ['label' => 'Khoá luyện thi', 'action' => 'Xem khoá học', 'url' => '/khoa-chua-de'],
+        'knowledge' => ['label' => 'Khoá ôn kiến thức', 'url' => '/khoa-hoc'],
+        'quiz' => ['label' => 'Đề thi trắc nghiệm', 'url' => '/trac-nghiem'],
+        'document' => ['label' => 'Tài liệu', 'url' => '/tai-lieu-hoc-tap'],
+        'exam_solution' => ['label' => 'Khoá luyện thi', 'url' => '/khoa-chua-de'],
     ];
 
     private $lang;
@@ -72,6 +72,7 @@ final class RelatedLearning
             if (!isset($catalogs[$kind]) || !isset($courseOffers[$id]) || ($kind === 'quiz' && !isset($readyQuizzes[$id]))) {
                 continue;
             }
+            $course['entry_offer'] = $courseOffers[$id];
             $catalogs[$kind][$id] = $course;
         }
         if (isset($catalogs['document'])) {

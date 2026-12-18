@@ -56,8 +56,20 @@
         {$course_product_view = $this->loadHelper('Product')}
         {$featured_courses = $course_product_view->getSecondaryPageCourses()}
     {/if}
-    {if $featured_courses || PAGE_TYPE == PRODUCT_DETAIL || PAGE_TYPE == ARTICLE_DETAIL}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261218-related-learning" rel="stylesheet">
+    {$related_learning = []}
+    {if PAGE_TYPE == PRODUCT_DETAIL && !empty($schema_data[{PRODUCT_DETAIL}])}
+        {$course_product_view = $this->loadHelper('Product')}
+        {$related_learning = $course_product_view->getRelatedLearning('product', $schema_data[{PRODUCT_DETAIL}])}
+    {elseif PAGE_TYPE == ARTICLE_DETAIL && !empty($schema_data[{ARTICLE_DETAIL}])}
+        {$course_product_view = $this->loadHelper('Product')}
+        {$related_learning = $course_product_view->getRelatedLearning('article', $schema_data[{ARTICLE_DETAIL}])}
+    {/if}
+    {if $related_learning}
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261218-four-columns" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261218-four-columns" rel="stylesheet">
+    {/if}
+    {if $featured_courses || PAGE_TYPE == ARTICLE_DETAIL || $related_learning}
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261218-catalog-card-reuse" rel="stylesheet">
     {/if}
     {if $use_header_v2}
         <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/theme-init.js?v=20261113-account-theme"></script>
@@ -137,12 +149,6 @@
 
     {if !empty($featured_courses.courses)}
         {$this->element('course/recommendation_cards', ['recommendations' => $featured_courses, 'section_id' => 'featured-courses'])}
-    {elseif PAGE_TYPE == PRODUCT_DETAIL && !empty($schema_data[{PRODUCT_DETAIL}])}
-        {$course_product_view = $this->loadHelper('Product')}
-        {$related_learning = $course_product_view->getRelatedLearning('product', $schema_data[{PRODUCT_DETAIL}])}
-    {elseif PAGE_TYPE == ARTICLE_DETAIL && !empty($schema_data[{ARTICLE_DETAIL}])}
-        {$course_product_view = $this->loadHelper('Product')}
-        {$related_learning = $course_product_view->getRelatedLearning('article', $schema_data[{ARTICLE_DETAIL}])}
     {/if}
     {if !empty($related_learning)}
         {$this->element('course/related_learning', ['rows' => $related_learning])}
