@@ -114,7 +114,8 @@ html[data-meduc-theme="light"] .mco{--co-bg:#fff;--co-panel:#fff;--co-soft:#f5f5
 .mco-cost-lines small { display:block; margin-top:2px; font-size:11px; }
 .mco-cost-discount dd { color:var(--co-red); }
 .mco-cost-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:5px 14px; }
-.mco-cost-lines:not([hidden]) + .mco-cost-total { margin-top:16px; padding-top:13px; border-top:1px solid var(--co-line); }
+.mco-cost-lines:not([hidden]) + .mco-cost-total,
+.mco-voucher-controls + .mco-cost-total { margin-top:16px; padding-top:13px; border-top:1px solid var(--co-line); }
 .mco-cost-total > span { font-size:14px; font-weight:650; }
 .mco-cost-total > div { display:flex; flex-direction:column; align-items:flex-end; gap:4px; margin-left:auto; }
 .mco-cost-total strong { color:var(--co-red); font-size:clamp(24px,3.4vw,34px); font-weight:800; line-height:1.15; letter-spacing:-.045em; }
@@ -122,17 +123,20 @@ html[data-meduc-theme="light"] .mco{--co-bg:#fff;--co-panel:#fff;--co-soft:#f5f5
 .mco-transfer-divider { margin-top:21px; padding-top:13px; border-top:1px solid var(--co-line); }
 .mco-transfer-divider .mco-order-code { margin-bottom:12px; }
 
-.mco-unified .mco-voucher-area { padding-block:0; }
-.mco-voucher-controls summary {
-  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 0;
-  list-style:none; cursor:pointer; min-height:52px; font-size:14px; font-weight:700;
+.mco-voucher-controls { border:1px solid #e3d1f8; border-radius:8px; background:#f5edff; }
+.mco-cost-lines:not([hidden]) + .mco-voucher-controls { margin-top:16px; }
+.mco-voucher-controls > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px;
+  list-style:none; cursor:pointer; min-height:44px; font-size:14px; font-weight:700;
 }
-.mco-voucher-controls summary::-webkit-details-marker { display:none; }
-.mco-voucher-controls summary:focus-visible { outline:2px solid var(--co-red); outline-offset:3px; }
-.mco-voucher-disclosure { display:flex; align-items:center; gap:7px; color:var(--co-red); font-size:11px; }
-.mco-voucher-disclosure span:last-child { font-size:20px; line-height:1; }
-.mco-voucher-controls[open] .mco-voucher-disclosure span:last-child { transform:rotate(45deg); }
-.mv-inline { padding:0 0 13px; }
+.mco-voucher-controls > summary::-webkit-details-marker { display:none; }
+.mco-voucher-controls > summary:focus-visible { outline:2px solid var(--co-red); outline-offset:3px; border-radius:8px; }
+.mco-voucher-label, .mco-voucher-disclosure { display:flex; align-items:center; gap:8px; color:#552095; }
+.mco-voucher-disclosure { flex:none; }
+.mco-voucher-icon { display:grid; place-items:center; flex:0 0 24px; height:23px; border-radius:5px; background:#6936a8; color:#fff; font-size:13px; }
+.mco-voucher-chevron { width:7px; height:7px; margin:-4px 2px 0; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); }
+.mco-voucher-controls[open] .mco-voucher-chevron { margin-top:4px; transform:rotate(225deg); }
+.mco-voucher-controls > .mv-inline { padding:0 12px 12px; }
 .mv-inline .mv-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; }
 .mco .mv-inline .mv-input { background:var(--co-soft); border-color:var(--co-line); font-size:14px; }
 .mco .mv-inline .mv-input:focus { border-color:var(--co-red); }
@@ -160,13 +164,9 @@ html[data-meduc-theme="light"] .mco{--co-bg:#fff;--co-panel:#fff;--co-soft:#f5f5
 .mco-package-ticket-cost del { color:var(--co-muted); font-size:11px; }
 .mco-package-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:11px; }
 .mco-package-tags:empty { display:none; }
-.mco-unified .mco-voucher-area { background:#f5edff; border-color:#e3d1f8; }
-.mco-voucher-label { display:flex; align-items:center; gap:8px; color:#552095; }
-.mco-voucher-icon { display:grid; place-items:center; width:24px; height:23px; border-radius:5px; background:#6936a8; color:#fff; font-size:13px; }
-.mco-voucher-disclosure > span:last-child { color:#6936a8; }
 .mco-cost-lines { gap:9px; }
 .mco-cost-discount .mv-badge { font-size:11px; }
 .mco-cost-discount dd { padding-top:3px; }
 html[data-meduc-theme="dark"] .mco .mco-package-ticket { background:#33243a; }
-html[data-meduc-theme="dark"] .mco-unified .mco-voucher-area { background:#30233c; border-color:#594369; }
-html[data-meduc-theme="dark"] .mco-voucher-label, html[data-meduc-theme="dark"] .mco-voucher-disclosure > span:last-child { color:#e1c4ff; }
+html[data-meduc-theme="dark"] .mco-voucher-controls { background:#30233c; border-color:#594369; }
+html[data-meduc-theme="dark"] :is(.mco-voucher-label,.mco-voucher-disclosure) { color:#e1c4ff; }

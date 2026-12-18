@@ -24,17 +24,11 @@
         {if $package_gifts}{include file='../element/course_price/benefit_badges.tpl' gifts=['downloads'=>$package_gifts[0].download_credits*count($package_gifts),'quiz_months'=>$package_gifts[0].quiz_months,'per_subject'=>count($package_gifts)>1]}{/if}
       </div>
     </section>
-    <section class="mco-panel mco-voucher-area">
-      <details class="mco-voucher-controls" data-package-vouchers>
-        <summary><span class="mco-voucher-label"><span class="mco-voucher-icon" aria-hidden="true">%</span>Mã ưu đãi</span><span class="mco-voucher-disclosure"><span class="mv-badge mv-badge--common" data-package-voucher-value hidden></span><span aria-hidden="true">+</span></span></summary>
-        <div data-package-voucher-panel></div>
-      </details>
-    </section>
   </div>
   <aside class="mco-sidebar">
     <section class="mco-panel mco-payment mco-package-summary">
       <div class="mco-panel-heading"><h2>Tóm tắt đơn hàng</h2></div>
-      {include file='./meduc_costs.tpl' prices=$package_prices}
+      {include file='./meduc_costs.tpl' prices=$package_prices show_package_vouchers=true}
       <p class="mco-error" role="alert" data-package-error hidden></p>
       <button type="submit" class="mco-button mco-button--primary mco-complete" disabled>Hiện mã QR chuyển khoản</button>
     </section>
