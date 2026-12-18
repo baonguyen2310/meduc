@@ -12,6 +12,7 @@ use Cake\Core\Configure;
 use Google;
 use Cake\Http\Client;
 use App\Service\CheckoutContact;
+use App\Service\MemberRemember;
 use App\Service\OrderDiscounts;
 use App\Service\Vouchers;
 
@@ -101,7 +102,7 @@ class MemberController extends AppController
         $data = !empty($this->request->getData()) ? $this->request->getData() : [];
         
         $result = $this->loadComponent('Member')->login($data);
-        $this->responseJson($result);
+        $this->respondToSignIn($result);
     }
 
     public function socialLogin()
@@ -115,7 +116,7 @@ class MemberController extends AppController
         }
 
         $result = $this->loadComponent('Member')->socialLogin($data);
-        $this->responseJson($result);
+        $this->respondToSignIn($result);
     }
 
     public function googleOptions()
@@ -129,7 +130,19 @@ class MemberController extends AppController
     {
         $this->autoRender = false;
         if (!$this->getRequest()->is('post')) $this->responseJson([MESSAGE => 'Phương thức không hợp lệ.']);
-        $this->responseJson($this->loadComponent('GoogleSignIn')->completeProfile($this->request->getData()));
+        $this->respondToSignIn($this->loadComponent('GoogleSignIn')->completeProfile($this->request->getData()));
+    }
+
+    private function respondToSignIn(array $result): void
+    {
+        if (($result[CODE] ?? null) === SUCCESS) {
+            if (!empty($result[DATA]['profile_required'])) {
+                MemberRemember::forget($this->request);
+            } else {
+                MemberRemember::remember($this->request);
+            }
+        }
+        $this->responseJson($result);
     }
 
     public function register() 
@@ -150,7 +163,7 @@ class MemberController extends AppController
         $data = !empty($this->request->getData()) ? $this->request->getData() : [];
 
         $result = $this->loadComponent('Member')->register($data);
-        $this->responseJson($result);
+        $this->respondToSignIn($result);
     }
 
     public function dashboard() 
@@ -425,6 +438,7 @@ class MemberController extends AppController
         $this->layout = false;
         $this->autoRender = false;
 
+        MemberRemember::forget($this->request);
         $this->loadComponent('Member')->logout();
         return $this->redirect('/');
     }

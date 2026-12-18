@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 use App\Service\CourseTypes;
+use App\Service\MemberRemember;
 use Cake\Core\Configure;
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
@@ -146,7 +147,12 @@ class AppController extends Controller
             }else{
                 define('TAG_PATH', '/tag');
             }
-        }        
+        }
+
+        if ($this->request->getParam('controller') !== 'Member'
+            || $this->request->getParam('action') !== 'logout') {
+            MemberRemember::resume($this->request);
+        }
     }
 
     public function beforeRender(EventInterface $event)
