@@ -2,8 +2,8 @@
 {$products = $data_block.data|default:[]}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261028-sticky" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-20261126.css" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261218-four-columns" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-20261126.css?v=20261218-four-columns" rel="stylesheet">
 <main class="mbc mbl" id="blouse-catalog-page">
     <section class="mbc-hero" aria-labelledby="blouse-title"><div class="mbc-shell mbc-hero-inner">
         <div><p class="mbc-eyebrow">MEDUC / ÁO BLOUSE CHO SINH VIÊN Y</p><h1 id="blouse-title">ÁO BLOUSE.<span>CHO SINH VIÊN Y.</span></h1><p class="mbc-hero-intro">Đồng hành cùng bạn trong những buổi thực hành và đi lâm sàng. Xem thông tin từng mẫu áo và chọn size phù hợp trước khi đặt mua.</p><div class="mbc-hero-actions"><a class="mbc-button" href="#blouse-catalog">Xem mẫu áo <span aria-hidden="true">↓</span></a>{if !empty($products)}<span><strong>{count($products)}</strong> mẫu áo</span>{/if}</div></div>

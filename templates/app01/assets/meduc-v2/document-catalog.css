@@ -72,6 +72,7 @@ html[data-meduc-theme="light"] .mdc .mdc-button { background:#de2334; }
 .mdc-catalog-bar p { margin:0; color:var(--mdc-muted); }
 .mdc .mdc-reset { display:flex; align-items:center; gap:10px; padding:4px 0; border:0; background:transparent; color:var(--mdc-red); font:500 11px/1.5 Inter,Arial,sans-serif; cursor:pointer; }
 .mdc-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px 20px; }
+@media (min-width:992px) { #document-catalog-page .mdc-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .mdc-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid var(--mdc-line); border-radius:8px; background:var(--mdc-surface); transition:border-color .2s; }
 .mdc-card:hover { border-color:color-mix(in srgb,var(--mdc-red) 50%,var(--mdc-line)); }
 .mdc-cover { position:relative; display:flex; align-items:center; justify-content:center; height:250px; padding:38px 30px 30px; background:var(--mdc-cover); overflow:hidden; isolation:isolate; }

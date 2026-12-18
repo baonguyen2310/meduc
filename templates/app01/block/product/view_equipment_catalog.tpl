@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261028-sticky" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/equipment-catalog.css?v=20261117" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261218-four-columns" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/equipment-catalog.css?v=20261218-four-columns" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-cart-20261126.js" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.js?v=20261117-catalog" defer></script>
 

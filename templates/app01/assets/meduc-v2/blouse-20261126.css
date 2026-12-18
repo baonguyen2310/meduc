@@ -6,7 +6,7 @@
 html[data-meduc-theme="light"] .mbl-illustration-disc { background:#eae0d0; }
 .mbl-illustration>svg { height:100%; width:100%; max-width:350px; filter:drop-shadow(0 12px 12px #0002); transform:rotate(-5deg); }
 .mbl-art-caption { position:absolute; right:0; bottom:15px; border:1px solid var(--mbc-line); border-radius:8px; padding:14px 20px; background:var(--mbc-surface); font-size:10px; font-weight:700; letter-spacing:.08em; box-shadow:0 8px 22px #0001; }
-.mbl-products { margin-top:35px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.mbl-products { margin-top:35px; }
 .mbl-empty { margin-top:35px; background:var(--mbc-soft); border-style:solid; }
 .mbl .mbc-cover { height:330px; }
 .mbl-detail [hidden] { display:none !important; }

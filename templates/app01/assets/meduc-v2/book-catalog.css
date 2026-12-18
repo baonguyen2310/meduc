@@ -109,6 +109,7 @@ html[data-meduc-theme="light"] .mbc .mbc-add { background:#de2334; }
 .mbc-sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media(min-width:1600px) { .mbc-cover { height:340px; } .mbc-card-body { padding:22px; } .mbc-card h3 { font-size:17px; } }
 @media(max-width:1100px) { .mbc-hero-inner { gap:35px; } .mbc-hero-art { height:335px; } .mbc-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .mbc-select select { width:190px; } .mbc-cover { height:285px; } }
+@media(min-width:992px) and (max-width:1100px) { .mbc-catalog .mbc-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media(max-width:991.98px) { .mbc-hero-inner { gap:28px; padding-block:45px 55px; } .mbc h1 { font-size:clamp(48px,6vw,61px); } .mbc-hero-art { height:300px; } .mbc-art-note { right:0; padding:12px; font-size:8px; } .mbc-section-heading { gap:30px; } .mbc-section-heading>p { flex-basis:260px; } .mbc-tools { grid-template-columns:1fr 1fr; gap:16px; } .mbc-search { grid-column:1 / -1; } .mbc-select select { width:100%; } .mbc-cover { height:260px; padding:25px 15px 18px; } .mbc-card-body { padding:17px; } }
 @media(max-width:767.98px) {
   .mbc .mbc-shell { width:calc(100% - 40px); }

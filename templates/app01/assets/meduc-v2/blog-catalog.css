@@ -66,7 +66,7 @@ html[data-meduc-theme="light"] .mbl { --mbl-bg:#fff; --mbl-surface:#f3f3f5; --mb
 .mbl-result { display:flex; justify-content:space-between; align-items:center; gap:20px; margin:21px 0 24px; color:var(--mbl-muted); }
 .mbl-result>p { margin:0; font-size:11px; }
 .mbl-result>span { font-size:9px; letter-spacing:.08em; }
-.mbl-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px 24px; }
+.mbl-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:38px 24px; }
 .mbl-card { display:flex; flex-direction:column; min-width:0; border-bottom:1px solid var(--mbl-line); }
 .mbl-card-image { aspect-ratio:1.55; border-radius:7px; }
 .mbl-card-copy { display:flex; flex:1; flex-direction:column; padding:20px 0 17px; }
@@ -95,6 +95,7 @@ html[data-meduc-theme="light"] .mbl { --mbl-bg:#fff; --mbl-surface:#f3f3f5; --mb
 .mbl-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media(min-width:1700px) { .mbl-feature-layout { gap:70px; } .mbl-feature h2 { max-width:550px; } }
 @media(max-width:1100px) { .mbl .mbl-shell { width:90%; } .mbl-feature-layout { gap:30px; } .mbl-feature h2 { font-size:27px; } .mbl-heading>p { flex-basis:290px; } .mbl-grid { gap:30px 20px; } .mbl-card h3 { font-size:18px; } }
+@media(max-width:991.98px) { .mbl-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:760px) { .mbl .mbl-shell { width:calc(100% - 40px); } .mbl-hero { padding-block:43px 36px; } .mbl h1 { font-size:clamp(39px,7.5vw,58px); } .mbl .mbl-intro { max-width:450px; font-size:13px; } .mbl-feature-layout { grid-template-columns:1fr; gap:23px; } .mbl-feature-image { aspect-ratio:1.75; } .mbl-feature h2 { max-width:600px; font-size:28px; text-wrap:initial; } .mbl-feature-summary { max-width:600px; } .mbl-feature-bottom { margin-top:18px; } .mbl-catalog { padding-block:50px; } .mbl-heading { align-items:flex-start; flex-direction:column; gap:20px; } .mbl-heading>p { flex-basis:auto; max-width:430px; font-size:12px; } .mbl-heading h2,.mbl-next h2 { font-size:44px; } .mbl-tools { grid-template-columns:1fr; gap:15px; margin-top:25px; } .mbl-search input { font-size:16px; } .mbl-sort { justify-content:flex-end; } .mbl-sort select { min-height:42px; } .mbl-result>span { display:none; } .mbl-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 18px; } .mbl-card h3 { font-size:17px; } .mbl-next { padding-block:45px; } .mbl-next-inner { align-items:flex-start; flex-direction:column; gap:25px; } }
 @media(max-width:480px) { .mbl h1 { font-size:40px; } .mbl .mbl-eyebrow { font-size:9px; letter-spacing:.1em; } .mbl .mbl-intro { margin-top:20px; } .mbl-hero-meta { gap:10px; font-size:10px; } .mbl-feature { padding-top:27px; } .mbl-section-line { font-size:8px; } .mbl-feature h2 { font-size:25px; } .mbl .mbl-feature-summary { margin-top:15px; font-size:12px; } .mbl-grid { grid-template-columns:1fr; gap:30px; } .mbl-card-image { aspect-ratio:1.6; } .mbl-card h3 { font-size:20px; } .mbl .mbl-summary { font-size:13px; } .mbl-card-copy { padding-top:17px; } }
 @media(prefers-reduced-motion:reduce) { .mbl *,.mbl *::before,.mbl *::after { transition:none !important; scroll-behavior:auto !important; } }

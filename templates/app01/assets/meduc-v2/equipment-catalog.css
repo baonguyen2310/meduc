@@ -8,7 +8,7 @@
 .mec .mec-hero-device:nth-of-type(2) { left:29%; bottom:85px; height:65%; transform:rotate(3deg); }
 .mec .mec-hero-device:nth-of-type(3) { right:-2%; bottom:36px; height:57%; transform:rotate(11deg); }
 .mec .mbc-art-note { right:0; bottom:0; }
-.mec .mbc-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.mec .mbc-grid { gap:24px; }
 .mec .mbc-cover { height:300px; padding:35px 28px; background:#fafafa; }
 .mec .mbc-cover img { filter:none; }
 .mec .mbc-card-body { padding:23px; }
