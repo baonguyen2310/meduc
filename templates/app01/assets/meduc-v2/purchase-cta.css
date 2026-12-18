@@ -1,19 +1,19 @@
-.meduc-purchase-cta {
+:is(.meduc-purchase-cta, .mcr-lesson-action--trial) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-.meduc-purchase-cta:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
+:is(.meduc-purchase-cta, .mcr-lesson-action--trial):not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
   box-shadow: 0 4px 14px rgb(194 24 54 / .22);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .meduc-purchase-cta.is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
+  :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
     animation: meduc-purchase-glow 2.2s ease-in-out 2;
   }
 
-  .meduc-purchase-cta.is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused])::after {
+  :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused])::after {
     position: absolute;
     z-index: -1;
     inset: 0;

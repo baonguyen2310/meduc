@@ -84,8 +84,8 @@
     {/if}
 
     {if PAGE_TYPE == PRODUCT_DETAIL || PAGE_TYPE == ARTICLE_DETAIL}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.css?v=20261218" rel="stylesheet">
-        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.js?v=20261218" defer></script>
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.css?v=20261218-trial-button" rel="stylesheet">
+        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.js?v=20261218-trial-button" defer></script>
     {/if}
 
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.css?v=20261022-8" rel="stylesheet">

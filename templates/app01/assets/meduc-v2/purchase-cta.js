@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const buttons = document.querySelectorAll(".meduc-purchase-cta");
+  const buttons = document.querySelectorAll(".meduc-purchase-cta, .mcr-lesson-action--trial");
   if (!buttons.length || !("IntersectionObserver" in window)) return;
 
   const observer = new IntersectionObserver(entries => {
