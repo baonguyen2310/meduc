@@ -10,11 +10,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .meduc-cta-repeat {
-    --meduc-cta-iterations: infinite;
+    --meduc-cta-animation: meduc-cta-pulse 1s ease-in-out infinite;
+    --meduc-cta-sweep-iterations: infinite;
   }
 
   :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused]) {
-    animation: meduc-purchase-glow 2.2s ease-in-out var(--meduc-cta-iterations, 2);
+    animation: var(--meduc-cta-animation, meduc-purchase-glow 2.2s ease-in-out 2);
   }
 
   :is(.meduc-purchase-cta, .mcr-lesson-action--trial).is-purchase-visible:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-purchase-paused])::after {
@@ -24,13 +25,18 @@
     background: linear-gradient(110deg, transparent 33%, rgb(255 255 255 / .23) 50%, transparent 67%);
     content: "";
     pointer-events: none;
-    animation: meduc-purchase-sweep 2.2s ease-in-out var(--meduc-cta-iterations, 2);
+    animation: meduc-purchase-sweep 2.2s ease-in-out var(--meduc-cta-sweep-iterations, 2);
   }
 }
 
 @keyframes meduc-purchase-glow {
   0%, 72%, 100% { scale: 1; box-shadow: 0 4px 14px rgb(194 24 54 / .22), 0 0 0 0 rgb(217 25 60 / 0); }
   33% { scale: 1.012; box-shadow: 0 6px 22px rgb(194 24 54 / .32), 0 0 0 4px rgb(217 25 60 / .16); }
+}
+
+@keyframes meduc-cta-pulse {
+  0%, 100% { scale: 1; box-shadow: 0 4px 14px rgb(194 24 54 / .22); }
+  50% { scale: 1.08; box-shadow: 0 6px 20px rgb(194 24 54 / .32); }
 }
 
 @keyframes meduc-purchase-sweep {
