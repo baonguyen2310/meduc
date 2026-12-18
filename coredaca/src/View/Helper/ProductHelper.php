@@ -60,7 +60,7 @@ class ProductHelper extends Helper
 
     public function getSecondaryNavigation(): array
     {
-        return CourseRecommendations::SECONDARY_NAVIGATION;
+        return CourseRecommendations::SECONDARY_NAVIGATION + ['/blog' => 'Blog'];
     }
 
     public function getSecondaryPageCourses(): array
