@@ -714,7 +714,21 @@ html:not([data-meduc-theme="light"]) .mcr-lesson-label--rare { background:#1c202
 .mcr-course-columns--quiz { grid-template-areas:"curriculum price"; }
 .mcr-course-overview { grid-area:overview; min-width:0; }
 .mcr-course-curriculum { grid-area:curriculum; min-width:0; scroll-margin-top:calc(var(--mhi-header-h,66px) + 16px); }
-.mcr-course-price { grid-area:price; position:sticky; top:calc(var(--mhi-header-h,66px) + 16px); align-self:start; max-height:calc(100dvh - var(--mhi-header-h,66px) - 32px); min-width:0; overflow-y:auto; scrollbar-width:thin; }
+.mcr-course-price {
+  grid-area:price;
+  position:sticky;
+  top:calc(var(--mhi-header-h,66px) + 16px);
+  align-self:start;
+  max-height:calc(100dvh - var(--mhi-header-h,66px) - var(--mcr-bottom-bar-height,0px) - 32px);
+  min-width:0;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+body.mhb-on .mcr-course-price { --mcr-bottom-bar-height:var(--mhb-h,80px); }
+.mcr-course-price > .mcr-buy { display:flex; flex-direction:column; max-height:inherit; }
+.mcr-buy-info { min-height:0; overflow-y:auto; scrollbar-width:thin; }
+.mcr-buy-info:focus-visible { outline:2px solid var(--mcr-red); outline-offset:2px; }
+.mcr-course-price .mcr-buy-actions { flex:none; }
 .mcr-curriculum-layout { min-width:0; }
 .mcr-curriculum { position:static; max-height:none; min-width:0; overflow:visible; overscroll-behavior:auto; border:1px solid var(--mcr-line); border-radius:16px; background:var(--mcr-panel); }
 .mcr-curriculum .mcr-outline-actions { position:static; min-height:48px; padding:10px 16px; border-radius:16px 16px 0 0; background:var(--mcr-panel); }

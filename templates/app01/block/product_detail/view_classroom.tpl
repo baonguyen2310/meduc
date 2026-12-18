@@ -198,58 +198,60 @@
 {* One registration card stays beside both the overview and curriculum. *}
 {capture name=mcr_quote}
     <div class="mcr-buy">
-        {if $licensed}
-            <p class="mcr-owned"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>{if $quiz_course}Bạn đã có quyền truy cập môn này{else}Bạn đã sở hữu khoá học này{/if}</p>
-        {else}
-            <h2 class="mcr-buy-title">{if $quiz_course}Gói Đề thi{else}Đăng ký khóa học{/if}</h2>
-        {/if}
-        {if $quiz_course}
-            {if $ready_exam_types}
-                {$exam_counts = array_count_values($ready_exam_types)}
-                <dl class="mcr-specs">
-                    {if !empty($exam_counts.regular)}<div><dt>Đề theo bài</dt><dd>{$exam_counts.regular} đề</dd></div>{/if}
-                    {if !empty($exam_counts.midterm)}<div><dt>Thi thử giữa kỳ</dt><dd>{$exam_counts.midterm} đề</dd></div>{/if}
-                    {if !empty($exam_counts.final)}<div><dt>Thi thử cuối kỳ</dt><dd>{$exam_counts.final} đề</dd></div>{/if}
-                </dl>
+        <div class="mcr-buy-info" tabindex="0" role="region" aria-label="Thông tin gói đăng ký">
+            {if $licensed}
+                <p class="mcr-owned"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>{if $quiz_course}Bạn đã có quyền truy cập môn này{else}Bạn đã sở hữu khoá học này{/if}</p>
             {else}
-                <p class="mcr-quote-note">Đề của môn này đang được cập nhật.</p>
+                <h2 class="mcr-buy-title">{if $quiz_course}Gói Đề thi{else}Đăng ký khóa học{/if}</h2>
             {/if}
-        {else}
-            <dl class="mcr-specs">
-                {if $course_instructors}<div><dt>Giảng viên</dt><dd>{implode(', ', $course_instructors)|escape}</dd></div>{/if}
-                {if $course_lessons_text != ''}<div><dt>Số buổi</dt><dd>{$course_lessons_text|escape}</dd></div>{/if}
-                {if $course_formats}<div><dt>Nội dung</dt><dd>{implode(' · ', $course_formats)|escape}</dd></div>{/if}
-                {if $course_duration != ''}<div><dt>Thời lượng</dt><dd>{$course_duration|escape}</dd></div>{/if}
-                {if $course_ownership != ''}<div><dt>Quyền học</dt><dd>{$course_ownership|escape}</dd></div>{/if}
-            </dl>
-        {/if}
-        {if !$licensed}
-            {if !empty($entry_offer.lines)}
-                <ul class="mcr-plan-benefits">
-                    {foreach $entry_offer.lines as $line}<li><span aria-hidden="true">✓</span>{$line|escape}</li>{/foreach}
-                </ul>
-            {/if}
-            {if !$quiz_course}
-                <section class="mcr-assurance" aria-label="Cam kết học tập">
-                    <h3 class="mcr-assurance-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Cam kết học tập</h3>
-                    {$this->element('course_price/guarantees')}
-                </section>
-            {/if}
-            <div class="mcr-buy-payment">
-                {if $entry_offer}
-                    {$gifts = $this->Product->courseOfferGifts($entry_offer.course_type)}
-                    {if $gifts}{include file='../../element/course_price/benefit_badges.tpl'}{/if}
-                    {$offer_unit_count = 0}
-                    {if $unit_price > 0}{$offer_unit_count = $course_lesson_number}{/if}
-                    {$this->element('course_price/product_offer', ['product_id' => $product.id, 'unit_count' => $offer_unit_count, 'unit_label' => 'buổi'])}
+            {if $quiz_course}
+                {if $ready_exam_types}
+                    {$exam_counts = array_count_values($ready_exam_types)}
+                    <dl class="mcr-specs">
+                        {if !empty($exam_counts.regular)}<div><dt>Đề theo bài</dt><dd>{$exam_counts.regular} đề</dd></div>{/if}
+                        {if !empty($exam_counts.midterm)}<div><dt>Thi thử giữa kỳ</dt><dd>{$exam_counts.midterm} đề</dd></div>{/if}
+                        {if !empty($exam_counts.final)}<div><dt>Thi thử cuối kỳ</dt><dd>{$exam_counts.final} đề</dd></div>{/if}
+                    </dl>
+                {else}
+                    <p class="mcr-quote-note">Đề của môn này đang được cập nhật.</p>
                 {/if}
-                <div data-offer-regular>
-                    <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
-                    <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
-                    {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
+            {else}
+                <dl class="mcr-specs">
+                    {if $course_instructors}<div><dt>Giảng viên</dt><dd>{implode(', ', $course_instructors)|escape}</dd></div>{/if}
+                    {if $course_lessons_text != ''}<div><dt>Số buổi</dt><dd>{$course_lessons_text|escape}</dd></div>{/if}
+                    {if $course_formats}<div><dt>Nội dung</dt><dd>{implode(' · ', $course_formats)|escape}</dd></div>{/if}
+                    {if $course_duration != ''}<div><dt>Thời lượng</dt><dd>{$course_duration|escape}</dd></div>{/if}
+                    {if $course_ownership != ''}<div><dt>Quyền học</dt><dd>{$course_ownership|escape}</dd></div>{/if}
+                </dl>
+            {/if}
+            {if !$licensed}
+                {if !empty($entry_offer.lines)}
+                    <ul class="mcr-plan-benefits">
+                        {foreach $entry_offer.lines as $line}<li><span aria-hidden="true">✓</span>{$line|escape}</li>{/foreach}
+                    </ul>
+                {/if}
+                {if !$quiz_course}
+                    <section class="mcr-assurance" aria-label="Cam kết học tập">
+                        <h3 class="mcr-assurance-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Cam kết học tập</h3>
+                        {$this->element('course_price/guarantees')}
+                    </section>
+                {/if}
+                <div class="mcr-buy-payment">
+                    {if $entry_offer}
+                        {$gifts = $this->Product->courseOfferGifts($entry_offer.course_type)}
+                        {if $gifts}{include file='../../element/course_price/benefit_badges.tpl'}{/if}
+                        {$offer_unit_count = 0}
+                        {if $unit_price > 0}{$offer_unit_count = $course_lesson_number}{/if}
+                        {$this->element('course_price/product_offer', ['product_id' => $product.id, 'unit_count' => $offer_unit_count, 'unit_label' => 'buổi'])}
+                    {/if}
+                    <div data-offer-regular>
+                        <div class="mcr-buy-heading"><p class="mcr-buy-eyebrow">{if $quiz_course}Giá gói Đề thi{else}Học phí khoá học{/if}</p>{if $old_price_text != ''}<span class="mcr-discount">−{$discount}%</span>{/if}</div>
+                        <p class="mcr-price"><strong>{$price_text}</strong>{if $old_price_text != ''}<s>{$old_price_text}</s>{/if}</p>
+                        {if $unit_price > 0}<p class="mcr-unit-cost"><span>Bình quân</span><strong>{$unit_price|number_format:0:',':'.'}đ/buổi</strong></p>{/if}
+                    </div>
                 </div>
-            </div>
-        {/if}
+            {/if}
+        </div>
         <div class="mcr-buy-actions">
             {if !$licensed}
                 <a class="mcr-btn mcr-btn--primary mcr-btn--block meduc-purchase-cta{if !$quiz_course} meduc-cta-repeat{/if}" data-mhb-action="{if $quiz_course}quiz{else}course{/if}" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}><span>{if $quiz_course}Chọn gói đề thi{else}Đăng ký học ngay{/if}</span>{if $entry_offer && $price > 0}<span class="mcr-cta-price" data-offer-cta-price>{$price_text|escape}</span>{/if}</a>
@@ -307,7 +309,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-trial-button" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-price-panel-inset" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261218-mock-period-list" defer></script>
 {if $quiz_count > 0}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
