@@ -79,7 +79,7 @@
 {* Exam-prep course (category 125): lessons hold their exercises; the review lesson holds source exams. *}
 {$exam_prep = $quiz_course}
 {$first_open = 0}
-{$review_lesson_number = 0}
+{$mock_lessons = []}
 {$number = 0}
 {$lesson_type_labels = ['regular' => 'Bài thường', 'midterm' => 'Giữa kỳ', 'final' => 'Cuối kỳ', 'practical' => 'Thực hành']}
 {foreach from = $raw_lessons item = item}
@@ -143,7 +143,9 @@
     {if $licensed}{$access = 'open'}{elseif $trial}{$access = 'trial'}{/if}
     {$lesson_tags = $item.tags|default:[]}
     {$review = in_array($lesson_type, ['midterm', 'final', 'practical'])}
-    {if $review}{$review_lesson_number = $number}{/if}
+    {if $exam_prep && $review && $quizzes}
+        {$mock_lessons[$lesson_type][] = ['number' => $number, 'title' => $item_title]}
+    {/if}
     {$code = ''}
     {if !empty($item.code)}{$code = $item.code}{/if}
 
@@ -305,13 +307,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261125-related-cards" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261125-course" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-mock-schools" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261218-mock-schools" defer></script>
 {if $quiz_count > 0}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.js?v=20261028-2" defer></script>
 {/if}
-{if $quiz_count > 0}<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-quiz.js?v=20261125-course" defer></script>{/if}
+{if $quiz_count > 0}<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-quiz.js?v=20261218-mock-schools" defer></script>{/if}
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-contribution.js?v=20261114-stacked-modal" defer></script>
 
 <section class="mcr" data-mcr data-mcr-kind="{$course_kind|escape}"{if $quiz_course} data-mcr-outline-mode="regular"{/if} data-mcr-licensed="{if $licensed}1{else}0{/if}" data-mcr-count="{$lesson_count}" data-mcr-product="{$product.id}" data-access-expires="{$course_access.expires_at|default:0}" data-mcr-exam-prep="{if $exam_prep}1{else}0{/if}" data-mcr-member="{if !empty($member_info.id)}{$member_info.id}{/if}" data-mcr-member-code="{$code_member}" data-mcr-class-room="{$class_room_id}" nh-product-detail nh-product="{$product.id}" nh-product-item-id="{if !empty($first_item.id)}{$first_item.id}{/if}" nh-product-attribute-special="{if !empty($product.attributes_item_special)}{htmlentities($product.attributes_item_special|@json_encode)}{/if}">
@@ -388,8 +390,8 @@
                     {if $quiz_course}
                         <button type="button" class="mcr-mock-exam" data-mcr-lesson-exams aria-pressed="true" aria-controls="mcr-outline">Đề theo bài</button>
                     {else}<h3>Chương trình học</h3>{/if}
-                    {if $exam_prep}<button type="button" class="mcr-mock-exam" data-mcr-mock-exam="{$review_lesson_number}" aria-pressed="false" aria-controls="mcr-outline">Thi thử</button>{/if}
-                    {if $exam_prep}<p class="mcr-mock-pending" data-mcr-mock-pending role="status" hidden>Đang cập nhật đề thi thử.</p>{/if}
+                    {if $exam_prep}<button type="button" class="mcr-mock-exam" data-mcr-mock-exam aria-pressed="false" aria-controls="mcr-mock-schools">Thi thử</button>{/if}
+                    {if $exam_prep}<p class="mcr-mock-pending" data-mcr-outline-pending role="status" hidden>Đang cập nhật đề theo bài.</p>{/if}
                 </div>
                 <div class="mcr-outline" id="mcr-outline">
                     {$previous_unit = -2}
@@ -451,7 +453,7 @@
                                         </div>
                                         <div class="mcr-lesson-actions{if $course_kind == 'knowledge'} mcr-lesson-actions--knowledge{/if}" aria-label="Nội dung {$lesson.title|escape}">
                                             {if !$quiz_course && ($course_kind != 'knowledge' || $lesson.video != '')}<button type="button" class="mcr-lesson-action" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="video">{if $course_kind == 'knowledge'}Học thử{elseif $course_kind == 'exam_solution'}Video chữa đề{else}Video{/if}</button>{/if}
-                                            {if !empty($lesson.quizzes) || ($course_kind != 'knowledge' && $lesson.quiz_pending)}<button type="button" class="mcr-lesson-action mcr-lesson-action--quiz" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="quiz">{if $quiz_course}{if $lesson.exam}Thi thử{else}Luyện đề{/if}{else}Bài tập{/if}</button>{/if}
+                                            {if (!$quiz_course || !$lesson.exam) && (!empty($lesson.quizzes) || ($course_kind != 'knowledge' && $lesson.quiz_pending))}<button type="button" class="mcr-lesson-action mcr-lesson-action--quiz" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="quiz">{if $quiz_course}Luyện đề{else}Bài tập{/if}</button>{/if}
                                         </div>
                                     </li>
                                 {/foreach}
@@ -460,6 +462,44 @@
                     {/foreach}
                     {if $previous_unit >= 0}</details>{/if}
                 </div>
+                {if $exam_prep}
+                    <div class="mcr-mock-panel" id="mcr-mock-schools" data-mcr-mock-panel hidden>
+                        <section data-mcr-school-chooser aria-labelledby="mcr-school-title">
+                            <h3 id="mcr-school-title">Chọn trường</h3>
+                            <div class="mcr-mock-grid">
+                                {foreach from=$this->Product->getMockExamSchools() key=school_code item=school_name}
+                                    <button type="button" class="mcr-mock-card" data-mcr-school="{$school_code|escape}">
+                                        <span class="mcr-mock-card-name" data-mcr-school-name>{$school_name|escape}</span>
+                                        <span class="mcr-mock-school-badge" data-mcr-school-badge hidden>Trường của tôi</span>
+                                        <span class="mcr-mock-card-arrow" aria-hidden="true">→</span>
+                                    </button>
+                                {/foreach}
+                            </div>
+                        </section>
+                        <section data-mcr-mock-periods aria-labelledby="mcr-mock-school-title" hidden>
+                            <div class="mcr-mock-heading">
+                                <h3 id="mcr-mock-school-title" data-mcr-mock-school-title tabindex="-1"></h3>
+                                <button type="button" class="mcr-lesson-action" data-mcr-change-school>Đổi trường</button>
+                            </div>
+                            {if $mock_lessons}
+                                <div class="mcr-mock-grid">
+                                    {foreach from=['midterm', 'practical', 'final'] item=period}
+                                        {if empty($mock_lessons[$period])}{continue}{/if}
+                                        {foreach from=$mock_lessons[$period] item=mock_lesson}
+                                            <button type="button" class="mcr-mock-card" data-mcr-open-lesson="{$mock_lesson.number}" data-mcr-open-tab="quiz">
+                                                <span class="mcr-mock-card-name">{if count($mock_lessons[$period]) > 1}{$mock_lesson.title|escape}{else}{$lesson_type_labels[$period]|escape}{/if}</span>
+                                                <span class="mcr-mock-card-arrow" aria-hidden="true">→</span>
+                                            </button>
+                                        {/foreach}
+                                    {/foreach}
+                                </div>
+                            {else}
+                                <p class="mcr-mock-pending">Đang cập nhật đề thi thử cho môn này.</p>
+                            {/if}
+                        </section>
+                        <p class="mcr-mock-pending" data-mcr-school-save-status role="status" hidden></p>
+                    </div>
+                {/if}
             </aside>
         </div>
         </div>
@@ -560,32 +600,37 @@
                     {/if}
                     <div class="mcr-panel" id="mcr-panel-quiz" role="region" aria-label="{if $quiz_course}Luyện đề{else}Bài tập{/if}" data-mcr-panel="quiz"{if !$exam_prep} hidden{/if}>
                         {foreach from = $lessons item = lesson}
-                            <div class="mcr-resource" data-mcr-quiz="{$lesson.number}" hidden>
+                            {$school_exam = $quiz_course && $lesson.exam}
+                            <div class="mcr-resource" data-mcr-quiz="{$lesson.number}"{if $school_exam} data-mcr-exam-type="{$lesson.lesson_type|escape}"{/if} hidden>
                                 {if empty($lesson.quizzes)}
                                     <p class="mcr-empty">{if $lesson.quiz_pending}Bài tập của buổi này đang được cập nhật.{else}Buổi này chưa có bài tập trắc nghiệm.{/if}</p>
                                 {else}
                                     {$quiz_total = count($lesson.quizzes)}
-                                    {if $quiz_total > 8}
+                                    {if $school_exam || $quiz_total > 8}
                                         <div class="mcr-quiz-filter" data-mcr-quiz-filter>
-                                            <label class="mcr-school-picker" data-mcr-school-picker hidden>
-                                                <span class="mcr-school-picker-label">Chọn trường:</span>
-                                                <span class="mcr-school-picker-control">
-                                                    <svg class="mcr-school-picker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M8 9h1m6 0h1M8 12h1m6 0h1"/></svg>
-                                                    <select aria-label="Chọn trường" data-mcr-quiz-school><option value="">Tất cả trường</option></select>
-                                                    <svg class="mcr-school-picker-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                                                </span>
-                                            </label>
+                                            {if $school_exam}
+                                                <p class="mcr-quiz-school" data-mcr-exam-school></p>
+                                            {elseif !$quiz_course}
+                                                <label class="mcr-school-picker" data-mcr-school-picker hidden>
+                                                    <span class="mcr-school-picker-label">Chọn trường:</span>
+                                                    <span class="mcr-school-picker-control">
+                                                        <svg class="mcr-school-picker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M8 9h1m6 0h1M8 12h1m6 0h1"/></svg>
+                                                        <select aria-label="Chọn trường" data-mcr-quiz-school><option value="">Tất cả trường</option></select>
+                                                        <svg class="mcr-school-picker-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                                    </span>
+                                                </label>
+                                            {/if}
                                             <span data-mcr-quiz-filter-count role="status" aria-live="polite">{$quiz_total} đề</span>
                                         </div>
                                     {/if}
                                     <div class="mcr-quiz-list">
                                         {foreach from = $lesson.quizzes item = quiz}
                                             {$quiz_info = $course_quizzes.info[$quiz.id]}
-                                            <div class="mcr-quiz-card{if !$quiz.open} is-locked{/if}" data-quiz-part="{if $quiz_course && !$lesson.exam}{$quiz@iteration}{/if}" data-quiz-school="{$quiz_info.school|default:''|escape}" data-quiz-reference="{if $quiz_info.read_only}1{else}0{/if}">
+                                            <div class="mcr-quiz-card{if !$quiz.open} is-locked{/if}" data-quiz-part="{if $quiz_course && !$lesson.exam}{$quiz@iteration}{/if}" data-quiz-school="{$quiz_info.school|default:''|escape}"{if $school_exam} data-quiz-school-code="{$quiz_info.school_code|default:''|escape}"{/if} data-quiz-reference="{if $quiz_info.read_only}1{else}0{/if}">
                                                 <div>
-                                                    <p class="mcr-quiz-kicker">{if $quiz_course && !$lesson.exam}Phần{elseif $lesson.exam}Đề thi thử{else}Bài tập trắc nghiệm{/if}{if $quiz_total > 1} {$quiz@iteration}/{$quiz_total}{/if}{if !$licensed && $quiz.free}<span class="mcr-quiz-free">Làm thử miễn phí</span>{/if}</p>
+                                                    <p class="mcr-quiz-kicker">{if $quiz_course && !$lesson.exam}Phần{elseif $lesson.exam}Đề thi thử{else}Bài tập trắc nghiệm{/if}{if $quiz_total > 1}<span data-mcr-quiz-number> {$quiz@iteration}/{$quiz_total}</span>{/if}{if !$licensed && $quiz.free}<span class="mcr-quiz-free">Làm thử miễn phí</span>{/if}</p>
                                                     <h3>{if $quiz_course && !$lesson.exam}Phần {$quiz@iteration} · {$lesson.title|escape}{else}{$quiz_info.name|escape}{/if}</h3>
-                                                    {if $quiz_info.school}<p class="mcr-quiz-school">{$quiz_info.school|escape}</p>{/if}
+                                                    {if $quiz_info.school && !$school_exam}<p class="mcr-quiz-school">{$quiz_info.school|escape}</p>{/if}
                                                     {if !empty($quiz_info.display_update)}<p class="mcr-quiz-updated">Thời gian cập nhật: <time datetime="{$quiz_info.display_update.iso_date|escape}">{$quiz_info.display_update.date|escape}</time></p>{/if}
                                                     <p>{if !$quiz.ready}Đang biên soạn{else}{$quiz_info.count} câu{/if}{if $quiz_info.minutes > 0 && !$quiz_info.read_only} · {$quiz_info.minutes} phút{/if} · {if $quiz.open}{if $quiz_info.read_only}Xem hình, đáp án và giải thích; không cần nộp bài.{elseif $quiz_course && !$lesson.exam}Làm từng câu, xem đáp án và lời giải ngay.{else}Nộp bài để xem điểm và lời giải.{/if}{else}{if $quiz_course}Đăng ký môn để mở các đề trả phí.{else}Đăng ký khoá học để làm bài tập này.{/if}{/if}</p>
                                                 </div>
@@ -600,6 +645,7 @@
                                             </div>
                                         {/foreach}
                                     </div>
+                                    {if $school_exam}<p class="mcr-empty" data-mcr-no-school-exams hidden>Chưa có đề của kỳ thi này cho trường đã chọn.</p>{/if}
                                     {if $quiz_total > 8}<nav class="mcr-quiz-pagination" aria-label="Trang danh sách đề" data-mcr-quiz-pagination></nav>{/if}
                                 {/if}
                             </div>

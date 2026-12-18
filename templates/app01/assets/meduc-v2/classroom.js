@@ -56,11 +56,100 @@
   const byNumber = new Map(lessons.map((lesson) => [lesson.number, lesson]));
   const total = lessons.length;
   const examPrep = root.dataset.mcrExamPrep === "1";
+  const isMockLesson = (lesson) => ["midterm", "final", "practical"].includes(lesson?.link.dataset.lessonType);
   const canWatch = (lesson) => Boolean(lesson && lesson.video) && (licensed || lesson.trial);
 
   const overview = $("[data-mcr-overview]");
   const lessonView = $('[data-mcr-view="lesson"]');
-  const mockPending = $("[data-mcr-mock-pending]");
+  const outline = $("#mcr-outline");
+  const outlinePending = $("[data-mcr-outline-pending]");
+  const mockPanel = $("[data-mcr-mock-panel]");
+  const schoolChooser = $("[data-mcr-school-chooser]");
+  const mockPeriods = $("[data-mcr-mock-periods]");
+  const mockSchoolTitle = $("[data-mcr-mock-school-title]");
+  const schoolSaveStatus = $("[data-mcr-school-save-status]");
+  const mockSchools = new Map($$("[data-mcr-school]").map(button => [button.dataset.mcrSchool, button]));
+  const schoolName = (code) => mockSchools.get(code)?.querySelector("[data-mcr-school-name]").textContent || "";
+  const quizLists = new Map();
+  let activeMockSchool = "";
+
+  const schoolPreferenceUrl = "/thi-thu/truong";
+  const guestSchoolKey = "meduc-mock-exam-school";
+  const memberId = () => Number(root.dataset.mcrMember) || 0;
+  let preferenceOwner = 0;
+  let preferenceRevision = 0;
+  let preferredSchool = "";
+  let guestChoice = "";
+  let schoolSave = Promise.resolve();
+
+  function showSchoolBadge(code) {
+    preferredSchool = mockSchools.has(code) ? code : "";
+    mockSchools.forEach((button, schoolCode) => {
+      const selected = schoolCode === preferredSchool;
+      button.classList.toggle("is-saved", selected);
+      button.querySelector("[data-mcr-school-badge]").hidden = !selected;
+    });
+  }
+
+  function rememberMockSchool(code) {
+    const owner = memberId();
+    const revision = ++preferenceRevision;
+    preferenceOwner = owner;
+    showSchoolBadge(code);
+    schoolSaveStatus.hidden = true;
+
+    if (!owner) {
+      guestChoice = code;
+      try { localStorage.setItem(guestSchoolKey, code); } catch (_) { /* Storage may be unavailable. */ }
+      return;
+    }
+
+    schoolSave = schoolSave.then(async () => {
+      if (owner !== memberId()) return;
+      const response = await fetch(schoolPreferenceUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: { "X-CSRF-Token": document.documentElement.getAttribute("csrf-token") || "" },
+        body: new URLSearchParams({ school: code, expected_customer_id: String(owner) }),
+      });
+      if (!response.ok) throw new Error("School preference unavailable");
+    }).catch(() => {
+      if (revision !== preferenceRevision || owner !== memberId()) return;
+      schoolSaveStatus.textContent = "Chưa lưu được trường vào tài khoản. Bạn vẫn có thể chọn đề.";
+      schoolSaveStatus.hidden = false;
+    });
+  }
+
+  async function syncMockSchool() {
+    if (!mockPanel) return;
+    const owner = memberId();
+    const revision = ++preferenceRevision;
+    if (owner !== preferenceOwner) {
+      preferenceOwner = owner;
+      showSchoolBadge("");
+      schoolSaveStatus.hidden = true;
+    }
+    if (!owner) {
+      try { showSchoolBadge(localStorage.getItem(guestSchoolKey) || guestChoice); } catch (_) { showSchoolBadge(guestChoice); }
+      return;
+    }
+    try {
+      await schoolSave;
+      const response = await fetch(schoolPreferenceUrl, { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const saved = await response.json();
+      if (revision !== preferenceRevision || owner !== memberId() || owner !== Number(saved.customer_id)) return;
+      const choice = guestChoice;
+      guestChoice = "";
+      if (!saved.school && choice) rememberMockSchool(choice);
+      else showSchoolBadge(saved.school);
+    } catch (_) { /* The school chooser remains usable while the preference is unavailable. */ }
+  }
+
+  root.addEventListener("mcr:access", () => {
+    if (mockPanel && !mockPanel.hidden && memberId() !== preferenceOwner) syncMockSchool();
+  });
   const stages = Object.fromEntries($$("[data-mcr-stage]").map((stage) => [stage.dataset.mcrStage, stage]));
   const poster = $("[data-mcr-poster]");
   const playerHolder = $("[data-mcr-player]");
@@ -133,7 +222,7 @@
     });
   }
 
-  // Address: ?bai=N for a lesson, no parameter for the introduction; other parameters (e.g. ?a= affiliate) stay.
+  // A shared mock-exam link carries its school alongside the existing lesson number.
   function addressFor(number) {
     const url = new URL(location.href);
     if (number) {
@@ -142,6 +231,10 @@
     } else {
       url.searchParams.delete("bai");
       url.searchParams.delete("tab");
+    }
+    if (examPrep) {
+      if (activeMockSchool && isMockLesson(byNumber.get(number))) url.searchParams.set("truong", activeMockSchool);
+      else url.searchParams.delete("truong");
     }
     url.hash = "";
     return url.pathname + url.search;
@@ -430,14 +523,22 @@
   function selectLesson(number, { autoplay = false, push = true, scroll = true, open = true, trigger = null } = {}) {
     const lesson = byNumber.get(number);
     if (!lesson) { showIntro({ push }); return; }
+    const mock = examPrep && isMockLesson(lesson);
+    if (open && mock && !activeMockSchool) {
+      closeStudyModal({updateUrl:false, focus:false});
+      openSchoolChooser(true);
+      return;
+    }
     stopPlayer();
-    if (mockPending) mockPending.hidden = true;
     current = lesson;
-    if (open && examPrep) selectOutlineMode(isMockLesson(lesson) ? "mock" : "regular", { expand: true });
+    if (open && examPrep) selectOutlineMode(mock ? "mock" : "regular", { expand: true });
+    if (open && mock) quizLists.get(number)?.(activeMockSchool);
     if (open) openStudyModal(trigger);
     markCurrent(lesson.link);
-    for (let group = lesson.link.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
-    revealInOutline(lesson.link);
+    if (!mock) {
+      for (let group = lesson.link.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
+      revealInOutline(lesson.link);
+    }
     lessonView.hidden = false;
 
     // Keep the active lesson available to screen readers without repeating its heading visually.
@@ -475,34 +576,46 @@
     target?.scrollIntoView({ block: "start", behavior: reducedMotion ? "auto" : "smooth" });
   });
 
-  const isMockLesson = (lesson) => ["midterm", "final", "practical"].includes(lesson.link.dataset.lessonType);
   function selectOutlineMode(mode, { expand = false } = {}) {
     if (!examPrep) return;
-    const mock = mode === "mock";
+    const mock = Boolean(mockPanel) && mode === "mock";
     root.dataset.mcrOutlineMode = mock ? "mock" : "regular";
     $("[data-mcr-lesson-exams]")?.setAttribute("aria-pressed", String(!mock));
     $("[data-mcr-mock-exam]")?.setAttribute("aria-pressed", String(mock));
-    let visible = 0;
-    lessons.forEach((lesson) => {
-      const row = lesson.link.closest(".mcr-lesson-row");
-      row.hidden = isMockLesson(lesson) !== mock;
-      if (!row.hidden) visible++;
-    });
-    $$(".mcr-chapter").forEach((chapter) => {
-      chapter.hidden = ![...chapter.querySelectorAll(".mcr-lesson-row")].some((row) => !row.hidden);
-      if (expand && !chapter.hidden) chapter.open = true;
-    });
-    $$(".mcr-unit").forEach((unit) => {
-      unit.hidden = ![...unit.querySelectorAll(".mcr-chapter")].some((chapter) => !chapter.hidden);
-      if (expand && !unit.hidden) unit.open = true;
-    });
-    if (mockPending) {
-      mockPending.hidden = visible > 0;
-      mockPending.textContent = mock ? "Đang cập nhật đề thi thử." : "Đang cập nhật đề theo bài.";
+    outline.hidden = mock;
+    if (mockPanel) mockPanel.hidden = !mock;
+    if (outlinePending) outlinePending.hidden = mock || lessons.some(lesson => !isMockLesson(lesson));
+    if (mock) {
+      schoolChooser.hidden = Boolean(activeMockSchool);
+      mockPeriods.hidden = !activeMockSchool;
+      mockSchoolTitle.textContent = schoolName(activeMockSchool);
+    } else if (expand) {
+      outline.querySelectorAll("details:not([hidden])").forEach(group => { group.open = true; });
     }
   }
+
+  function openSchoolChooser(focus = false) {
+    if (!mockPanel) return;
+    const last = activeMockSchool || preferredSchool;
+    activeMockSchool = "";
+    selectOutlineMode("mock");
+    syncMockSchool();
+    if (focus) {
+      mockPanel.scrollIntoView({ block: "start" });
+      (mockSchools.get(last) || mockSchools.values().next().value)?.focus({preventScroll:true});
+    }
+  }
+
+  mockSchools.forEach((button, code) => button.addEventListener("click", () => {
+    activeMockSchool = code;
+    rememberMockSchool(code);
+    selectOutlineMode("mock");
+    mockPanel.scrollIntoView({ block: "start" });
+    mockSchoolTitle.focus({preventScroll:true});
+  }));
+  $("[data-mcr-change-school]")?.addEventListener("click", () => openSchoolChooser(true));
   $("[data-mcr-lesson-exams]")?.addEventListener("click", () => selectOutlineMode("regular", { expand: true }));
-  $("[data-mcr-mock-exam]")?.addEventListener("click", () => selectOutlineMode("mock", { expand: true }));
+  $("[data-mcr-mock-exam]")?.addEventListener("click", () => openSchoolChooser());
 
   $$("[data-mcr-open-lesson]").forEach(button => button.addEventListener("click", () => {
     const panel = button.dataset.mcrOpenTab;
@@ -522,8 +635,16 @@
     const params = new URLSearchParams(location.search);
     const number = Number(params.get("bai"));
     selectTab(examPrep || params.get("tab") === "quiz" ? "quiz" : "video");
-    if (byNumber.has(number)) selectLesson(number, { push: false }); else closeStudyModal({updateUrl:false});
+    if (byNumber.has(number)) {
+      if (examPrep && isMockLesson(byNumber.get(number))) readMockSchoolFromAddress(params);
+      selectLesson(number, { push: false });
+    } else closeStudyModal({updateUrl:false});
   });
+
+  function readMockSchoolFromAddress(params) {
+    const code = params.get("truong");
+    activeMockSchool = mockSchools.has(code) ? code : "";
+  }
 
   // Intro video and student feedback videos play in place.
   $$("[data-mcr-embed]").forEach((button) => button.addEventListener("click", () => {
@@ -535,31 +656,51 @@
     button.replaceWith(frame);
   }));
 
-  // Exam library: school picker with ten cards per page.
+  // Exam library: apply the chosen school before paginating the period's cards.
   $$("[data-mcr-quiz-filter]").forEach((filter) => {
     const holder = filter.closest("[data-mcr-quiz]");
     const cards = [...holder.querySelectorAll(".mcr-quiz-card")];
     const count = filter.querySelector("[data-mcr-quiz-filter-count]");
     const school = filter.querySelector("[data-mcr-quiz-school]");
     const picker = filter.querySelector("[data-mcr-school-picker]");
+    const examSchool = filter.querySelector("[data-mcr-exam-school]");
+    const noSchoolExams = holder.querySelector("[data-mcr-no-school-exams]");
     const pagination = holder.querySelector("[data-mcr-quiz-pagination]");
     const schools = [...new Set(cards.map(card => card.dataset.quizSchool).filter(Boolean))];
-    schools.forEach(name => {
-      const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
-      school?.append(option);
-    });
+    if (school) {
+      schools.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        school.append(option);
+      });
+    }
     if (picker) picker.hidden = schools.length === 0;
+    const schoolFinal = holder.dataset.mcrExamType === "final" && schools.length > 0;
+    let chosen = "";
     let page = 1;
     const pageSize = 10;
     function renderExams() {
-      const filtered = cards.filter(card => !school?.value || card.dataset.quizSchool === school.value);
+      const filtered = cards.filter(card => schoolFinal
+        ? Boolean(chosen) && card.dataset.quizSchoolCode === chosen
+        : !school?.value || card.dataset.quizSchool === school.value);
+      const eligible = new Set(filtered);
       const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
       page = Math.max(1, Math.min(page, pages));
-      cards.forEach(card => { card.hidden = true; });
+      cards.forEach(card => {
+        card.hidden = true;
+        card.toggleAttribute("data-quiz-excluded", !eligible.has(card));
+      });
+      if (holder.dataset.mcrExamType) filtered.forEach((card, index) => {
+        const number = card.querySelector("[data-mcr-quiz-number]");
+        if (number) number.textContent = filtered.length > 1 ? ` ${index + 1}/${filtered.length}` : "";
+      });
       filtered.slice((page - 1) * pageSize, page * pageSize).forEach(card => { card.hidden = false; });
-      if (count) count.textContent = filtered.length ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filtered.length)} / ${filtered.length} đề` : "Không có đề của trường này";
+      if (examSchool) examSchool.textContent = schoolName(chosen);
+      if (noSchoolExams) noSchoolExams.hidden = filtered.length > 0;
+      if (count) count.textContent = pages > 1
+        ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filtered.length)} / ${filtered.length} đề`
+        : `${filtered.length} đề`;
       if (!pagination) return;
       pagination.replaceChildren();
       pagination.hidden = pages <= 1;
@@ -583,6 +724,11 @@
       pagination.append(status);
       addPage("Sau →", page + 1, page === pages);
     }
+    if (holder.dataset.mcrExamType) quizLists.set(Number(holder.dataset.mcrQuiz), code => {
+      chosen = code;
+      page = 1;
+      renderExams();
+    });
     school?.addEventListener("change", () => { page = 1; renderExams(); });
     renderExams();
   });
@@ -670,6 +816,7 @@
   const params = new URLSearchParams(location.search);
   selectTab(examPrep || params.get("tab") === "quiz" ? "quiz" : "video");
   const initial = Number(params.get("bai"));
+  if (examPrep && isMockLesson(byNumber.get(initial))) readMockSchoolFromAddress(params);
   const defaultLesson = byNumber.get(readStore().last) || lessons.find((lesson) => canWatch(lesson) || lesson.quiz) || lessons[0];
   const selected = byNumber.has(initial) ? initial : defaultLesson?.number;
   if (selected) {

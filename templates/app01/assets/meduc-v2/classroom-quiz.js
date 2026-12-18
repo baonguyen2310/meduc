@@ -87,9 +87,8 @@
     updateStartButtons();
   }, 1000);
 
-  // The quizzes of a lesson, in the order of their cards (only those the visitor may take have a start button).
-  const lessonStarts = (number) => [...root.querySelectorAll(`[data-mcr-quiz="${number}"] [data-mcr-quiz-start]`)].filter(control => !control.hidden);
-  const lessonQuizCount = (number) => root.querySelectorAll(`[data-mcr-quiz="${number}"] .mcr-quiz-card`).length;
+  // Use the selected school's set for both the exam number and the total.
+  const lessonCards = (number) => [...root.querySelectorAll(`[data-mcr-quiz="${number}"] .mcr-quiz-card:not([data-quiz-excluded])`)];
 
   // Layout of the player
   const bar = el("div", "mcq-bar");
@@ -203,8 +202,9 @@
     const attempt = active;
     if (!attempt || view !== "player") return;
     const total = attempt.quiz.questions.length;
-    const count = lessonQuizCount(attempt.lesson.number);
-    const place = lessonStarts(attempt.lesson.number).findIndex((startButton) => Number(startButton.dataset.mcrQuizStart) === attempt.quiz.id);
+    const cards = lessonCards(attempt.lesson.number);
+    const count = cards.length;
+    const place = cards.findIndex(card => card.querySelector(`[data-mcr-quiz-start="${attempt.quiz.id}"]`));
     const label = isReference(attempt) ? "Đề thực hành · Xem đáp án" : isPractice(attempt) ? "Phần" : "Đề thi thử";
     kicker.textContent = count > 1 && place >= 0 ? `${label} ${place + 1}/${count} · Buổi ${attempt.lesson.number}` : `${label} · Buổi ${attempt.lesson.number}`;
     submitButton.textContent = "Nộp bài";

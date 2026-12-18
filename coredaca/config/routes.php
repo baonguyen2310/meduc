@@ -50,6 +50,7 @@ $routes->scope('/', function (RouteBuilder $builder) {
     $builder->connect('/currency/active', ['controller' => 'Currency', 'action' => 'activeCurrency']);
 
     $builder->connect('/theme-usage/record', ['controller'=>'ThemeUsage','action'=>'record']);
+    $builder->connect('/thi-thu/truong', ['controller'=>'MockExamSchool','action'=>'preference']);
 
     // Private reading history and published PDF attachment reader.
     $builder->connect('/reading-history', ['controller'=>'ReadingHistory','action'=>'index']);

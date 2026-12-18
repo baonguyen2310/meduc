@@ -6,6 +6,7 @@ namespace App\View\Helper;
 use Cake\View\Helper;
 use Cake\ORM\TableRegistry;
 use App\Lib\LessonQuizzes;
+use App\Lib\MockExamSchools;
 use App\Lib\QuizQuestions;
 use App\Service\CourseRecommendations;
 use App\Service\RelatedLearning;
@@ -448,6 +449,11 @@ class ProductHelper extends Helper
         return \App\Lib\LessonMetadata::outlineType(is_array($item) ? $item : [], $lang);
     }
 
+    public function getMockExamSchools(): array
+    {
+        return MockExamSchools::LABELS;
+    }
+
     /** Bài tập của trang khóa học (block/product_detail/view_classroom.tpl)
      *
      * $params['lesson_list'] (*): danh sách tiết học của khóa học
@@ -484,8 +490,9 @@ class ProductHelper extends Helper
         foreach ($rows as $row) {
             // Empty draft slots remain visible with a disabled start button.
             $id = (int) $row['id'];
+            $school = trim((string)($row['school_name'] ?? ''));
             $result['info'][$id] = ['id' => $id, 'name' => trim((string) $row['name']), 'count' => (int) $row['count'], 'minutes' => (int) $row['minutes'],
-                'school' => trim((string)($row['school_name'] ?? '')), 'read_only' => ($row['source_quiz_type'] ?? '') === 'TULUAN',
+                'school' => $school, 'school_code' => MockExamSchools::code($school), 'read_only' => ($row['source_quiz_type'] ?? '') === 'TULUAN',
                 'display_update' => \App\Service\QuizUpdateDates::display($row)];
         }
         return $result;

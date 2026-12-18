@@ -311,6 +311,7 @@ body:has([data-mcr]) [nh-block="6a5tyhf"], body:has([data-mcr]) [nh-block="zdi3r
 .mcr-quiz-pagination button:disabled { opacity: .4; cursor: default; }
 .mcr-quiz-pagination span { color: var(--mcr-muted); font: 500 14px/1.4 Inter, Arial, sans-serif; }
 .mcr .mcr-quiz-school { color: var(--mcr-red); font-weight: 600; }
+.mcr .mcr-quiz-filter > .mcr-quiz-school { margin:0; }
 .mcr-quiz-filter > [data-mcr-quiz-filter-count] { flex:none; margin-left:auto; color:var(--mcr-muted); font:600 13px/1.3 Inter,Arial,sans-serif; }
 /* A quiz for the course's students only: its name and size, and the sign-up button. */
 .mcr-quiz-card.is-locked { background: transparent; }
@@ -680,6 +681,35 @@ html:not([data-meduc-theme="light"]) .mcr-lesson-label--rare { background:#1c202
 .mcr[data-mcr-kind="quiz"] .mcr-unit:not(:has(.mcr-chapter:not([hidden]))) { display:none; }
 .mcr[data-mcr-outline-mode="mock"] .mcr-unit-heading { display:none; }
 .mcr-mock-pending { flex-basis:100%; margin:0; color:var(--mcr-muted); font:500 12px/1.5 Inter,Arial,sans-serif; }
+.mcr-mock-panel { padding:16px; border-top:1px solid var(--mcr-line); scroll-margin-top:calc(var(--mhi-header-h,66px) + 16px); }
+.mcr .mcr-mock-panel h3 { margin:0 0 12px; color:var(--mcr-ink); font:700 17px/1.4 Inter,Arial,sans-serif; }
+.mcr-mock-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.mcr .mcr-mock-heading h3 { min-width:0; margin:0; }
+.mcr-mock-heading button { flex:none; }
+.mcr-mock-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.mcr .mcr-mock-card {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:center; align-items:center; gap:5px 10px;
+  min-width:0; min-height:64px; padding:11px 14px; border:1px solid var(--mcr-card-line); border-radius:9px;
+  color:var(--mcr-ink); background:var(--mcr-panel); text-align:left; cursor:pointer;
+}
+.mcr .mcr-mock-card:hover, .mcr .mcr-mock-card.is-saved {
+  border-color:var(--mcr-red); background:var(--mcr-red-soft);
+}
+.mcr-mock-card-name { grid-column:1; font:700 14px/1.35 Inter,Arial,sans-serif; overflow-wrap:anywhere; }
+.mcr-mock-card-arrow { grid-column:2; grid-row:1 / span 2; color:var(--mcr-red); }
+.mcr-mock-school-badge {
+  grid-column:1; justify-self:start; padding:3px 7px; border-radius:5px;
+  background:var(--mcr-red); color:#fff; font:700 10px/1.3 Inter,Arial,sans-serif;
+}
+.mcr-mock-panel > .mcr-mock-pending { margin-top:12px; }
+
+@media (max-width:767.98px) {
+  .mcr-mock-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .mcr .mcr-mock-card { padding:9px 10px; gap:4px 7px; }
+}
+@media (max-width:359px) {
+  .mcr-mock-grid { grid-template-columns:minmax(0,1fr); }
+}
 
 /* A single sticky price column spans the full overview and curriculum. Page scrolling stays natural. */
 .mcr-course-columns { display:grid; grid-template-columns:minmax(0,1fr) 400px; grid-template-areas:"overview price" "curriculum price"; align-items:start; gap:28px; }
