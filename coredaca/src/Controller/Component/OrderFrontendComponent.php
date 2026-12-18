@@ -218,22 +218,23 @@ class OrderFrontendComponent extends Component
             'full_address' => !empty($location['full_address']) ? $location['full_address'] : null
         ];
 
-        // nếu chưa đăng nhập thì kiểm tra email hoặc số điện thoại của khách hàng
-        if(empty($customer_id) && !empty($data['phone'])){
+        if (empty($customer_id) && !empty($email)) {
             $customer_info = TableRegistry::get('Customers')->find()->where([
-                'Customers.deleted' => 0,
-                'Customers.phone' => $data['phone']
-            ])->select(['id'])->first();
-            $customer_id = !empty($customer_info['id']) ? intval($customer_info['id']) : null;
-        }
-
-        if(empty($customer_id) && !empty($data['email'])){
-            $customer_info = TableRegistry::get('Customers')->find()->where([
-                'email' => $data['email'],
+                'email' => $email,
                 'deleted' => 0
             ])->select(['id'])->first();
 
             $customer_id = !empty($customer_info['id']) ? intval($customer_info['id']) : null;
+        }
+
+        if (empty($customer_id) && empty($email) && !empty($phone)) {
+            $matches = TableRegistry::get('Customers')->find()->where([
+                'deleted' => 0,
+                'phone' => $phone
+            ])->select(['id'])->limit(2)->toList();
+            if (count($matches) === 1) {
+                $customer_id = (int)$matches[0]['id'];
+            }
         }
 
         $data_order['contact']['customer_id'] = $customer_id;
@@ -432,7 +433,7 @@ class OrderFrontendComponent extends Component
 
             // create customer before create order
             if(!empty($data_customer)){                
-                $create_customer = $this->Customer->saveCustomer($data_customer);
+                $create_customer = $this->Customer->saveCustomer($data_customer, null, ['allow_shared_phone' => true]);
                 if(empty($create_customer[CODE]) || $create_customer[CODE] == ERROR){
                     return $this->System->getResponse([MESSAGE => !empty($create_customer[MESSAGE]) ? $create_customer[MESSAGE] : null]);
                 }

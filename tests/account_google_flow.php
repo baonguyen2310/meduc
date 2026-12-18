@@ -103,9 +103,18 @@ try {
     $checks[] = 'verification_flag_owned_by_server';
     $duplicate = $member->register($form, ['api' => true]);
     flowExpect(($duplicate[CODE] ?? null) !== SUCCESS, 'Duplicate email registration accepted.');
-    $long = $member->register($base + ['email' => $email3, 'phone' => $phone()], ['api' => true]);
-    flowExpect(($long[CODE] ?? null) === SUCCESS && $long[DATA]['email'] === $email3, 'Email username over 50 characters was truncated/rejected.');
+    $missingPhone = $member->register($base + ['email' => $email3], ['api' => true]);
+    flowExpect(($missingPhone[CODE] ?? null) !== SUCCESS, 'Registration accepted a missing phone number.');
+    $long = $member->register($base + ['email' => $email3, 'phone' => $form['phone']], ['api' => true]);
+    flowExpect(($long[CODE] ?? null) === SUCCESS && $long[DATA]['email'] === $email3
+        && (int)$long[DATA]['customer_id'] !== $cid && $long[DATA]['phone'] === $form['phone'],
+        'Registration with a shared phone did not create a separate account.');
+    $profileWithSharedPhone = $member->updateProfile([
+        'full_name' => $base['full_name'], 'email' => $email3, 'phone' => $form['phone'],
+    ], ['api' => true]);
+    flowExpect(($profileWithSharedPhone[CODE] ?? null) === SUCCESS, 'Profile could not be saved with its existing shared phone.');
     $checks[] = 'duplicate_email_and_long_username';
+    $checks[] = 'phone_required_but_shared_across_separate_accounts';
     foreach (['apple', 'facebook', 'APPLE', ['google']] as $type) {
         $session->delete(MEMBER);
         $denied = $member->socialLogin(['type' => $type, 'social_id' => '123', 'email' => $email1, 'full_name' => 'Forged']);
@@ -125,8 +134,12 @@ try {
     $new = $signIn($email2, $id . '1');
     flowExpect(!empty($new[DATA]['profile_required']) && !$session->read(MEMBER), 'New Google user bypassed profile form.');
     flowExpect((int)$db->execute('SELECT COUNT(*) n FROM customers WHERE email=?', [$email2])->fetch('assoc')['n'] === 0, 'New Google account created before required profile.');
-    $created = $google->completeProfile($base + ['phone' => $phone(), 'profile_token' => $new[DATA]['profile_token']]);
-    flowExpect(($created[CODE] ?? null) === SUCCESS && $created[DATA]['email'] === $email2 && $created[DATA]['email_verified'], 'New Google account did not complete.');
+    $noGooglePhone = $google->completeProfile($base + ['profile_token' => $new[DATA]['profile_token']]);
+    flowExpect(($noGooglePhone[CODE] ?? null) !== SUCCESS, 'Google registration accepted a missing phone number.');
+    $created = $google->completeProfile($base + ['phone' => $form['phone'], 'profile_token' => $new[DATA]['profile_token']]);
+    flowExpect(($created[CODE] ?? null) === SUCCESS && $created[DATA]['email'] === $email2
+        && $created[DATA]['email_verified'] && $created[DATA]['phone'] === $form['phone'],
+        'New Google account did not complete with a shared phone.');
     $checks[] = 'new_google_requires_profile_without_registration_mail';
     $db->execute('UPDATE customers_account SET status=0 WHERE customer_id=?', [$cid]);
     $blocked = $signIn($email1, $id);
@@ -141,6 +154,10 @@ try {
         [$email1, 'password_reset_otp', $hash, time() + 600, 0, $cid, 0, time()]);
     $reset = $controller->loadComponent('PasswordResetOtp')->reset($email1, $code, 'Fixture-New-Password-4292');
     flowExpect(($reset[CODE] ?? null) === SUCCESS, 'Existing password-reset OTP flow failed: ' . json_encode($reset));
+    $sharedPhoneLogin = $member->login(['username' => $email3, 'password' => $password], ['api' => true]);
+    flowExpect(($sharedPhoneLogin[CODE] ?? null) === SUCCESS
+        && (int)$session->read(MEMBER . '.customer_id') === (int)$long[DATA]['customer_id'],
+        'Password reset affected a different account sharing the phone.');
     $checks[] = 'forgot_password_otp_preserved';
 } finally {
     $rows = $db->execute('SELECT id FROM customers WHERE email IN (?,?,?)', [$email1, $email2, $email3])->fetchAll('assoc');

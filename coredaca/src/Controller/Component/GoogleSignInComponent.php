@@ -135,7 +135,7 @@ class GoogleSignInComponent extends Component
                 $result = $this->Customer->saveCustomer($profile + [
                     'username' => $identity['email'], 'email' => $identity['email'],
                     'password' => bin2hex(random_bytes(24)), 'status_account' => 1, 'email_verified' => 1
-                ]);
+                ], null, ['allow_shared_phone' => true]);
                 if (($result[CODE] ?? null) !== SUCCESS) return $result;
                 $customerId = (int)$result[DATA]['id'];
                 $account = $db->execute('SELECT id account_id,customer_id FROM customers_account WHERE customer_id=? AND deleted=0 ORDER BY id LIMIT 1',
@@ -144,7 +144,7 @@ class GoogleSignInComponent extends Component
             } else {
                 $customerId = (int)$account['customer_id'];
                 if ($profile) {
-                    $result = $this->Customer->saveCustomer($profile, $customerId);
+                    $result = $this->Customer->saveCustomer($profile, $customerId, ['allow_shared_phone' => true]);
                     if (($result[CODE] ?? null) !== SUCCESS) return $result;
                 }
                 if (strcasecmp(trim((string)$account['email']), $identity['email']) === 0) {

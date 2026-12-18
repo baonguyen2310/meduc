@@ -22,7 +22,7 @@ class CustomerComponent extends AppComponent
     }
   
 
-    public function saveCustomer($data = [], $id = null)
+    public function saveCustomer($data = [], $id = null, array $options = [])
     {
         if(empty($data)) {
             return $this->System->getResponse([MESSAGE => __d('admin', 'du_lieu_khong_hop_le')]);
@@ -41,7 +41,9 @@ class CustomerComponent extends AppComponent
             }
         }
 
-        if(!empty($data['phone'])){
+        $customer_old = empty($id) ? null : $customers_table->find()->where(['id' => $id])->first();
+        if (empty($options['allow_shared_phone']) && !empty($data['phone']) &&
+            trim((string)$data['phone']) !== trim((string)($customer_old['phone'] ?? ''))) {
             $phone_exist = $customers_table->checkPhoneExist($data['phone'], $id);
             if($phone_exist){
                 return $this->System->getResponse([MESSAGE => __d('template', 'so_dien_thoai_da_duoc_dang_ky')]);
@@ -130,11 +132,7 @@ class CustomerComponent extends AppComponent
             $customer = $customers_table->newEntity($data, [
                 'associated' => ['Addresses', 'Account']
             ]);
-        }else{            
-            $customer_old = $customers_table->find()->where([
-                'id' => $id
-            ])->first();
-
+        }else{
             $code = !empty($customer_old['code']) ? trim($customer_old['code']) : null;
 
             if(empty($code)) {

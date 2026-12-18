@@ -89,31 +89,6 @@ class OtpComponent extends Component
             }
         }
 
-        $customer_id = null;
-        if(!empty($data['check_phone'])) {
-            $customer_info = TableRegistry::get('Customers')->find()->contain(['Account'])->where([
-                'Customers.deleted' => 0,
-                'Customers.phone' => $phone
-            ])->select(['Customers.id', 'Account.username'])->first();
-
-            $customer_id = !empty($customer_info['id']) ? intval($customer_info['id']) : null;
-            // nếu khách hàng chưa có tài khoản thì tạo 1 tài khoản mới theo số điện thoại 
-            if(empty($customer_info['Account']['username']) && !empty($customer_id)) {
-                $username_exist = TableRegistry::get('CustomersAccount')->checkExistUsername($phone);
-                if($username_exist){
-                    return $this->System->getResponse([MESSAGE => __d('template', 'so_dien_thoai_da_duoc_dang_ky')]);
-                }
-                
-                $data_account = [
-                    'username' => $phone,
-                    'password' => Security::hash(strtolower($this->Utilities->generateRandomString(6)), 'md5', false),
-                    'status' => 1,
-                    'customer_id' => $customer_id
-                ];
-                $data_account = TableRegistry::get('CustomersAccount')->newEntity($data_account);
-            }
-        }
-
         // xác minh mã hợp lệ
         $table_email_token = TableRegistry::get('EmailToken');
         $token_info = $table_email_token->find()->where([
@@ -128,6 +103,32 @@ class OtpComponent extends Component
             return $this->System->getResponse([MESSAGE => __d('template', 'thong_tin_khong_chinh_xac_hoac_ma_xac_nhan_da_het_han')]);
         }
 
+        $customer_id = null;
+        $data_account = null;
+        if (!empty($data['check_phone'])) {
+            $matches = TableRegistry::get('Customers')->find()->contain(['Account'])->where([
+                'Customers.deleted' => 0,
+                'Customers.phone' => $phone
+            ])->select(['Customers.id', 'Account.username'])->limit(2)->toList();
+            if (count($matches) > 1) {
+                return $this->System->getResponse([MESSAGE => 'Số điện thoại này được dùng chung. Vui lòng đăng nhập bằng email.']);
+            }
+            $customer_info = $matches[0] ?? null;
+            $customer_id = $customer_info ? (int)$customer_info['id'] : null;
+            if ($customer_id && empty($customer_info['Account']['username'])) {
+                $accounts = TableRegistry::get('CustomersAccount');
+                if ($accounts->checkExistUsername($phone)) {
+                    return $this->System->getResponse([MESSAGE => __d('template', 'so_dien_thoai_da_duoc_dang_ky')]);
+                }
+                $data_account = $accounts->newEntity([
+                    'username' => $phone,
+                    'password' => Security::hash(strtolower($this->Utilities->generateRandomString(6)), 'md5', false),
+                    'status' => 1,
+                    'customer_id' => $customer_id
+                ]);
+            }
+        }
+
         $email_token = $table_email_token->patchEntity($token_info, ['status' => 1]);
 
         $conn = ConnectionManager::get('default');
@@ -139,7 +140,7 @@ class OtpComponent extends Component
                 throw new Exception();
             }
 
-            if(empty($customer_info['Account']['username']) && !empty($data_account)) {
+            if ($data_account) {
                 $save_account = TableRegistry::get('CustomersAccount')->save($data_account);
                 if (empty($save_account->id)){
                     throw new Exception();

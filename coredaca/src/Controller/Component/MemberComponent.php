@@ -279,7 +279,7 @@ class MemberComponent extends Component
             $result = $this->Customer->saveCustomer($profile + [
                 'username' => $email, 'email' => $email, 'password' => $password,
                 'status_account' => 1, 'email_verified' => 0
-            ]);
+            ], null, ['allow_shared_phone' => true]);
             if (($result[CODE] ?? null) !== SUCCESS) return $result;
             return $this->controller->loadComponent('GoogleSignIn')->signIn((int)$result[DATA]['id']);
         } catch (\Throwable $e) {
@@ -1085,6 +1085,10 @@ class MemberComponent extends Component
             return $this->System->getResponse([MESSAGE => __d('template', 'khong_lay_duoc_thong_tin_so_dien_thoai')]);
         }
 
+        if ($type_verify === 'phone' && TableRegistry::get('Customers')->checkPhoneExist($phone, $customer_id)) {
+            return $this->System->getResponse([MESSAGE => 'Số điện thoại này được dùng chung. Vui lòng nhận mã xác nhận qua email.']);
+        }
+
         if($type_verify == 'email' && empty($email)){
             return $this->System->getResponse([MESSAGE => __d('template', 'khong_lay_duoc_thong_tin_email')]);
         }
@@ -1195,6 +1199,10 @@ class MemberComponent extends Component
         $phone = !empty($customer_info['phone']) ? trim($customer_info['phone']) : null;
         $full_name = !empty($customer_info['full_name']) ? trim($customer_info['full_name']) : null;
         $code_customer = !empty($customer_info['code']) ? trim($customer_info['code']) : null;
+
+        if ($type_verify === 'phone' && $customers_table->checkPhoneExist($phone, $customer_id)) {
+            return $this->System->getResponse([MESSAGE => 'Số điện thoại này được dùng chung. Vui lòng nhận mã xác nhận qua email.']);
+        }
 
         if($type == 'phone' && empty($phone)){
             return $this->System->getResponse([MESSAGE => __d('template', 'khong_lay_duoc_thong_tin_so_dien_thoai')]);
