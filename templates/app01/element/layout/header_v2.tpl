@@ -1,9 +1,9 @@
 {strip}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/vouchers.css?v=20261207-offer-badges" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/vouchers.js?v=20261207-offer-badges" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/vouchers.js?v=20261218-catalog-cards" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/theme-usage.js?v=20261113-account-theme" defer></script>
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-history.css?v=20261113-quiz-five" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-history.js?v=20261218-latest-one" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-history.css?v=20261218-catalog-cards" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-history.js?v=20261218-catalog-cards" defer></script>
 {* Site header ported from the main branch. The logo and website name come from Admin > Settings > Website information. *}
 {assign var = website_info value = $this->Setting->getWebsiteInfo()}
 {$header_member = $this->Member->getMemberInfo()}

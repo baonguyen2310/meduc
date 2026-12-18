@@ -62,7 +62,7 @@
     const requested = config.boards.find(b => b.id === boardId && b.packages.some(p => p.id === packageId));
     if (requested) api.activate(boardId, packageId);
     let board = null, pack = null, banner = null, alert = null, counter = null, detailButton = null;
-    const controls = [];
+    const controls = new Map();
     const catalog = document.querySelector('#course-catalog');
     const detail = document.querySelector('[data-mcr-product]');
     const detailId = detail?.getAttribute('data-mcr-product');
@@ -84,7 +84,8 @@
       const ids = selection();
       counter.textContent = ids.length > pack.count ? `Đã chọn ${ids.length} môn · ${pack.name}` : `Đã chọn ${ids.length}/${pack.count} môn`;
       if (ids.length > pack.count) alert.textContent = `Gói này gồm ${pack.count} môn. Bỏ bớt ${ids.length-pack.count} môn hoặc chọn gói lớn hơn.`;
-      for (const {button,id} of controls) {
+      for (const [button,id] of controls) {
+        if (!button.isConnected) { controls.delete(button); continue; }
         const selected = ids.includes(id);
         button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
         button.textContent = selected ? '✓ Đã chọn · Bỏ chọn' : 'Chọn vào gói +';
@@ -109,12 +110,25 @@
       const back=document.createElement('a');back.href=`/bang-bao-gia/${board.slug}?goi=${pack.id}`;back.textContent='Về bảng giá →';back.className='mpc-back';actions.append(back);
       const close=document.createElement('button');close.type='button';close.className='mpc-close';close.textContent='×';close.setAttribute('aria-label','Thoát chọn gói, giữ các môn đã chọn');close.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.delete('bang_gia');url.searchParams.delete('goi');history.replaceState(null,'',url.pathname+url.search+url.hash);api.stop();});actions.append(close);
       banner.append(copy,actions);document.body.append(banner);document.body.classList.add('mpc-has-cart');
-      if (matchingCatalog) catalog.querySelectorAll('[data-course-card]').forEach(card => {
-        const id=card.dataset.courseId;
-        if (!board.courses.includes(Number(id))) return;
-        const old=card.querySelector('.mcl-register');if(!old)return;
-        const button=document.createElement('button');button.type='button';button.className='mcl-register mpc-catalog-select';button.addEventListener('click',()=>toggle(id));old.replaceWith(button);controls.push({button,id});
-      });
+      if (matchingCatalog) {
+        const addCourseControl = card => {
+          const id = card.dataset.courseId;
+          if (!board.courses.includes(Number(id))) return;
+          const old = card.querySelector('.mcl-register');
+          if (!old) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'mcl-register mpc-catalog-select';
+          button.addEventListener('click', () => toggle(id));
+          old.replaceWith(button);
+          controls.set(button, id);
+        };
+        catalog.querySelectorAll('[data-course-card]').forEach(addCourseControl);
+        catalog.addEventListener('meduc:course-card-mounted', event => {
+          addCourseControl(event.target);
+          update();
+        });
+      }
       window.addEventListener('meduc:course-cart',update);update();
     }
     document.addEventListener('click', event => {

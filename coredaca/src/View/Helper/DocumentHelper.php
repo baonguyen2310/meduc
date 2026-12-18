@@ -59,12 +59,14 @@ class DocumentHelper extends Helper
     }
 
     /** Read the existing document articles; no snapshot, new taxonomy or file access rules. */
-    public function getCatalog(array $categories, int $activeCategory, string $lang): array
+    public function getCatalog(array $categories, int $activeCategory, string $lang, ?int $articleId = null): array
     {
         $table = TableRegistry::get('Articles');
+        $filter = [LANG => $lang, STATUS => 1, 'id_categories' => [48]];
+        if ($articleId !== null) $filter['ids'] = [$articleId];
         $query = $table->queryListArticles([
             'get_categories' => true,
-            FILTER => [LANG => $lang, STATUS => 1, 'id_categories' => [48]],
+            FILTER => $filter,
             SORT => [FIELD => 'position', SORT => DESC]
         ])->where(['Articles.draft' => 0]);
         $yearIds = [75 => '1', 122 => '2', 123 => '3', 124 => '4'];

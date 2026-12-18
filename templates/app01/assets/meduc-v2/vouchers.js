@@ -546,17 +546,24 @@
         refresh();
       });
     }
+    const refreshWhenVisible = () => { if (!document.hidden) refresh(); };
     window.addEventListener('meduc:authenticated', refresh);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     refresh();
+    return () => {
+      sequence++;
+      stopClock?.();
+      window.removeEventListener('meduc:authenticated', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }
 
   function initProductOffers() {
     document.querySelectorAll('[data-product-offer]').forEach(mountOffer);
-    catalogOffers(document.querySelectorAll('[data-catalog-offer]'));
+    catalogOffers(document.querySelectorAll('[data-catalog-offer]:not([data-course-history-id])'));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initProductOffers, {once: true});
   else initProductOffers();
 
-  window.MeducVouchers = {panel, review, fields, packageOffer, badge, referral: () => referral};
+  window.MeducVouchers = {panel, review, fields, packageOffer, catalogOffers, badge, referral: () => referral};
 })();

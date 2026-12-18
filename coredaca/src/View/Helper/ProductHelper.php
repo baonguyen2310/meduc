@@ -32,6 +32,21 @@ class ProductHelper extends Helper
         return \App\Service\CoursePricing::startingOffers($ids);
     }
 
+    public function getPublicCourseCatalogCard(int $id, string $kind, string $lang): array
+    {
+        $courses = $this->getProducts([
+            'get_categories' => true,
+            'get_attributes' => true,
+            'get_item_attributes' => true,
+            FILTER => ['ids' => [$id], 'id_categories' => [50], 'draft' => '0', 'course_kind' => $kind],
+            'limit' => 1,
+        ], $lang);
+        if (!$courses) return [];
+        $course = $courses[0];
+        $course['catalog_meta'] = $this->courseCatalogMeta($course, $kind === 'quiz', $lang);
+        return $course;
+    }
+
     private $courseRecommendations;
 
     public function getSecondaryNavigation(): array
@@ -146,37 +161,9 @@ class ProductHelper extends Helper
         foreach ((array) $courses as $course) {
             if (empty($course['id']) || isset($unique[$course['id']])) continue;
             if (($course['course_kind'] ?? \App\Service\CourseTypes::kind((int)$course['id'])) !== $kind) continue;
-            $exam_prep = $kind === 'quiz';
             if ($selected_year !== null && !isset($course['categories'][$selected_year])) continue;
             $unique[$course['id']] = true;
-            $attrs = $course['attributes'] ?? [];
-            $lessons = json_decode($attrs['danhsachtiethoc']['value'] ?? '', true);
-            $chapters = $lesson_count = 0;
-            $first_trial_video = $first_free_quiz = $first_quiz = 0;
-            foreach (is_array($lessons) ? $lessons : [] as $lesson) {
-                if (!is_array($lesson) || empty($lesson['name_' . $lang])) continue;
-                if (\App\Lib\LessonMetadata::outlineType($lesson, $lang) === 'unit') continue;
-                if (\App\Lib\LessonMetadata::isGroup($lesson, $lang)) { $chapters++; continue; }
-                $lesson_count++;
-                $video = preg_replace('/[^\w-].*$/s', '', trim((string) ($lesson['youtube_id_' . $lang] ?? '')));
-                if (!$first_trial_video && ($lesson['trial_' . $lang] ?? '') === 'y' && strlen($video) === 11) $first_trial_video = $lesson_count;
-                foreach (LessonQuizzes::of($lesson, $lang) as $quiz) {
-                    if (!$first_quiz) $first_quiz = $lesson_count;
-                    if (!$first_free_quiz && $quiz['free']) $first_free_quiz = $lesson_count;
-                }
-            }
-            $summary = $attrs['motangan']['value'] ?? ($course['description'] ?? '');
-            $summary = html_entity_decode(strip_tags((string) $summary), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $summary = trim(preg_replace('/\s+/u', ' ', str_replace("\xc2\xa0", ' ', $summary)) ?? '');
-            $course['catalog_meta'] = [
-                'chapters' => $chapters,
-                'lessons' => $lesson_count,
-                'exam_prep' => $exam_prep,
-                'exams' => $exam_prep ? count(LessonQuizzes::ids(is_array($lessons) ? $lessons : [])) : 0,
-                'preview_lesson' => $exam_prep ? ($first_free_quiz ?: $first_quiz ?: 1) : ($first_trial_video ?: $first_free_quiz ?: 1),
-                'preview_tab' => $exam_prep ? 'quiz' : 'video',
-                'summary' => mb_strlen($summary) > 190 ? mb_substr($summary, 0, 187) . '…' : $summary,
-            ];
+            $course['catalog_meta'] = $this->courseCatalogMeta($course, $kind === 'quiz', $lang);
             $matched = false;
             foreach ($groups as $id => &$group) {
                 if (!isset($course['categories'][$id])) continue;
@@ -205,6 +192,41 @@ class ProductHelper extends Helper
             'course_kind' => $kind,
             'course_label' => \App\Service\CourseTypes::LABELS[$kind],
             'category_name' => $categories[$selected_id]['name'] ?? 'Khóa học MedUC',
+        ];
+    }
+
+    private function courseCatalogMeta(array $course, bool $examPrep, string $lang): array
+    {
+        $attrs = $course['attributes'] ?? [];
+        $lessons = json_decode($attrs['danhsachtiethoc']['value'] ?? '', true);
+        $chapters = $lessonCount = 0;
+        $firstTrialVideo = $firstFreeQuiz = $firstQuiz = 0;
+        foreach (is_array($lessons) ? $lessons : [] as $lesson) {
+            if (!is_array($lesson) || empty($lesson['name_' . $lang])) continue;
+            if (\App\Lib\LessonMetadata::outlineType($lesson, $lang) === 'unit') continue;
+            if (\App\Lib\LessonMetadata::isGroup($lesson, $lang)) {
+                $chapters++;
+                continue;
+            }
+            $lessonCount++;
+            $video = preg_replace('/[^\w-].*$/s', '', trim((string) ($lesson['youtube_id_' . $lang] ?? '')));
+            if (!$firstTrialVideo && ($lesson['trial_' . $lang] ?? '') === 'y' && strlen($video) === 11) $firstTrialVideo = $lessonCount;
+            foreach (LessonQuizzes::of($lesson, $lang) as $quiz) {
+                if (!$firstQuiz) $firstQuiz = $lessonCount;
+                if (!$firstFreeQuiz && $quiz['free']) $firstFreeQuiz = $lessonCount;
+            }
+        }
+        $summary = $attrs['motangan']['value'] ?? ($course['description'] ?? '');
+        $summary = html_entity_decode(strip_tags((string) $summary), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $summary = trim(preg_replace('/\s+/u', ' ', str_replace("\xc2\xa0", ' ', $summary)) ?? '');
+        return [
+            'chapters' => $chapters,
+            'lessons' => $lessonCount,
+            'exam_prep' => $examPrep,
+            'exams' => $examPrep ? count(LessonQuizzes::ids(is_array($lessons) ? $lessons : [])) : 0,
+            'preview_lesson' => $examPrep ? ($firstFreeQuiz ?: $firstQuiz ?: 1) : ($firstTrialVideo ?: $firstFreeQuiz ?: 1),
+            'preview_tab' => $examPrep ? 'quiz' : 'video',
+            'summary' => mb_strlen($summary) > 190 ? mb_substr($summary, 0, 187) . '…' : $summary,
         ];
     }
 

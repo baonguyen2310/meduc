@@ -9,7 +9,7 @@ use Cake\View\Helper;
 class BlogHelper extends Helper
 {
     /** Both original blog trees, with published records only. No article content is copied or changed. */
-    public function catalogue(int $categoryId, string $lang): array
+    public function catalogue(int $categoryId, string $lang, ?int $articleId = null): array
     {
         $categories = TableRegistry::get('Categories')->getAll(ARTICLE, $lang);
         // The older Blog and newer Blog Môn Học categories describe the same subjects.
@@ -30,9 +30,11 @@ class BlogHelper extends Helper
             $right = array_search($b, $order, true);
             return ($left === false ? 100 + $a : $left) <=> ($right === false ? 100 + $b : $right);
         });
+        $filter = [LANG => $lang, STATUS => 1, 'id_categories' => [45, 113]];
+        if ($articleId !== null) $filter['ids'] = [$articleId];
         $articles = TableRegistry::get('Articles')->queryListArticles([
             'get_categories' => true,
-            FILTER => [LANG => $lang, STATUS => 1, 'id_categories' => [45, 113]],
+            FILTER => $filter,
             SORT => [FIELD => 'created', SORT => DESC],
         ])->where(['Articles.draft' => 0])->toList();
 

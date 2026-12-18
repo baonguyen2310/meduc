@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261015" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261110-reader-actions" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261028-scroll" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-latest-one" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/pdf-reader.js?v=20261028-scroll-2" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.js?v=20261110-reader-actions" defer></script>
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-downloads.css?v=20261126-package-display" rel="stylesheet">

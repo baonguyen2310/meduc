@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-catalog.css?v=20261015" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-catalog.js?v=20261015" defer></script>
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261028-2" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-latest-one" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
 <main class="mbl" id="blog-catalog-page" data-initial-topic="{$journal.active}">
     <section class="mbl-hero {if $journal.active}mbl-hero--subject{/if}" aria-labelledby="journal-title">
         <div class="mbl-shell">
@@ -21,9 +21,9 @@
         </div>
     </section>
 
-    <section class="mrh" data-reading-history="blog" aria-labelledby="recent-blog-title" hidden>
+    <section class="mrh mbl-shell" data-reading-history="blog" aria-labelledby="recent-blog-title" hidden>
         <div class="mrh-heading"><h2 id="recent-blog-title">BÀI ĐỌC GẦN NHẤT.</h2><p>Tiếp tục từ chỗ bạn đang đọc.</p></div>
-        <div class="mrh-grid" data-reading-cards></div>
+        <div class="mbl-grid" data-reading-cards></div>
         <p class="mrh-empty" data-reading-empty>Bạn chưa mở bài viết nào gần đây. <a href="#bai-viet">Khám phá bài viết bên dưới →</a></p>
     </section>
 
@@ -40,12 +40,7 @@
         <div class="mbl-result"><p role="status" aria-live="polite" aria-atomic="true" data-blog-status>{$journal.selected_count} bài viết</p><span>KIẾN THỨC / KINH NGHIỆM / CẢM HỨNG</span></div>
         <div class="mbl-grid" data-blog-grid>
             {foreach from=$journal.items item=article}
-            <article class="mbl-card" data-blog-card data-topics="{$article.topic_ids}" data-created="{$article.created}" {if $journal.active && !in_array($journal.active,$article.topics)}hidden{/if}>
-                <a class="mbl-card-image" href="{$this->Utilities->checkInternalUrl($article.url)|escape}" aria-label="Đọc {$article.name|escape}">
-                    {if $article.image}<img src="{CDN_URL}{$article.image|escape}" alt="{$article.name|escape}" loading="lazy" decoding="async">{else}<span class="mbl-image-placeholder" aria-hidden="true">MEDUC<span>JOURNAL / {$article.topic_name|escape}</span></span>{/if}
-                </a>
-                <div class="mbl-card-copy"><p class="mbl-category">{$article.topic_name|escape}</p><h3><a href="{$this->Utilities->checkInternalUrl($article.url)|escape}">{$article.name|escape}</a></h3><p class="mbl-summary">{$article.summary|escape}</p><div class="mbl-card-bottom">{if $article.date}<time datetime="{$article.datetime}">{$article.date}</time>{/if}<a class="mbl-read" href="{$this->Utilities->checkInternalUrl($article.url)|escape}">Đọc tiếp <span aria-hidden="true">↗</span></a></div></div>
-            </article>
+            {include file='../article/item_blog_catalog.tpl' article=$article active_topic=$journal.active}
             {/foreach}
         </div>
         <div class="mbl-empty" data-blog-empty {if $journal.selected_count}hidden{/if}><span aria-hidden="true">↗</span><h3>Chưa tìm thấy bài viết phù hợp.</h3><p>Thử một từ khóa hoặc chủ đề khác.</p><button type="button" data-blog-reset hidden>Xóa bộ lọc</button><a href="/blog">Xem tất cả bài viết →</a></div>

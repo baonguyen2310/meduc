@@ -37,7 +37,21 @@ class ReadingHistoryController extends AppController
             $articles=$service->articles($kind,$ids);$items=[];
             foreach ($ids as $id) if (isset($articles[$id])) { $item=$articles[$id];unset($item['files']);$items[]=$item; }
         }
-        return $this->json(200,['customer_id'=>$customer,'items'=>$items]);
+        $data = ['customer_id' => $customer, 'items' => $items];
+        if ($items && $this->request->getQuery('card') === '1') {
+            $this->viewBuilder()->setClassName('Smarty');
+            $view = $this->createView();
+            foreach ($items as $item) {
+                $html = trim($view->element('catalog/history_card', [
+                    'kind' => $kind,
+                    'article_id' => $item['article_id'],
+                ]));
+                if ($html === '') continue;
+                $data['card'] = ['article_id' => $item['article_id'], 'html' => $html];
+                break;
+            }
+        }
+        return $this->json(200, $data);
     }
     public function save()
     {

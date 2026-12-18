@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-detail.css?v=20261028-courses" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261028-2" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-latest-one" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-detail.js?v=20261015" defer></script>
 <main class="mbj" id="blog-detail-page" {if !empty($journal.current)}data-reading-item="blog" data-reading-id="{$journal.current.id}" data-reading-title="{$journal.current.name|escape}" data-reading-topic="{$journal.topic.name|escape}" data-reading-image="{if !empty($journal.current.image)}{CDN_URL}{$journal.current.image|escape}{/if}"{/if}>
     {if !empty($journal)}{$current = $journal.current}

@@ -22,36 +22,27 @@
   function ownMetadata() {
     return {article_id:id,kind,title:item.dataset.readingTitle || '',topic:item.dataset.readingTopic || '',image:item.dataset.readingImage || '',url:location.pathname};
   }
-  function safeURL(value,image = false) {
-    try {
-      const u = new URL(value,location.origin);
-      if (!['https:','http:'].includes(u.protocol) || (!image && u.origin !== location.origin)) return '';
-      return u.href;
-    } catch (_) { return ''; }
-  }
-  function node(tag,className,text) { const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n; }
-  function render() {
+  function render(recent) {
     if (!box || !known) return;
-    const grid=box.querySelector('[data-reading-cards]');
+    const grid = box.querySelector('[data-reading-cards]');
+    const template = document.createElement('template');
+    if (recent?.html) template.innerHTML = recent.html;
+    const card = template.content.querySelector(kind === 'blog' ? '.mbl-card' : '.mdc-card');
     grid.replaceChildren();
-    for (const entry of entries) {
-      const href = safeURL(entry.url);
-      if (!href) continue;
-      const url=new URL(href);url.searchParams.set('tiep-tuc','1');url.hash=kind==='blog'?'blog-prose':'document-reader';
-      const card=node('article','mrh-card');
-      const cover=node('a','mrh-cover');cover.href=url.href;cover.setAttribute('aria-label',`Đọc tiếp ${entry.title}`);
-      const image=safeURL(entry.image,true);
-      if(image){const img=node('img');img.src=image;img.alt='';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.remove(),{once:true});cover.append(img);}
-      cover.append(node('span','mrh-cover-label',kind==='blog'?'MEDUC / JOURNAL':'MEDUC / TÀI LIỆU'));
-      const copy=node('div','mrh-copy');copy.append(node('p','mrh-topic',entry.topic));
-      const title=node('h3');const link=node('a','',entry.title);link.href=url.href;title.append(link);copy.append(title);
-      let hint='Đọc tiếp';const p=entry.progress||{};
-      if(kind==='blog' && Number(p.ratio)>0)hint=`Đã đọc ${Math.min(100,Math.round(p.ratio*100))}% · Đọc tiếp`;
-      if(kind==='document' && Number(p.page)>0)hint=`${Number(p.file_index)>0?`Tệp ${Number(p.file_index)+1} · `:''}Trang ${p.page} · Đọc tiếp`;
-      const go=node('a','mrh-continue',hint);go.href=url.href;go.append(node('span','','→'));copy.append(go);card.append(cover,copy);grid.append(card);
-      break;
+    if (card) {
+      card.removeAttribute(kind === 'blog' ? 'data-blog-card' : 'data-document-card');
+      for (const link of card.querySelectorAll('a[href]')) {
+        const url = new URL(link.getAttribute('href'), location.href);
+        if (url.origin !== location.origin) continue;
+        url.searchParams.set('tiep-tuc', '1');
+        url.hash = kind === 'blog' ? 'blog-prose' : 'document-reader';
+        link.href = url.href;
+      }
+      const cover = card.querySelector('.mdc-cover img');
+      if (cover) cover.addEventListener('error', () => cover.remove(), {once:true});
+      grid.append(card);
     }
-    box.querySelector('[data-reading-empty]').hidden=grid.children.length>0;
+    box.querySelector('[data-reading-empty]').hidden=!!card;
     box.hidden=false;
   }
   async function post(action,progress,owner=customer,keepalive=false) {
@@ -69,7 +60,7 @@
     const browser=local();
     const ids=(id?[{article_id:id},...browser]:browser).filter((e,i,a)=>a.findIndex(v=>v.article_id===e.article_id)===i).slice(0,3).map(e=>e.article_id);
     try {
-      const response=await fetch(`/reading-history?kind=${kind}&ids=${ids.join(',')}`,{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const response=await fetch(`/reading-history?kind=${kind}&ids=${ids.join(',')}${box?'&card=1':''}`,{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
       if(!response.ok)throw new Error('history');
       const result=await response.json();if(run!==generation)return;
       customer=Number(result.data.customer_id)||0;
@@ -86,7 +77,7 @@
         }
       }
       if(run!==generation)return;
-      known=true;lastCheck=Date.now();if(item)item.dataset.readingReady='true';render();
+      known=true;lastCheck=Date.now();if(item)item.dataset.readingReady='true';render(result.data.card);
       return entries.find(e=>e.article_id===id)?.progress || {};
     } catch (_) { if(run===generation)known=false;return {}; }
   }
