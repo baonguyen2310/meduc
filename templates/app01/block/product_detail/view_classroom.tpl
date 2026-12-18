@@ -307,7 +307,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-mock-period-rows-2" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-lesson-action-colors" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261218-mock-period-list" defer></script>
 {if $quiz_count > 0}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
@@ -478,9 +478,13 @@
                                             {/if}
                                         </div>
                                         <div class="mcr-lesson-actions{if $course_kind == 'knowledge'} mcr-lesson-actions--knowledge{/if}" aria-label="Nội dung {$lesson.title|escape}">
-                                            {if !$quiz_course && ($course_kind != 'knowledge' || $lesson.video != '')}<button type="button" class="mcr-lesson-action" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="video">{if $course_kind == 'knowledge'}Học thử{elseif $course_kind == 'exam_solution'}Video chữa đề{else}Video{/if}</button>{/if}
+                                            {if !$quiz_course && ($course_kind != 'knowledge' || $lesson.video != '')}
+                                                <button type="button" class="mcr-lesson-action{if $course_kind == 'knowledge'} mcr-lesson-action--accent{/if}" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="video">
+                                                    {if $course_kind == 'knowledge'}Học thử{elseif $course_kind == 'exam_solution'}Video chữa đề{else}Video{/if}
+                                                </button>
+                                            {/if}
                                             {if !empty($lesson.quizzes) || ($course_kind != 'knowledge' && $lesson.quiz_pending && (!$quiz_course || !$lesson.exam))}
-                                                <button type="button" class="mcr-lesson-action mcr-lesson-action--quiz" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="quiz"{if $quiz_course && $lesson.exam} aria-label="Thi thử {$lesson.title|escape}"{/if}>
+                                                <button type="button" class="mcr-lesson-action{if $course_kind != 'knowledge'} mcr-lesson-action--accent{/if}" data-mcr-open-lesson="{$lesson.number}" data-mcr-open-tab="quiz"{if $quiz_course && $lesson.exam} aria-label="Thi thử {$lesson.title|escape}"{/if}>
                                                     {if $quiz_course}{if $lesson.exam}Thi thử{else}Luyện đề{/if}{else}Bài tập{/if}
                                                 </button>
                                             {/if}
