@@ -658,7 +658,6 @@
         {if $quiz_course && !$licensed}
         <template data-mcr-quiz-purchase><a class="mcr-btn mcr-btn--primary" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}>Mở phần 2 toàn môn · {$price_text}</a></template>
         {/if}
-        <div class="mcr-slot mcr-slot--related mcr-related-courses" data-mcr-slot="sw780fy"></div>
     </div>
 
     {* PDF files keep using the site's own preview (assets/js/custom.js). *}

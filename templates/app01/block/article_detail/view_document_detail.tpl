@@ -5,7 +5,6 @@
 {$detail = $document_view->getDetail($article, $categories, {LANGUAGE})}
 {if !empty($detail)}
 {$document = $detail.document}
-{$course_recommendations = $this->Product->getContentCourseRecommendations($document.title, [$document.subject], $article.attributes.combo_course_in_doc.value|default:'')}
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261015" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261110-reader-actions" rel="stylesheet">
@@ -27,7 +26,7 @@
             <div class="mdd-art"><div class="mdd-cover">{if !empty($document.image)}<img src="{CDN_URL}{$this->Utilities->getThumbs($document.image, 720)}" alt="Bìa tài liệu {$document.name|escape}" decoding="async">{else}<svg aria-hidden="true"><use href="#mdd-file"/></svg>{/if}<span class="mdd-cover-badge">{$document.year_label|escape}</span></div><p class="mdd-art-note"><span>THƯ VIỆN HỌC TẬP MEDUC</span><svg aria-hidden="true"><use href="#mdd-file"/></svg></p></div>
         </section>
     </div></div>
-    <nav class="mdd-section-nav" aria-label="Nội dung tài liệu"><div class="mdd-shell">{if !empty($detail.files)}<a href="#document-reader" data-document-read>Đọc tài liệu <span>{count($detail.files)}</span></a>{/if}<a href="#document-information">Giới thiệu</a>{if !empty($detail.related)}<a href="#document-related">Cùng chủ đề</a>{/if}<button type="button" data-document-share hidden><svg aria-hidden="true"><use href="#mdd-link"/></svg>Sao chép liên kết</button><span class="mdd-sr-only" role="status" aria-live="polite" data-document-share-status></span></div></nav>
+    <nav class="mdd-section-nav" aria-label="Nội dung tài liệu"><div class="mdd-shell">{if !empty($detail.files)}<a href="#document-reader" data-document-read>Đọc tài liệu <span>{count($detail.files)}</span></a>{/if}<a href="#document-information">Giới thiệu</a><a href="#meduc-related-learning">Nội dung liên quan</a><button type="button" data-document-share hidden><svg aria-hidden="true"><use href="#mdd-link"/></svg>Sao chép liên kết</button><span class="mdd-sr-only" role="status" aria-live="polite" data-document-share-status></span></div></nav>
 
     {if !empty($detail.files)}<section class="mdd-shell mdd-reading" id="document-reader" aria-labelledby="document-reader-title">
         <div class="mdd-heading"><div><p class="mdd-eyebrow">01 / KHÔNG GIAN ĐỌC</p><h2 id="document-reader-title">MỞ TÀI LIỆU.<br><span>HIỂU SÂU HƠN.</span></h2></div><p>Chọn một tệp để đọc toàn màn hình và tiếp tục từ trang đã xem.</p></div>
@@ -52,9 +51,6 @@
         </div>
     </div></section>
 
-    {$this->element('course/recommendation_cards', ['recommendations' => $course_recommendations, 'section_id' => 'document-courses'])}
-
-    {if !empty($detail.related)}<section class="mdd-related" id="document-related" aria-labelledby="document-related-title"><div class="mdd-shell"><div class="mdd-heading"><div><p class="mdd-eyebrow">TIẾP TỤC KHÁM PHÁ / {$document.subject|escape}</p><h2 id="document-related-title">CÙNG CHỦ ĐỀ.<br><span>THÊM GÓC NHÌN.</span></h2></div><a class="mdd-text-link" href="/tai-lieu-hoc-tap">Xem thư viện tài liệu →</a></div><div class="mdc"><div class="mdc-grid">{foreach from=$detail.related item=related}<article class="mdc-card"><a class="mdc-cover" href="{$this->Utilities->checkInternalUrl($related.url)|escape}" aria-label="Xem {$related.name|escape}">{if !empty($related.image)}<img src="{CDN_URL}{$this->Utilities->getThumbs($related.image, 500)}" alt="{$related.name|escape}" loading="lazy">{/if}<span class="mdc-year-badge">{$related.year_label|escape}</span><span class="mdc-format">{$related.formats|escape}</span></a><div class="mdc-card-body"><p class="mdc-card-subject">{$related.subject|escape}</p><h3><a href="{$this->Utilities->checkInternalUrl($related.url)|escape}">{$related.title|escape}</a></h3><p class="mdc-summary">{$related.summary|escape}</p><a class="mdc-card-link" href="{$this->Utilities->checkInternalUrl($related.url)|escape}">Xem tài liệu <svg aria-hidden="true"><use href="#mdd-arrow"/></svg></a></div></article>{/foreach}</div></div></div></section>{/if}
 </main>
 {else}<div class="mdd-missing"><p>Chưa tìm thấy tài liệu đang mở.</p><a href="/tai-lieu-hoc-tap">Quay lại thư viện tài liệu →</a></div>{/if}
 {/strip}

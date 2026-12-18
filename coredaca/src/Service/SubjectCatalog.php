@@ -122,6 +122,22 @@ final class SubjectCatalog
                 'article_ids' => self::selectedIds($data['article_ids'] ?? [], array_column(self::documents(), 'id')),
                 'related_ids' => self::selectedIds($data['related_ids'] ?? [], $subjects),
             ];
+            $preferences = [];
+            if (!empty($data['edit_recommendations'])) {
+                if (!RelatedLearning::preferencesAvailable()) {
+                    throw new InvalidArgumentException('Chưa thể lưu mục ưu tiên bán chéo.');
+                }
+                $choices = $data['recommendations'] ?? [];
+                if (!is_array($choices)) {
+                    throw new InvalidArgumentException('Danh sách ưu tiên bán chéo không hợp lệ.');
+                }
+                foreach ((new RelatedLearning('vi'))->catalogs() as $kind => $available) {
+                    $preferences[$kind] = self::selectedIds($choices[$kind] ?? [], array_keys($available));
+                    if (count($preferences[$kind]) > RelatedLearning::LIMIT) {
+                        throw new InvalidArgumentException('Chọn tối đa 4 mục ưu tiên cho mỗi hàng.');
+                    }
+                }
+            }
 
             if ($id) {
                 $db->update('subjects', ['name' => $name], ['id' => $id]);
@@ -141,6 +157,14 @@ final class SubjectCatalog
                 $db->delete($table, ['subject_id' => $id]);
                 foreach ($links[$field] as $target) {
                     $db->insert($table, ['subject_id' => $id, $column => $target]);
+                }
+            }
+            foreach ($preferences as $kind => $items) {
+                $db->delete('subject_recommendations', ['subject_id' => $id, 'kind' => $kind]);
+                foreach (array_values($items) as $index => $itemId) {
+                    $db->insert('subject_recommendations', [
+                        'subject_id' => $id, 'kind' => $kind, 'item_id' => $itemId, 'position' => $index,
+                    ]);
                 }
             }
             return $id;

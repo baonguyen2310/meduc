@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
+use App\Service\RelatedLearning;
 use App\Service\SubjectCatalog;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -43,6 +44,8 @@ class SubjectController extends AppController
             throw new NotFoundException('Không tìm thấy môn.');
         }
         $selected = SubjectCatalog::assignments($id);
+        $has_recommendations = RelatedLearning::preferencesAvailable();
+        $preferred = $has_recommendations ? RelatedLearning::preferences($id) : [];
         $error = null;
         if ($this->request->is('post')) {
             $data = $this->request->getData();
@@ -60,6 +63,12 @@ class SubjectController extends AppController
                 foreach ($selected as $field => $values) {
                     $posted = $data[$field] ?? [];
                     $selected[$field] = is_array($posted) ? array_map('intval', array_filter($posted, 'is_scalar')) : [];
+                }
+                if (!empty($data['edit_recommendations'])) {
+                    foreach ($preferred as $kind => $values) {
+                        $posted = $data['recommendations'][$kind] ?? [];
+                        $preferred[$kind] = is_array($posted) ? array_map('intval', array_filter($posted, 'is_scalar')) : [];
+                    }
                 }
             }
         }
@@ -82,9 +91,21 @@ class SubjectController extends AppController
         $documents = array_column(SubjectCatalog::documents(), 'name', 'id');
         $related = array_column(SubjectCatalog::all(), 'name', 'id');
         unset($related[$id]);
+        $recommendation_groups = [];
+        if ($has_recommendations) {
+            $recommendation_groups = RelatedLearning::rowTypes();
+            foreach ((new RelatedLearning('vi'))->catalogs() as $kind => $cards) {
+                $options = array_column($cards, 'name', 'id');
+                asort($options, SORT_NATURAL | SORT_FLAG_CASE);
+                $recommendation_groups[$kind]['options'] = $options;
+            }
+        }
         $form_url = $id ? ADMIN_PATH . '/subjects/edit/' . $id : ADMIN_PATH . '/subjects/add';
         $saved = (bool)$this->request->getQuery('saved');
-        $this->set(compact('id', 'subject', 'selected', 'product_groups', 'documents', 'related', 'form_url', 'error', 'saved'));
+        $this->set(compact(
+            'id', 'subject', 'selected', 'product_groups', 'documents', 'related', 'form_url', 'error', 'saved',
+            'recommendation_groups', 'preferred'
+        ));
         $this->set('path_menu', 'subjects');
         $this->set('title_for_layout', $id ? 'Sửa môn' : 'Thêm môn');
     }

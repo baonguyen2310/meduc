@@ -5,15 +5,15 @@
 {$detail = $book_view->prepareDetail($product, !empty($data_init.product.check_quantity))}
 {$first = $detail.items[0]|default:[]}
 {$images = array_values($product.all_images|default:[])}
-{$subject_ids = []}{$subject = []}
-{foreach from = $product.categories item = category}{if in_array($category.id, [81,82,83,84,85,86]) && !empty($category.status)}{$subject_ids[] = $category.id}{if empty($subject)}{$subject = $category}{/if}{/if}{/foreach}
-{$recommend_filter = ['id_categories' => [79], 'not_ids' => [$product.id], 'draft' => '0']}
-{if !empty($subject_ids)}{$recommend_filter.id_categories = $subject_ids}{/if}
+{$subject = []}
+{foreach from = $product.categories item = category}{if in_array($category.id, [81,82,83,84,85,86]) && !empty($category.status)}{$subject = $category}{break}{/if}{/foreach}
 {$combo_books = json_decode($product.attributes.combo_products.value|default:'', true)|default:[]}
-{if !empty($combo_books)}{$recommend_filter = ['ids' => $combo_books, 'not_ids' => [$product.id], 'draft' => '0']}{/if}
-{$related_books = $this->Product->getProducts(['get_item' => true, 'get_categories' => true, {FILTER} => $recommend_filter, {SORT} => [{FIELD} => 'position', {SORT} => 'DESC'], 'limit' => 4])}
-{$related_books = $book_view->asCatalog($related_books)}
-{$course_recommendations = $this->Product->getShopCourseRecommendations($product)}
+{$related_books = []}
+{if !empty($combo_books) && is_array($combo_books)}
+    {$recommend_filter = ['ids' => $combo_books, 'not_ids' => [$product.id], 'draft' => '0']}
+    {$related_books = $this->Product->getProducts(['get_item' => true, 'get_categories' => true, {FILTER} => $recommend_filter, {SORT} => [{FIELD} => 'position', {SORT} => 'DESC'], 'limit' => 4])}
+    {$related_books = $book_view->asCatalog($related_books)}
+{/if}
 {$website = $this->Setting->getWebsiteInfo()}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
@@ -63,7 +63,7 @@
     </section>
 
     <nav class="mbd-section-nav" aria-label="Nội dung chi tiết sách"><div class="mbd-shell">
-        <a href="#book-information">Thông tin sách</a>{if count($images)>1}<a href="#book-photos">Ảnh sách</a>{/if}{if !empty($course_recommendations.courses)}<a href="#book-courses">{$course_recommendations.title|escape}</a>{/if}{if !empty($related_books)}<a href="#book-related">{if !empty($combo_books)}Sách nên mua cùng{else}Sách cùng chủ đề{/if}</a>{/if}<a href="#book-comments">Hỏi đáp</a>
+        <a href="#book-information">Thông tin sách</a>{if count($images)>1}<a href="#book-photos">Ảnh sách</a>{/if}{if !empty($related_books)}<a href="#book-related">Sách nên mua cùng</a>{/if}<a href="#book-comments">Hỏi đáp</a><a href="#meduc-related-learning">Nội dung liên quan</a>
     </div></nav>
 
     <section class="mbd-shell mbd-information" id="book-information" aria-labelledby="book-information-title">
@@ -76,9 +76,7 @@
 
     {if count($images)>1}<section class="mbd-photos" id="book-photos" aria-labelledby="book-photos-title"><div class="mbd-shell"><div class="mbd-section-heading"><div><p class="mbd-eyebrow">NHÌN GẦN HƠN</p><h2 id="book-photos-title">LẬT XEM.<br><span>TRƯỚC KHI CHỌN.</span></h2></div><p>Bìa sách, các góc chụp và trang bên trong qua hình ảnh từ MedUC.</p></div><div class="mbd-photo-grid">{foreach from = $images item = image key = index}{if $index>0 && $index<=6}<button type="button" class="mbd-photo" data-book-zoom="{$index}" aria-label="Phóng to ảnh sách {$index+1}"><span><img src="{CDN_URL}{$this->Utilities->getThumbs($image, 500)}" alt="Ảnh {$index+1} của {$product.name|escape}" loading="lazy" decoding="async"></span><strong>Ảnh {$index+1|string_format:'%02d'} <span aria-hidden="true">↗</span></strong></button>{/if}{/foreach}</div>{if count($images)>7}<button type="button" class="mbd-all-images" data-book-zoom="0">Xem toàn bộ {count($images)} ảnh →</button>{/if}</div></section>{/if}
 
-    {$this->element('course/recommendation_cards', ['recommendations' => $course_recommendations, 'section_id' => 'book-courses'])}
-
-    {if !empty($related_books)}<section class="mbd-related" id="book-related" aria-labelledby="book-related-title"><div class="mbd-shell"><div class="mbd-section-heading"><div><p class="mbd-eyebrow">TIẾP TỤC KHÁM PHÁ</p><h2 id="book-related-title">{if !empty($combo_books)}SÁCH<br><span>NÊN MUA CÙNG.</span>{else}CÙNG CHỦ ĐỀ.<br><span>THÊM GÓC NHÌN.</span>{/if}</h2></div><a class="mbd-text-link" href="/sach-y-khoa">Xem tất cả sách →</a></div><div class="mbc mbd-related-books"><div class="mbc-grid">{foreach from=$related_books item=book key=book_index}{$this->element('../block/product/item_book_catalog', ['book'=>$book,'book_index'=>$book_index,'subject_ids'=>[81,82,83,84,85,86]])}{/foreach}</div></div></div></section>{/if}
+    {if !empty($related_books)}<section class="mbd-related" id="book-related" aria-labelledby="book-related-title"><div class="mbd-shell"><div class="mbd-section-heading"><div><p class="mbd-eyebrow">TIẾP TỤC KHÁM PHÁ</p><h2 id="book-related-title">SÁCH<br><span>NÊN MUA CÙNG.</span></h2></div><a class="mbd-text-link" href="/sach-y-khoa">Xem tất cả sách →</a></div><div class="mbc mbd-related-books"><div class="mbc-grid">{foreach from=$related_books item=book key=book_index}{$this->element('../block/product/item_book_catalog', ['book'=>$book,'book_index'=>$book_index,'subject_ids'=>[81,82,83,84,85,86]])}{/foreach}</div></div></div></section>{/if}
 
     <div class="mbc"><div class="mbc-cart-notice" data-book-cart-notice hidden><span role="status" aria-live="polite" aria-atomic="true" data-book-cart-message></span><a href="/dat-hang">Xem giỏ sách →</a><button type="button" aria-label="Đóng thông báo" data-book-cart-close>×</button></div></div>
     <dialog class="mbd-dialog" id="book-image-dialog" aria-label="Xem ảnh sách phóng to"><button type="button" class="mbd-dialog-close" data-book-dialog-close aria-label="Đóng ảnh phóng to">×</button><button type="button" class="mbd-dialog-prev" data-book-dialog-prev aria-label="Ảnh phóng to trước">←</button><img data-book-dialog-image alt=""><button type="button" class="mbd-dialog-next" data-book-dialog-next aria-label="Ảnh phóng to tiếp theo">→</button><p data-book-dialog-caption></p></dialog>

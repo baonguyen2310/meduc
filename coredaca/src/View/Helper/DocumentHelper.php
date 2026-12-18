@@ -12,11 +12,9 @@ class DocumentHelper extends Helper
     /** Present an existing public document and its original attachments. */
     public function getDetail(array $article, array $categories, string $lang): array
     {
-        $catalog = $this->getCatalog($categories, 48, $lang);
-        $current = null;
-        foreach ($catalog['documents'] as $document) {
-            if ($document['id'] === (int) ($article['id'] ?? 0)) $current = $document;
-        }
+        if (empty($article['id'])) return [];
+        $catalog = $this->getCatalog($categories, 48, $lang, (int)$article['id']);
+        $current = $catalog['documents'][0] ?? null;
         if ($current === null) return [];
 
         $files = [];
@@ -46,15 +44,10 @@ class DocumentHelper extends Helper
         $leadHtml = (string) ($article['description'] ?? '');
         if (preg_match('~<p\b[^>]*>(.*?)</p>~is', $leadHtml, $match)) $leadHtml = $match[1];
         $lead = trim(preg_replace('/[\s\x{00A0}\x{200B}]+/u', ' ', html_entity_decode(strip_tags($leadHtml), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
-        $related = [];
-        foreach ($catalog['documents'] as $document) {
-            if ($document['id'] === $current['id']) continue;
-            if ($document['subject_key'] === $current['subject_key']) $related[] = $document;
-        }
         $formats = array_unique(array_column($files, 'format'));
         return [
             'document' => $current, 'lead' => $lead, 'files' => array_values($files),
-            'formats' => implode(' / ', $formats), 'related' => array_slice($related, 0, 3)
+            'formats' => implode(' / ', $formats),
         ];
     }
 

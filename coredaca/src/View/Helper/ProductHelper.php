@@ -8,6 +8,7 @@ use Cake\ORM\TableRegistry;
 use App\Lib\LessonQuizzes;
 use App\Lib\QuizQuestions;
 use App\Service\CourseRecommendations;
+use App\Service\RelatedLearning;
 use Cake\Datasource\ConnectionManager;
 
 class ProductHelper extends Helper
@@ -60,31 +61,14 @@ class ProductHelper extends Helper
         return isset(CourseRecommendations::SECONDARY_NAVIGATION[$path]) ? $this->courseRecommendations()->featured() : [];
     }
 
-    public function getRelatedAcademyCourses(int $id): array
+    public function getRelatedLearning(string $type, array $source): array
     {
-        return $this->courseRecommendations()->forCourse($id);
+        return (new RelatedLearning(LANGUAGE))->forDetail($type, $source);
     }
 
     public function getContentCourseRecommendations(string $title, array $subjects, $configured): array
     {
         return $this->courseRecommendations()->forContent($title, $subjects, $this->courseRecommendationIds($configured));
-    }
-
-    public function getShopCourseRecommendations(array $product, array $subjects = []): array
-    {
-        $ids = $this->courseRecommendationIds($product['attributes']['combo_course']['value'] ?? '');
-        return $this->courseRecommendations()->forShop($product, $ids, $subjects);
-    }
-
-    public function getBlouseCourseRecommendations(array $summary): array
-    {
-        if ((int)($summary['main_category_id'] ?? 0) !== 997 || empty($summary['status']) || !empty($summary['draft'])) return [];
-
-        // Áo blouse has its own product detail block. Use its configured pairings when present.
-        $products = TableRegistry::get('Products');
-        $detail = $products->getDetailProduct($summary['id'], LANGUAGE, ['get_attributes' => true, 'status' => 1]);
-        $product = $products->formatDataProductDetail($detail, LANGUAGE);
-        return $product ? $this->getShopCourseRecommendations($product, ['Tiền lâm sàng']) : [];
     }
 
     private function courseRecommendations(): CourseRecommendations

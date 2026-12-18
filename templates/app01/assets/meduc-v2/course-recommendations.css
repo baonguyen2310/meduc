@@ -146,10 +146,38 @@ html[data-meduc-theme="dark"] .meduc-course-picks {
 .meduc-course-picks a:focus-visible { outline: 2px solid var(--course-pick-accent); outline-offset: 2px; }
 .meduc-course-picks .meduc-course-picks-heading a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
+.meduc-related-learning { scroll-margin-top: 115px; }
+.meduc-related-learning .meduc-course-picks { margin-block: clamp(32px, 5vw, 56px); }
+.meduc-course-picks--related + .meduc-course-picks--related {
+  padding-top: clamp(20px, 3vw, 32px);
+  border-top: 1px solid var(--course-pick-line);
+}
+
+.meduc-course-picks--related[data-related-kind="quiz"] .meduc-course-pick-art {
+  background: radial-gradient(ellipse at right top, #7556ae, transparent 72%), linear-gradient(135deg, #28234a, #48337c);
+}
+
+.meduc-course-picks--related[data-related-kind="document"] .meduc-course-pick-art {
+  background: radial-gradient(ellipse at right top, #258875, transparent 72%), linear-gradient(135deg, #163d43, #14655e);
+}
+
+.meduc-course-picks--related .meduc-course-pick-label {
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.meduc-course-picks--related .meduc-course-pick-action {
+  color: var(--course-pick-accent);
+  font-size: 13px;
+}
+
 @media (max-width: 790px) {
   .meduc-course-picks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
 @media (max-width: 550px) {
   .meduc-course-pick-label { padding: 8px; font-size: 13px; }
+  .meduc-course-picks--related .meduc-course-pick-label { padding: 9px; }
 }

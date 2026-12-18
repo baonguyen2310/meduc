@@ -16,11 +16,6 @@ final class CourseRecommendations
         '/lo-trinh-hoc' => 'Lộ trình học',
     ];
 
-    private const ACADEMY = [
-        'knowledge' => ['title' => 'Khoá ôn kiến thức', 'url' => '/khoa-hoc'],
-        'exam_solution' => ['title' => 'Khoá luyện thi', 'url' => '/khoa-chua-de'],
-    ];
-
     // Integrated subjects are covered in modules of these Academy courses.
     private const KNOWLEDGE_MODULES = [
         'he-tim-mach' => ['ecg', 'sinh-ly', 'noi-co-so'],
@@ -61,34 +56,6 @@ final class CourseRecommendations
         $this->lang = $lang;
     }
 
-    public function forCourse(int $id): array
-    {
-        $catalog = $this->catalog();
-        $source = $catalog[$id] ?? null;
-        if (!$source) return [];
-
-        $subject = $source['subject'];
-        $kind = $source['kind'];
-        if ($kind === 'knowledge') {
-            $courses = $this->matching('exam_solution', $subject, self::SOLUTION_SUBJECTS);
-            return $this->academyCards(['exam_solution' => $courses]);
-        }
-
-        $groups = [];
-        $knowledge = $this->matching('knowledge', $subject, self::KNOWLEDGE_MODULES);
-        if ($kind === 'quiz') {
-            $paired = $this->pairedCourse('exam_solution', $source['pair']);
-            $groups['exam_solution'] = $paired ? [$paired] : $this->coursesForSubject('exam_solution', $subject);
-        } else {
-            $paired = $this->pairedCourse('quiz', $source['pair']);
-        }
-        if (!$knowledge && $paired) {
-            $knowledge = $this->matching('knowledge', $paired['subject'], self::KNOWLEDGE_MODULES);
-        }
-        $groups['knowledge'] = $knowledge;
-        return $this->academyCards($groups);
-    }
-
     public function forContent(string $title, array $subjects = [], array $configuredIds = []): array
     {
         $catalog = $this->catalog();
@@ -111,19 +78,6 @@ final class CourseRecommendations
         return $courses ? $this->cards('Khoá ôn kiến thức liên quan', $courses) : $this->featured();
     }
 
-    public function forShop(array $product, array $configuredIds, array $subjects = []): array
-    {
-        $quiz = PurchaseGifts::installed() ? PurchaseGiftSubjects::forShopProduct((int)$product['id']) : 0;
-        $linked = $quiz ? ($this->catalog()[$quiz]['subject'] ?? null) : null;
-        if ($linked) array_unshift($subjects, $linked);
-        foreach ($product['categories'] ?? [] as $category) {
-            if (empty($category['status'])) continue;
-            if ((int)$category['id'] === 87) $subjects[] = 'Nội cơ sở'; // Máy đo huyết áp.
-            $subjects[] = preg_replace('/^Sách\s+/iu', '', $category['name']);
-        }
-        return $this->forContent((string)$product['name'], $subjects, $configuredIds);
-    }
-
     public function featured(): array
     {
         return $this->cards('Khoá học nổi bật', $this->coursesForSubject('knowledge'), 'featured');
@@ -132,26 +86,6 @@ final class CourseRecommendations
     private function cards(string $title, array $courses, string $type = 'related'): array
     {
         return ['title' => $title, 'type' => $type, 'courses' => array_slice($courses, 0, 4)];
-    }
-
-    private function academyCards(array $groups): array
-    {
-        $cards = $browse = [];
-        foreach ($groups as $kind => $courses) {
-            $category = self::ACADEMY[$kind];
-            if (!$courses) {
-                $browse[] = ['name' => 'Xem các ' . mb_strtolower($category['title'], 'UTF-8'), 'url' => $category['url']];
-                continue;
-            }
-            foreach (array_slice($courses, 0, 3) as $course) {
-                $course['kind_label'] = $category['title'];
-                $offer = CoursePricing::startingOffer($course['id']);
-                $course['price'] = (int)($offer['amount'] ?? 0);
-                $course['original_price'] = (int)($offer['price'] ?? 0);
-                $cards[] = $course;
-            }
-        }
-        return ['title' => 'Khoá học liên quan', 'type' => 'academy', 'courses' => $cards, 'browse' => $browse];
     }
 
     private function matching(string $kind, ?string $subject, array $modules): array
@@ -172,15 +106,6 @@ final class CourseRecommendations
         return array_values(array_filter($this->catalog(), static function (array $course) use ($kind, $subject): bool {
             return $course['kind'] === $kind && ($subject === null || $course['subject'] === $subject);
         }));
-    }
-
-    private function pairedCourse(string $kind, string $pair): ?array
-    {
-        if ($pair === '') return null;
-        foreach ($this->catalog() as $course) {
-            if ($course['kind'] === $kind && $course['pair'] === $pair) return $course;
-        }
-        return null;
     }
 
     private function subjectsIn(string $title): array
@@ -205,7 +130,7 @@ final class CourseRecommendations
         return array_values($subjects);
     }
 
-    private function catalog(): array
+    public function catalog(): array
     {
         if ($this->catalog !== null) return $this->catalog;
 
@@ -215,16 +140,13 @@ final class CourseRecommendations
                     SELECT JSON_UNQUOTE(JSON_EXTRACT(i.images, '$[0]')) FROM products_item i
                     WHERE i.product_id=p.id AND i.deleted=0 AND i.status=1 AND JSON_VALID(i.images)
                     AND JSON_LENGTH(i.images)>0 ORDER BY i.position DESC,i.id LIMIT 1
-                ) END image,
-                CASE WHEN p.course_kind IN ('quiz','exam_solution') THEN (
-                    SELECT i.code FROM products_item i WHERE i.product_id=p.id AND i.deleted=0
-                    AND (i.code LIKE 'MEDUC-32V1-Q-%' OR i.code LIKE 'MEDUC-32V1-S-%') ORDER BY i.id LIMIT 1
-                ) END pair_code
+                ) END image
              FROM products p
              JOIN products_content c ON c.product_id=p.id AND c.lang=?
              JOIN links l ON l.id=(SELECT MAX(route.id) FROM links route WHERE route.foreign_id=p.id
                  AND route.type='product_detail' AND route.lang=? AND route.deleted=0)
              WHERE p.course_kind IN ('quiz','exam_solution','knowledge') AND p.deleted=0 AND p.status=1 AND COALESCE(p.draft,0)=0
+               AND NOT EXISTS (SELECT 1 FROM exam_prep_courses e WHERE e.product_id=p.id AND e.staff_only=1)
              ORDER BY p.featured DESC,p.position DESC,p.id DESC",
             [$this->lang, $this->lang]
         )->fetchAll('assoc');
@@ -238,7 +160,6 @@ final class CourseRecommendations
 
             $label = PurchaseGiftSubjects::courseLabel($name);
             $image = (string)$row['image'];
-            preg_match('/^MEDUC-32V1-[QS]-(.+)$/D', (string)$row['pair_code'], $pair);
             $this->catalog[$id] = [
                 'id' => $id,
                 'kind' => $row['course_kind'],
@@ -247,7 +168,6 @@ final class CourseRecommendations
                 'image' => strpos($image, '/media/') === 0 ? $image : '',
                 'term' => Text::slug(mb_strtolower($label, 'UTF-8'), '-'),
                 'subject' => PurchaseGiftSubjects::key($label),
-                'pair' => $pair[1] ?? '',
             ];
         }
         return $this->catalog;

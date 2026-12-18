@@ -16,7 +16,6 @@
     {foreach from=$product.categories|default:[] item=entry}
         {if $entry.id != 80 && !empty($entry.status)}{$category = $entry}{break}{/if}
     {/foreach}
-    {$course_recommendations = $this->Product->getShopCourseRecommendations($product)}
     {$companion_groups = []}
     {if !empty($product.attributes.combo_products.value)}
         {$ids = json_decode($product.attributes.combo_products.value, true)}
@@ -130,14 +129,12 @@
             </div>
         </section>
 
-        {if $has_information || !empty($companion_groups) || !empty($course_recommendations.courses)}
-            <nav class="mbd-section-nav" aria-label="Nội dung chi tiết thiết bị"><div class="mbd-shell">
-                {if $has_information}<a href="#equipment-information">Thông tin thiết bị</a>{/if}
-                {if !empty($course_recommendations.courses)}<a href="#equipment-courses">{$course_recommendations.title|escape}</a>{/if}
-                {foreach from=$companion_groups item=group}<a href="#{$group.id}">{$group.title}</a>{/foreach}
-                <a href="#equipment-comments">Hỏi đáp</a>
-            </div></nav>
-        {/if}
+        <nav class="mbd-section-nav" aria-label="Nội dung chi tiết thiết bị"><div class="mbd-shell">
+            {if $has_information}<a href="#equipment-information">Thông tin thiết bị</a>{/if}
+            {foreach from=$companion_groups item=group}<a href="#{$group.id}">{$group.title}</a>{/foreach}
+            <a href="#equipment-comments">Hỏi đáp</a>
+            <a href="#meduc-related-learning">Nội dung liên quan</a>
+        </div></nav>
 
         {if $has_information}
             <section class="mbd-shell mbd-information" id="equipment-information" aria-labelledby="equipment-information-title">
@@ -166,7 +163,6 @@
             </section>
         {/if}
 
-        {$this->element('course/recommendation_cards', ['recommendations' => $course_recommendations, 'section_id' => 'equipment-courses'])}
         {foreach from=$companion_groups item=group}
             <section class="mbd-related" id="{$group.id}" aria-labelledby="{$group.id}-title"><div class="mbd-shell">
                 <div class="mbd-section-heading"><h2 id="{$group.id}-title">{$group.title}</h2><a class="mbd-text-link" href="{$group.url}">Xem tất cả →</a></div>
