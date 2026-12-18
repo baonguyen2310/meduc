@@ -31,15 +31,16 @@
     const heading=node('div','mch-heading'),copy=node('div');
     copy.append(node('p','mch-eyebrow','TIẾP TỤC KHÁM PHÁ'));
     const title=node('h2','mch-title',historyCopy.title);title.id='recent-courses-title';copy.append(title);
-    heading.append(copy,node('p','mch-description','Tiếp tục khám phá những khoá bạn vừa quan tâm.'));
+    heading.append(copy,node('p','mch-description','Quay lại nội dung bạn vừa xem.'));
     box.append(heading,node('div','mch-grid'));
     const listing=catalog.querySelector('#course-listing');if(listing)listing.before(box);else catalog.append(box);
   }
   function render(items){
     if(!box)return;
     const grid=box.querySelector('.mch-grid');grid.replaceChildren();
-    items.slice(0,historyLimit).forEach(course=>{
-      const url=safeURL(course.url);if(!url)return;
+    for (const course of items) {
+      const url = safeURL(course.url);
+      if (!url) continue;
       const card=node('article','mch-card');card.dataset.courseHistoryId=String(course.article_id);
       const cover=node('a','mch-cover');cover.href=url;cover.setAttribute('aria-label',`Xem ${course.title}`);
       const placeholder=node('span','mch-cover-placeholder');placeholder.setAttribute('aria-hidden','true');placeholder.append(node('small','',historyCopy.eyebrow),node('strong','',course.title));cover.append(placeholder);
@@ -49,7 +50,8 @@
       const body=node('div','mch-copy'),title=node('h3'),link=node('a','',kind==='exam_course'?`Đề thi ${course.title}`:course.title);link.href=url;title.append(link);body.append(title);
       const meta=node('p','mch-meta'),facts=[];if(course.chapters>0)facts.push(`${course.chapters} chương`);if(course.lessons>0)facts.push(`${course.lessons} bài học`);meta.textContent=facts.join(' · ');if(facts.length)body.append(meta);
       const go=node('a','mch-action',course.preview_label||(kind==='exam_course'?'Xem lại đề thi':'Xem lại khoá học'));go.href=url;go.append(node('span','','→'));body.append(go);card.append(cover,body);grid.append(card);
-    });
+      break;
+    }
     box.hidden=grid.children.length===0;
   }
   async function boot(visit=false){

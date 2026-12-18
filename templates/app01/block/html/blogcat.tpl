@@ -9,7 +9,7 @@
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-catalog.css?v=20261015" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-catalog.js?v=20261015" defer></script>
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261028-2" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261028-2" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-latest-one" defer></script>
 <main class="mbl" id="blog-catalog-page" data-initial-topic="{$journal.active}">
     <section class="mbl-hero {if $journal.active}mbl-hero--subject{/if}" aria-labelledby="journal-title">
         <div class="mbl-shell">

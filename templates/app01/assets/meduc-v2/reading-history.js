@@ -1,4 +1,4 @@
-/* Three recent items per library. Account ownership is always established by the server. */
+/* Retain recent visits to restore reading progress. The server establishes account ownership. */
 (() => {
   'use strict';
   if (window.meducReading) return;
@@ -34,8 +34,9 @@
     if (!box || !known) return;
     const grid=box.querySelector('[data-reading-cards]');
     grid.replaceChildren();
-    entries.slice(0,3).forEach(entry=>{
-      const href=safeURL(entry.url);if(!href)return;
+    for (const entry of entries) {
+      const href = safeURL(entry.url);
+      if (!href) continue;
       const url=new URL(href);url.searchParams.set('tiep-tuc','1');url.hash=kind==='blog'?'blog-prose':'document-reader';
       const card=node('article','mrh-card');
       const cover=node('a','mrh-cover');cover.href=url.href;cover.setAttribute('aria-label',`Đọc tiếp ${entry.title}`);
@@ -48,7 +49,8 @@
       if(kind==='blog' && Number(p.ratio)>0)hint=`Đã đọc ${Math.min(100,Math.round(p.ratio*100))}% · Đọc tiếp`;
       if(kind==='document' && Number(p.page)>0)hint=`${Number(p.file_index)>0?`Tệp ${Number(p.file_index)+1} · `:''}Trang ${p.page} · Đọc tiếp`;
       const go=node('a','mrh-continue',hint);go.href=url.href;go.append(node('span','','→'));copy.append(go);card.append(cover,copy);grid.append(card);
-    });
+      break;
+    }
     box.querySelector('[data-reading-empty]').hidden=grid.children.length>0;
     box.hidden=false;
   }
