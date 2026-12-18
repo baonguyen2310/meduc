@@ -104,7 +104,7 @@
                                 <button type="button" data-book-quantity-plus aria-label="Tăng số lượng">+</button>
                             </div>
                             <p class="mbd-stock" data-book-stock role="status" hidden></p>
-                            <button type="button" class="mbd-button mbd-buy-now" data-book-purchase="buy">Mua ngay</button>
+                            <button type="button" class="mbd-button mbd-buy-now meduc-purchase-cta" data-book-purchase="buy">Mua ngay</button>
                             <button type="button" class="mbd-button mbd-add-cart" data-book-purchase="add">Thêm vào giỏ</button>
                         </div>
                         <noscript><p>Vui lòng bật JavaScript để mua thiết bị.</p></noscript>

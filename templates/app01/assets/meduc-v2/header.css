@@ -55,10 +55,11 @@ body.meduc-header-v2 .product-detail-head__fixed.form-fixed,
 body.meduc-header-v2 .product-detail-book .product-detail-order .inner-box.form-fixed { top: var(--mhi-header-h, 66px); }
 body.meduc-header-v2 .category-topic.form-fixed { top: calc(var(--mhi-header-h, 66px) + 10px); }
 
-/* The wrapper holds only the header, so it carries the sticky position.
-   The negative top lets the secondary link bar scroll away while the main row stays. */
-.mhi-header-wrap { position: sticky; top: calc(-1 * var(--mhi-network-h)); z-index: 1020; }
+/* Both header rows stay together, including the secondary navigation. */
+:root { --mhi-header-h: 106px; }
+.mhi-header-wrap { position: sticky; top: 0; z-index: 1020; }
 .mhi-header { background: var(--mhi-bg); box-shadow: 0 1px 0 var(--mhi-line); }
+#mhi-content-start { scroll-margin-top: var(--mhi-header-h); }
 
 /* Secondary link bar */
 .mhi-network { background: var(--mhi-top); }
@@ -169,6 +170,7 @@ html[data-meduc-theme="light"] [data-mhi-theme-toggle] .mhi-moon { display: bloc
 }
 /* Compact main row keeps account, both carts and the theme switch within reach. */
 @media (max-width: 991.98px) {
+  :root { --mhi-header-h: 64px; }
   .mhi { --mhi-network-h: 0px; }
   .mhi-network, .mhi-main-nav, .mhi-header-main > a.mhi-header-cta, .mhi-login-text { display: none !important; }
   .mhi-search-toggle, .mhi-menu-toggle, .mhi-login-icon { display: grid !important; }

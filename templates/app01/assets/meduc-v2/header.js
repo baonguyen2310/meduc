@@ -6,10 +6,8 @@
   const $ = (selector) => root.querySelector(selector);
   const $$ = (selector) => [...root.querySelectorAll(selector)];
 
-  const network = $(".mhi-network");
   function setHeaderHeight() {
-    const scrolledAway = getComputedStyle(network).display === "none" ? 0 : network.offsetHeight;
-    document.documentElement.style.setProperty("--mhi-header-h", `${root.offsetHeight - scrolledAway}px`);
+    document.documentElement.style.setProperty("--mhi-header-h", `${root.offsetHeight}px`);
   }
   setHeaderHeight();
   if ("ResizeObserver" in window) new ResizeObserver(setHeaderHeight).observe(root);

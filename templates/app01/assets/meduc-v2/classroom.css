@@ -162,7 +162,7 @@ body:has([data-mcr]) [nh-block="6a5tyhf"], body:has([data-mcr]) [nh-block="zdi3r
 .mcr-buy-actions .mcr-btn { justify-content:center; min-height:49px; margin:0; padding:14px 18px; font-size:15px; }
 .mcr-buy-actions .mcr-btn--primary { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(110deg,#bd1939,var(--mcr-red),#e72b50); box-shadow:0 5px 18px rgb(212 33 61 / .2); transition:filter .2s,box-shadow .2s; }
 .mcr-buy-actions .mcr-btn--primary:hover { filter:brightness(1.08); box-shadow:0 7px 22px rgb(212 33 61 / .28); }
-.mcr-buy-actions .mcr-btn--primary::after { content:""; position:absolute; top:-70%; bottom:-70%; left:-55%; width:40%; background:linear-gradient(90deg,transparent,rgb(255 255 255 / .08),rgb(255 255 255 / .38),rgb(255 255 255 / .08),transparent); transform:skewX(-22deg); animation:mcr-glass-sweep 5.6s ease-in-out infinite; pointer-events:none; }
+.mcr-buy-actions .mcr-btn--primary:not(.meduc-purchase-cta)::after { content:""; position:absolute; top:-70%; bottom:-70%; left:-55%; width:40%; background:linear-gradient(90deg,transparent,rgb(255 255 255 / .08),rgb(255 255 255 / .38),rgb(255 255 255 / .08),transparent); transform:skewX(-22deg); animation:mcr-glass-sweep 5.6s ease-in-out infinite; pointer-events:none; }
 .mcr-buy .mcr-owned { display:flex; align-items:flex-start; gap:10px; margin-bottom:12px; font-size:19px; }
 .mcr-buy .mcr-owned svg { width:21px; height:21px; margin-top:1px; stroke:#22a363; }
 .mcr-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; }

@@ -39,9 +39,13 @@
       const index = button.dataset.downloadBuy === 'selected' ? selectedIndex() : Number(button.dataset.downloadBuy);
       const file = context?.files.find((item) => item.index === index);
       const state = file?.purchase?.state;
+      const purchased = ['available','active'].includes(state);
       button.disabled = busy || !!file?.unavailable;
+      if (button.dataset.downloadBuy === 'selected') {
+        button.toggleAttribute('data-purchase-paused', purchased || context?.balance > 0 || state === 'pending');
+      }
       if (file?.unavailable) button.textContent = 'Chưa hỗ trợ tải tệp này';
-      else if (['available','active'].includes(state)) button.textContent = 'Tải tệp đã mua ↓';
+      else if (purchased) button.textContent = 'Tải tệp đã mua ↓';
       else if (context?.balance > 0) button.textContent = `Tải tài liệu · Còn ${context.balance} lượt`;
       else if (state === 'pending') button.textContent = file.purchase.reported ? 'Xem đơn chờ xác nhận' : 'Tiếp tục thanh toán';
       else button.textContent = 'Mua lượt tải';

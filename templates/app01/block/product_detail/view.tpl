@@ -254,7 +254,7 @@
 			                
 			                <div class="row mt-30">
 			                    <div class="col-lg-12 mb-15">
-			                        <a nh-btn-action="add-cart" nh-redirect="/order/info" href="javascript:;" class="button-buy-now">
+			                        <a nh-btn-action="add-cart" nh-redirect="/order/info" href="javascript:;" class="button-buy-now meduc-purchase-cta">
         			                    <i class="iconsax isax-bag-2"></i> Mua hàng ngay
         			                </a>
 			                    </div>

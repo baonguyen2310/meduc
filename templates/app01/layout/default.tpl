@@ -76,11 +76,16 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/header.css?v=20261125-uniform-nav-type" rel="stylesheet">
-        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/header.js?v=20261124-stable-navigation" defer></script>
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.css?v=20261125-uniform-shortcuts" rel="stylesheet">
-        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.js?v=20261124-catalog-groups" defer></script>
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/header.css?v=20261218-sticky-network" rel="stylesheet">
+        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/header.js?v=20261218-sticky-network" defer></script>
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.css?v=20261218-shortcuts" rel="stylesheet">
+        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.js?v=20261218-shortcuts" defer></script>
         <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/footer.css?v=20261124-catalog-groups" rel="stylesheet">
+    {/if}
+
+    {if PAGE_TYPE == PRODUCT_DETAIL || PAGE_TYPE == ARTICLE_DETAIL}
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.css?v=20261218" rel="stylesheet">
+        <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/purchase-cta.js?v=20261218" defer></script>
     {/if}
 
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.css?v=20261022-8" rel="stylesheet">

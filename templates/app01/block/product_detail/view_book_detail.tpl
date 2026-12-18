@@ -49,7 +49,7 @@
                     <div class="mbd-order-controls" data-book-order-controls hidden>
                         <label class="mbd-quantity-label" for="book-quantity">Số lượng</label><div class="mbd-quantity"><button type="button" data-book-quantity-minus aria-label="Giảm số lượng sách">−</button><input id="book-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><button type="button" data-book-quantity-plus aria-label="Tăng số lượng sách">+</button></div>
                         <p class="mbd-stock" data-book-stock role="status" hidden></p>
-                        <button type="button" class="mbd-button mbd-buy-now" data-book-purchase="buy">Mua sách ngay <span aria-hidden="true">→</span></button>
+                        <button type="button" class="mbd-button mbd-buy-now meduc-purchase-cta" data-book-purchase="buy">Mua sách ngay <span aria-hidden="true">→</span></button>
                         <button type="button" class="mbd-button mbd-add-cart" data-book-purchase="add">Thêm vào giỏ sách <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Zm3 0V6a4 4 0 0 1 8 0v2"/></svg></button>
                     </div>
                 {/if}

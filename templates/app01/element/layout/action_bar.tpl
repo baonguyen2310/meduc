@@ -1,7 +1,11 @@
 {strip}
 {* Bottom shortcuts shown after scrolling. The text on the left comes from Admin > Settings > Website information. *}
 {assign var = website_info value = $this->Setting->getWebsiteInfo()}
-{include file='./catalog_navigation.tpl' scope=parent}
+{$shortcuts = [
+    ['url' => '/khoa-hoc', 'label' => 'Khoá học', 'icon' => 'users'],
+    ['url' => '/trac-nghiem', 'label' => 'Trắc nghiệm', 'icon' => 'journal'],
+    ['url' => '/sach-y-khoa', 'label' => 'Sách hay', 'icon' => 'book']
+]}
 
 <div class="mhb" id="meduc-action-bar">
     <div class="mhb-shell">
@@ -14,21 +18,11 @@
             {/if}
         </div>
         <nav class="mhb-actions" aria-label="Lối tắt MedUC">
-            {foreach from = $meduc_catalog_groups key = group_id item = group}
-                <div class="mhb-menu-wrap" data-mhb-menu>
-                    <button class="mhb-button mhb-button--primary" type="button" aria-expanded="false" aria-controls="mhb-{$group_id|escape}-menu">
-                        <svg class="mhb-icon" aria-hidden="true"><use href="#mhi-icon-{$group.icon|escape}" /></svg>
-                        <span>{$group.label|escape}</span>
-                    </button>
-                    <div class="mhb-menu" id="mhb-{$group_id|escape}-menu" hidden>
-                        {foreach from = $group.items item = link}
-                            <a class="mhb-button mhb-button--secondary" href="{$link.url|escape}">
-                                <svg class="mhb-icon" aria-hidden="true"><use href="#mhi-icon-{$link.icon|escape}" /></svg>
-                                <span>{$link.label|escape}</span>
-                            </a>
-                        {/foreach}
-                    </div>
-                </div>
+            {foreach from = $shortcuts item = shortcut}
+                <a class="mhb-button mhb-button--primary" href="{$shortcut.url|escape}">
+                    <svg class="mhb-icon" aria-hidden="true"><use href="#mhi-icon-{$shortcut.icon|escape}" /></svg>
+                    <span>{$shortcut.label|escape}</span>
+                </a>
             {/foreach}
         </nav>
     </div>
