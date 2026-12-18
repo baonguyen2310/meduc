@@ -121,11 +121,42 @@ class SettingsTable extends AppTable
         return $result;
     }
 
+    public static function footerSocialUrl(string $network, string $value): ?string
+    {
+        $prefixes = [
+            'facebook' => 'https://www.facebook.com/',
+            'zalo' => 'https://zalo.me/',
+            'youtube' => 'https://www.youtube.com/',
+            'tiktok' => 'https://www.tiktok.com/',
+        ];
+
+        $value = trim($value);
+        if ($value === '' || !isset($prefixes[$network])) {
+            return null;
+        }
+
+        if (preg_match('~^https?://~i', $value)) {
+            return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
+        }
+
+        if (!preg_match('~^[a-z0-9@][a-z0-9@_./?&=%#+-]*$~iD', $value)) {
+            return null;
+        }
+
+        if (in_array($network, ['youtube', 'tiktok'], true)
+            && $value[0] !== '@' && strpos($value, '/') === false) {
+            $value = '@' . $value;
+        }
+
+        return $prefixes[$network] . $value;
+    }
+
     public function formatDataWebsiteInfoByLang($data = [])
     {
         $languages = TableRegistry::get('Languages')->getList();  
         if(empty($data) || empty($languages)) return [];
         
+        $result = [];
         foreach ($languages as $lang => $val) {
             if (empty($lang)) continue;
 
@@ -135,6 +166,10 @@ class SettingsTable extends AppTable
                 'address' => !empty($data[$lang . '_address']) ? $data[$lang . '_address'] : null,
                 'website_name' => !empty($data[$lang . '_website_name']) ? $data[$lang . '_website_name'] : null,
                 'company_name' => !empty($data[$lang . '_company_name']) ? $data[$lang . '_company_name'] : null,
+                'legal_name' => $data[$lang . '_legal_name'] ?? null,
+                'tax_code' => $data[$lang . '_tax_code'] ?? null,
+                'license_number' => $data[$lang . '_license_number'] ?? null,
+                'operating_since' => $data[$lang . '_operating_since'] ?? null,
                 'copyright' => !empty($data[$lang . '_copyright']) ? $data[$lang . '_copyright'] : null,
                 'email' => !empty($data[$lang . '_email']) ? $data[$lang . '_email'] : null,
                 'hotline' => !empty($data[$lang . '_hotline']) ? $data[$lang . '_hotline'] : null,
@@ -155,6 +190,13 @@ class SettingsTable extends AppTable
                 'sub_branch' => !empty($data[$lang . '_sub_branch']) ? $data[$lang . '_sub_branch'] : null,
                 'affiliate_percent' => !empty($data[$lang . '_affiliate_percent']) ? $data[$lang . '_affiliate_percent'] : null,
             ];
+            $result[$lang]['footer_social'] = [];
+            foreach (['facebook', 'zalo', 'youtube', 'tiktok'] as $network) {
+                $url = self::footerSocialUrl($network, $result[$lang][$network] ?? '');
+                if ($url !== null) {
+                    $result[$lang]['footer_social'][$network] = $url;
+                }
+            }
         }
 
         return $result;

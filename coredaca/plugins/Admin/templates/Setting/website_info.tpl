@@ -72,8 +72,8 @@
                                                     </div>
 
                                                     <div class="form-group row">
-                                                        <label class="col-lg-10">
-                                                            {__d('admin', 'ten_cong_ty')}
+                                                        <label class="col-lg-10" for="{$code}_company_name">
+                                                            Tên hiển thị
                                                         </label>
                                                         <div class="input-group col-lg-10">
                                                             <div class="input-group-prepend">
@@ -81,7 +81,7 @@
                                                                     <i class="fa fa-city"></i>
                                                                 </span>
                                                             </div>
-                                                            <input name="{$code}_company_name" value="{if !empty($website_info[$code].company_name)}{$website_info[$code].company_name}{/if}" class="form-control form-control-sm" type="text" maxlength="255">
+                                                            <input id="{$code}_company_name" name="{$code}_company_name" value="{$website_info[$code].company_name|default:''|escape}" class="form-control form-control-sm" type="text" maxlength="255">
                                                         </div>
                                                     </div>
 
@@ -127,19 +127,23 @@
                                                         </div>
                                                     </div>
 
-                                                    <div class="form-group row">
-                                                        <label class="col-lg-10">
-                                                            {__d('admin', 'dia_chi')}
-                                                        </label>
-                                                        <div class="input-group col-lg-10">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">
-                                                                    <i class="fa fa-map"></i>
-                                                                </span>
+                                                    <fieldset class="mt-4" id="footer-legal-{$code}">
+                                                        <legend class="h5 mb-3">Thông tin pháp nhân ở footer</legend>
+                                                        {foreach from=[
+                                                            ['code' => 'legal_name', 'label' => 'Tên pháp nhân hoặc trung tâm', 'length' => 255],
+                                                            ['code' => 'address', 'label' => 'Địa chỉ văn phòng (gồm tỉnh/thành phố)', 'length' => 255],
+                                                            ['code' => 'tax_code', 'label' => 'Mã số thuế', 'length' => 40],
+                                                            ['code' => 'license_number', 'label' => 'Số giấy phép', 'length' => 100],
+                                                            ['code' => 'operating_since', 'label' => 'Năm bắt đầu hoạt động', 'length' => 4]
+                                                        ] item=field}
+                                                            <div class="form-group row">
+                                                                <label class="col-lg-10" for="{$code}_{$field.code}">{$field.label}</label>
+                                                                <div class="col-lg-10">
+                                                                    <input id="{$code}_{$field.code}" name="{$code}_{$field.code}" value="{$website_info[$code][$field.code]|default:''|escape}" type="text" maxlength="{$field.length}" class="form-control form-control-sm"{if $field.code == 'operating_since'} inputmode="numeric" pattern="[1-9][0-9]{3}"{/if}>
+                                                                </div>
                                                             </div>
-                                                            <input name="{$code}_address" value="{if !empty($website_info[$code].address)}{$website_info[$code].address}{/if}" class="form-control form-control-sm" type="text" maxlength="255">
-                                                        </div>
-                                                    </div>
+                                                        {/foreach}
+                                                    </fieldset>
 
                                                     <div class="form-group row">
                                                         <label class="col-lg-10">
@@ -291,7 +295,7 @@
             <!--end::Form-->
         </div>
 
-        <div class="kt-portlet">
+        <div class="kt-portlet" id="footer-social">
             <div class="kt-portlet__head">
                 <div class="kt-portlet__head-label">
                     <h3 class="kt-portlet__head-title">
@@ -322,6 +326,7 @@
                 <div class="kt-portlet__body">
                     <div class="row">
                         <div class="col-lg-12">
+                            <p class="text-muted mb-4">Footer hiển thị Facebook, Zalo, TikTok và YouTube. Để trống để ẩn từng kênh.</p>
                             <div class="tab-content">
                                 {foreach from=$languages key=code item=item}
                                     {if !empty($code)}
@@ -329,7 +334,7 @@
                                             <div class="row">
                                                 <div class="col-lg-6">
                                                     <div class="form-group row">
-                                                        <label class="col-lg-10">
+                                                        <label class="col-lg-10" for="{$code}_zalo">
                                                             Zalo
                                                         </label>
                                                         <div class="input-group col-lg-10">
@@ -343,7 +348,7 @@
                                                                     <span>&ensp;zalo.me/</span>
                                                                 </span>
                                                             </div>
-                                                            <input name="{$code}_zalo" value="{if !empty($website_info[$code].zalo)}{$website_info[$code].zalo}{/if}" type="text" class="form-control form-control-sm phone-input">
+                                                            <input id="{$code}_zalo" name="{$code}_zalo" value="{$website_info[$code].zalo|default:''|escape}" type="text" class="form-control form-control-sm phone-input">
                                                         </div>
                                                     </div>
                                                 </div>
@@ -367,7 +372,7 @@
 
                                                 <div class="col-lg-6">
                                                     <div class="form-group row">
-                                                        <label class="col-lg-10">
+                                                        <label class="col-lg-10" for="{$code}_facebook">
                                                             Facebook
                                                         </label>
                                                         <div class="input-group col-lg-10">
@@ -377,24 +382,23 @@
                                                                     <span>&ensp;facebook.com/</span>
                                                                 </span>
                                                             </div>
-                                                            <input name="{$code}_facebook" value="{if !empty($website_info[$code].facebook)}{$website_info[$code].facebook}{/if}" type="text" class="form-control form-control-sm">
+                                                            <input id="{$code}_facebook" name="{$code}_facebook" value="{$website_info[$code].facebook|default:''|escape}" type="text" class="form-control form-control-sm">
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 <div class="col-lg-6">
                                                     <div class="form-group row">
-                                                        <label class="col-lg-10">
-                                                            Tiktok
+                                                        <label class="col-lg-10" for="{$code}_tiktok">
+                                                            TikTok
                                                         </label>
                                                         <div class="input-group col-lg-10">
                                                             <div class="input-group-prepend">
                                                                 <span class="input-group-text" style="width: auto;">
                                                                     <svg style="height: 15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!-- Font Awesome Pro 5.15.4 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) --><path style="fill:#74788d;" d="M448,209.91a210.06,210.06,0,0,1-122.77-39.25V349.38A162.55,162.55,0,1,1,185,188.31V278.2a74.62,74.62,0,1,0,52.23,71.18V0l88,0a121.18,121.18,0,0,0,1.86,22.17h0A122.18,122.18,0,0,0,381,102.39a121.43,121.43,0,0,0,67,20.14Z"/></svg>
-                                                                    <span>&ensp;tiktok.com/</span>
                                                                 </span>
                                                             </div>
-                                                            <input name="{$code}_tiktok" value="{if !empty($website_info[$code].tiktok)}{$website_info[$code].tiktok}{/if}" type="text" class="form-control form-control-sm">
+                                                            <input id="{$code}_tiktok" name="{$code}_tiktok" value="{$website_info[$code].tiktok|default:''|escape}" type="text" placeholder="https://www.tiktok.com/@tenkenh" maxlength="255" class="form-control form-control-sm">
                                                         </div>
                                                     </div>
                                                 </div>
@@ -452,17 +456,16 @@
 
                                                 <div class="col-lg-6">
                                                     <div class="form-group row">
-                                                        <label class="col-lg-10">
-                                                            Youtube
+                                                        <label class="col-lg-10" for="{$code}_youtube">
+                                                            YouTube
                                                         </label>
                                                         <div class="input-group col-lg-10">
                                                             <div class="input-group-prepend">
                                                                 <span class="input-group-text" style="width: auto;">
                                                                     <i class="fab fa-youtube"></i>
-                                                                    <span>&ensp;youtube.com/c/</span>
                                                                 </span>
                                                             </div>
-                                                            <input name="{$code}_youtube" value="{if !empty($website_info[$code].youtube)}{$website_info[$code].youtube}{/if}" type="text" class="form-control form-control-sm">
+                                                            <input id="{$code}_youtube" name="{$code}_youtube" value="{$website_info[$code].youtube|default:''|escape}" type="text" placeholder="https://www.youtube.com/@tenkenh" maxlength="255" class="form-control form-control-sm">
                                                         </div>
                                                     </div>
                                                 </div>

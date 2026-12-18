@@ -80,7 +80,7 @@
         <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/header.js?v=20261218-sticky-network" defer></script>
         <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.css?v=20261218-shortcuts" rel="stylesheet">
         <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/action-bar.js?v=20261218-shortcuts" defer></script>
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/footer.css?v=20261124-catalog-groups" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/footer.css?v=20261218-footer-identity" rel="stylesheet">
     {/if}
 
     {if PAGE_TYPE == PRODUCT_DETAIL || PAGE_TYPE == ARTICLE_DETAIL}

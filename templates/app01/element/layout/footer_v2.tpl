@@ -1,10 +1,10 @@
 {strip}
-{* Site footer for every page with the new header (layout/default.tpl), after the main branch's hero-light/assets/home-footer.js.
-   Logo, name, address, hotline and email: Admin > Settings > Website information.
+{* Site footer for every page with the new header.
+   Brand, legal information, contacts and social links: Admin > Settings > Website information.
    Link lists come from the old footer blocks, which stay editable in admin (Giao diện > Block):
    - "Footer - HỢP TÁC LIÊN KẾT" (6bcghom): the "Về chúng tôi" links.
    - "Footer - CHÍNH SÁCH WEBSITE" (fcm8r16): links added under "Liên hệ".
-   - "List Social" (mv6ky0z): Facebook, Zalo and YouTube. "Coppyright HTML" (awlj4fk): copyright line and DMCA badge.
+   - "Coppyright HTML" (awlj4fk): copyright line and DMCA badge.
    The "Khám phá" links match the header menu. *}
 {assign var = website_info value = $this->Setting->getWebsiteInfo()}
 {include file='./catalog_navigation.tpl' scope=parent}
@@ -35,10 +35,7 @@
     {/if}
 {/foreach}
 
-{$social = []}
-{if !empty($footer_blocks['mv6ky0z']['data_extend']['locale'][{LANGUAGE}])}
-    {$social = $footer_blocks['mv6ky0z']['data_extend']['locale'][{LANGUAGE}]}
-{/if}
+{$social = $website_info.footer_social|default:[]}
 {$legal = []}
 {if !empty($footer_blocks['awlj4fk']['data_extend']['locale'][{LANGUAGE}])}
     {$legal = $footer_blocks['awlj4fk']['data_extend']['locale'][{LANGUAGE}]}
@@ -79,7 +76,7 @@
                     </nav>
                 </div>
             {/if}
-            {if !empty($social.facebook) || !empty($social.zalo) || !empty($social.youtube)}
+            {if $social}
                 <div class="mfo-column mfo-social">
                     <h2 class="mfo-heading">Kết nối</h2>
                     <nav aria-label="Kết nối">
@@ -91,6 +88,9 @@
                         {/if}
                         {if !empty($social.youtube)}
                             <a href="{$social.youtube|escape}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 8.2c-.2-1.6-1-2.7-2.6-2.9C17 5 12 5 12 5s-5 0-7.4.3C3 5.5 2.2 6.6 2 8.2 1.8 9.4 1.8 12 1.8 12s0 2.6.2 3.8c.2 1.6 1 2.7 2.6 2.9C7 19 12 19 12 19s5 0 7.4-.3c1.6-.2 2.4-1.3 2.6-2.9.2-1.2.2-3.8.2-3.8s0-2.6-.2-3.8zM10 15V9l5.2 3z" /></svg>YouTube</a>
+                        {/if}
+                        {if !empty($social.tiktok)}
+                            <a href="{$social.tiktok|escape}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-tiktok" aria-hidden="true"></i>TikTok</a>
                         {/if}
                     </nav>
                 </div>
@@ -130,9 +130,16 @@
                     <a href="/" aria-label="Trang chủ"><img src="{$this->Utilities->getWebsiteImageUrl($website_info.company_logo)|escape}" alt="{if !empty($website_info.website_name)}{$website_info.website_name|escape}{else}MedUC{/if}" loading="lazy" /></a>
                 {/if}
             {/if}
-            <div>
-                {if !empty($website_info.company_name)}<strong>{$website_info.company_name|escape}</strong>{/if}
+            <div class="mfo-identity">
+                {if !empty($website_info.legal_name)}
+                    <strong>{$website_info.legal_name|escape}</strong>
+                {elseif !empty($website_info.company_name)}
+                    <strong>{$website_info.company_name|escape}</strong>
+                {/if}
                 {if !empty($website_info.address)}<p>{$website_info.address|escape}</p>{/if}
+                {if !empty($website_info.tax_code)}<p>Mã số thuế: {$website_info.tax_code|escape}</p>{/if}
+                {if !empty($website_info.license_number)}<p>Số giấy phép: {$website_info.license_number|escape}</p>{/if}
+                {if !empty($website_info.operating_since)}<p>Hoạt động từ năm {$website_info.operating_since|escape}</p>{/if}
             </div>
         </div>
         <div class="mfo-legal">

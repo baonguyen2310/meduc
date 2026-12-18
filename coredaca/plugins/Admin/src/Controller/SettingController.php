@@ -3,6 +3,8 @@
 namespace Admin\Controller;
 
 use Admin\Controller\AppController;
+use App\Model\Table\SettingsTable;
+use Cake\Cache\Cache;
 use Cake\ORM\TableRegistry;
 use Cake\Core\Configure;
 use Cake\Utility\Hash;
@@ -61,7 +63,7 @@ class SettingController extends AppController {
         
         switch($group){
             case 'website_info':
-                foreach ($data['sub_branch'] as $lang => $sub_branch) {
+                foreach ($data['sub_branch'] ?? [] as $lang => $sub_branch) {
                     $tmp_branch = [];
                     foreach ($sub_branch as $value) {
                         if(!empty($value['sub_name']) || !empty($value['sub_phone']) || !empty($value['sub_email']) || !empty($value['sub_address'])) {
@@ -73,6 +75,31 @@ class SettingController extends AppController {
                 }
 
                 unset($data['sub_branch']);
+
+                foreach (array_keys(TableRegistry::get('Languages')->getList()) as $lang) {
+                    foreach (['legal_name', 'address', 'tax_code', 'license_number', 'operating_since', 'tiktok', 'youtube'] as $field) {
+                        $key = $lang . '_' . $field;
+                        if (!isset($data[$key])) {
+                            continue;
+                        }
+                        if (!is_string($data[$key])) {
+                            $this->responseJson([MESSAGE => __d('admin', 'du_lieu_khong_hop_le')]);
+                        }
+
+                        $data[$key] = trim($data[$key]);
+                        if ($data[$key] === '') {
+                            continue;
+                        }
+                        if ($field === 'operating_since' && !preg_match('/^[1-9][0-9]{3}$/D', $data[$key])) {
+                            $this->responseJson([MESSAGE => 'Năm bắt đầu hoạt động cần có 4 chữ số.']);
+                        }
+                        if (in_array($field, ['tiktok', 'youtube'], true)
+                            && SettingsTable::footerSocialUrl($field, $data[$key]) === null) {
+                            $network = $field === 'tiktok' ? 'TikTok' : 'YouTube';
+                            $this->responseJson([MESSAGE => "Vui lòng kiểm tra đường dẫn hoặc tên kênh {$network}."]);
+                        }
+                    }
+                }
             break;
 
             case 'seo_info':
@@ -224,7 +251,12 @@ class SettingController extends AppController {
         $data_save = $table->patchEntities($settings, $data_save);
         try{
             // save data
-            $save = $table->saveMany($data_save);
+            if ($table->saveMany($data_save) === false) {
+                $this->responseJson([MESSAGE => __d('admin', 'cap_nhat_khong_thanh_cong')]);
+            }
+            if ($group === 'website_info') {
+                Cache::delete(SETTING . '_all');
+            }
 
             $this->responseJson([CODE => SUCCESS]);
         }catch (Exception $e) {
