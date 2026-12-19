@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Lib\QuizAttemptLayout;
 use App\Lib\QuizQuestions;
 use Cake\Datasource\ConnectionManager;
 
@@ -20,14 +21,13 @@ class QuizConfidenceController extends AppController
         $member = $this->request->getSession()->read(MEMBER);
         if (empty($member['id'])) return $this->json(401, 'Vui lòng đăng nhập để lưu mức độ tự tin.');
         $db = ConnectionManager::get('default');
-        $record = $db->execute('SELECT id FROM quizs_answer WHERE id=:attempt AND customer_id=:customer
-            AND product_id=:product AND quiz_id=:quiz AND deleted=0 LIMIT 1', [
-            'attempt'=>(int)$attempt, 'customer'=>(int)$member['id'], 'product'=>(int)$product, 'quiz'=>(int)$quiz,
-        ])->fetch('assoc');
+        $record = QuizAttemptLayout::forAnswer((int)$attempt, (int)$member['id'], (int)$product, (int)$quiz);
         if (!$record) return $this->json(404, 'Không tìm thấy bài làm của bạn.');
         $access = $this->loadComponent('QuizAnswer')->courseQuizAccess($member, (int)$product, (int)$quiz);
         if (empty($access['found']) || empty($access['allowed'])) return $this->json(403, 'Bạn không có quyền mở bài tập này.');
-        $data = QuizQuestions::load((int)$quiz, LANGUAGE);
+        $layout = QuizAttemptLayout::parse($record['layout']);
+        $data = $record['layout'] === null ? QuizQuestions::load((int)$quiz, LANGUAGE)
+            : ($layout ? QuizAttemptLayout::quiz((int)$quiz, $layout) : null);
         if (!$data) return $this->json(404, 'Không tìm thấy bài tập.');
         $questions = $data['questions'];
         if ($this->request->is('get')) {

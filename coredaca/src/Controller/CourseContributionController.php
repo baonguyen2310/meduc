@@ -50,6 +50,10 @@ class CourseContributionController extends AppController
             if ($question) {
                 $quiz = \App\Lib\QuizQuestions::load($quizId, LANGUAGE);
                 if (!$quiz || $question > count($quiz['questions'] ?? [])) return $this->json(422, 'Số câu không có trong đề.');
+                $questionKey = $data['question_key'] ?? null;
+                if ($questionKey !== null && (!is_string($questionKey) || !hash_equals($quiz['questions'][$question - 1]['key'], $questionKey))) {
+                    return $this->json(409, 'Câu hỏi đã được cập nhật. Vui lòng mở đề hiện tại để góp ý.');
+                }
             }
         }
 

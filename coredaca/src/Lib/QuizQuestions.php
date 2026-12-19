@@ -103,6 +103,7 @@ final class QuizQuestions
             $reason = self::plainText($option['ai_explanation'] ?? '');
             if ($reason === '') return null;
             $parts[] = [
+                'value' => $index + 1,
                 'key' => (string)($option['key'] ?? chr(65 + $index)),
                 'correct' => $answer > 0 ? $answer === $index + 1 : !empty($option['is_correct']),
                 'reason' => $reason,

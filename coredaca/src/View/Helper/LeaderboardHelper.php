@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\View\Helper;
 
 use App\Lib\LessonQuizzes;
+use App\Lib\QuizAttemptLayout;
 use App\Lib\QuizQuestions;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
@@ -222,8 +223,9 @@ class LeaderboardHelper extends Helper
         if (!$member_id || !$product_id) return null;
 
         $attempts = $this->db()->execute(
-            "SELECT id, quiz_id, lesson_name, answers, answer_total, answer_correct, answer_correct_percent, total_time, created
-             FROM quizs_answer WHERE deleted = 0 AND customer_id = :member AND product_id = :product ORDER BY created ASC, id ASC",
+            "SELECT a.id, a.quiz_id, a.lesson_name, a.answers, a.answer_total, a.answer_correct, a.answer_correct_percent, a.total_time, a.created, l.layout
+             FROM quizs_answer a LEFT JOIN quiz_attempt_layouts l ON l.quiz_answer_id=a.id
+             WHERE a.deleted = 0 AND a.customer_id = :member AND a.product_id = :product ORDER BY a.created ASC, a.id ASC",
             ['member' => (int)$member_id, 'product' => (int)$product_id]
         )->fetchAll('assoc');
         if (!$attempts) return null;
@@ -304,9 +306,10 @@ class LeaderboardHelper extends Helper
     {
         uasort($latest, function ($a, $b) { return (int)$b['created'] <=> (int)$a['created']; });
         $values = [];
-        if ($latest) {
+        $legacy = array_filter($latest, static fn(array $attempt): bool => $attempt['layout'] === null);
+        if ($legacy) {
             foreach (TableRegistry::get('QuizsAttribute')->find()->where([
-                'quiz_id IN' => array_keys($latest), 'attribute_id' => QuizQuestions::QUESTIONS_ATTRIBUTE
+                'quiz_id IN' => array_keys($legacy), 'attribute_id' => QuizQuestions::QUESTIONS_ATTRIBUTE
             ])->select(['quiz_id', 'value'])->enableHydration(false) as $row) {
                 $values[(int)$row['quiz_id']] = $row['value'];
             }
@@ -316,8 +319,19 @@ class LeaderboardHelper extends Helper
         $total = 0;
         foreach ($latest as $quiz_id => $attempt) {
             $answers = json_decode((string)$attempt['answers'], true);
-            if (!is_array($answers) || empty($values[$quiz_id])) continue;
-            $questions = QuizQuestions::fromValue($values[$quiz_id]);
+            if (!is_array($answers)) continue;
+            $layout = QuizAttemptLayout::parse($attempt['layout']);
+            $labels = [];
+            if ($attempt['layout'] === null) {
+                $questions = QuizQuestions::fromValue($values[$quiz_id] ?? null);
+            } else {
+                $quiz = $layout ? QuizAttemptLayout::quiz((int)$quiz_id, $layout) : null;
+                if (!$quiz) continue;
+                $questions = $quiz['questions'];
+                foreach ($layout['questions'] as $position => $entry) {
+                    $labels[$entry['index']] = ['number' => $position + 1, 'options' => array_flip($entry['options'])];
+                }
+            }
             $by_code = [];
             foreach ($questions as $index => $question) {
                 if ($question['code'] === '') continue;
@@ -335,18 +349,21 @@ class LeaderboardHelper extends Helper
 
                 $total++;
                 if (count($result) >= 30) continue;
-                $option = function ($value) use ($question) {
-                    foreach ($question['options'] as $item) if ($item[0] === $value) return chr(64 + $value) . '. ' . $item[1];
+                $display = $labels[$index] ?? null;
+                $option = function ($value) use ($question, $display) {
+                    $position = $display['options'][$value] ?? $value - 1;
+                    $label = $position < 26 ? chr(65 + $position) : (string)$value;
+                    foreach ($question['options'] as $item) if ($item[0] === $value) return $label . '. ' . $item[1];
                     return '';
                 };
                 $result[] = [
                     'quiz' => $names[$quiz_id] ?? ('Đề #' . $quiz_id),
                     'lesson' => trim((string)$attempt['lesson_name']),
-                    'number' => $index + 1,
+                    'number' => $display['number'] ?? $index + 1,
                     'question' => $question['question'],
                     'chosen' => $option($chosen),
                     'answer' => $option($question['answer']),
-                    'explain' => $question['explain']
+                    'explain' => $display && $question['explanation_parts'] ? $question['explanation_parts']['concept_html'] : $question['explain']
                 ];
             }
         }

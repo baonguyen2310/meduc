@@ -2,8 +2,8 @@
 
 namespace App\Controller;
 
-use Cake\ORM\TableRegistry;
-use Cake\Core\Exception\Exception;
+use App\Lib\QuizAttemptLayout;
+use App\Lib\QuizQuestions;
 use Cake\Datasource\ConnectionManager;
 
 class QuizsAnswerController extends AppController {
@@ -28,10 +28,7 @@ class QuizsAnswerController extends AppController {
         $this->responseJson($add_quiz_answer);
     }
 
-    /** Câu hỏi của một đề cho trình làm bài trên trang khóa học (assets/meduc-v2/classroom-quiz.js)
-     *  GET /khoa-hoc/bai-tap/{id khóa}/{id đề}: chỉ trả về khi đề thuộc một buổi của khóa và người xem được làm
-     *  (đề làm thử miễn phí, hoặc học viên của khóa: lớp học cũ hay ghi danh), xem QuizAnswerComponent::courseQuizAccess.
-    */
+    /** Get the original quiz or one saved review. Starting a new attempt uses POST. */
     public function player($product_id = null, $quiz_id = null)
     {
         $this->layout = false;
@@ -40,12 +37,35 @@ class QuizsAnswerController extends AppController {
         $member = $this->getRequest()->getSession()->read(MEMBER);
         $access = $this->loadComponent('QuizAnswer')->courseQuizAccess(is_array($member) ? $member : [], intval($product_id), intval($quiz_id));
         // Even a free quiz starts only after account authentication; never send guest question/answer data.
-        $quiz = !empty($access['allowed']) && !empty($member['id']) ? \App\Lib\QuizQuestions::load(intval($quiz_id), LANGUAGE) : null;
+        $quiz = !empty($access['allowed']) && !empty($member['id']) ? QuizQuestions::load(intval($quiz_id), LANGUAGE) : null;
         $status = empty($access['found']) ? 404 : (empty($access['allowed']) ? 403 : (empty($member['id']) ? 401 : (empty($quiz) ? 404 : 200)));
-        if ($status === 200) $quiz['mode'] = $access['mode'] ?? 'exam';
+        if ($status === 200) {
+            $quiz['mode'] = $access['mode'] ?? 'exam';
+            if ($this->getRequest()->is('post')) {
+                if (!empty($access['shuffle'])) {
+                    try {
+                        $quiz['attempt_layout'] = QuizAttemptLayout::start($quiz);
+                    } catch (\Throwable $error) {
+                        $this->log('Could not start quiz #' . (int)$quiz_id, 'error');
+                        $status = 503;
+                    }
+                }
+            } elseif ($this->getRequest()->getQuery('luot') !== null) {
+                $record = QuizAttemptLayout::forAnswer((int)$this->getRequest()->getQuery('luot'), (int)$member['id'], (int)$product_id, (int)$quiz_id);
+                if (!$record) {
+                    $status = 404;
+                } elseif ($record['layout'] !== null) {
+                    $layout = QuizAttemptLayout::parse($record['layout']);
+                    $quiz = $layout ? QuizAttemptLayout::quiz((int)$quiz_id, $layout) : null;
+                    if ($quiz) $quiz['attempt_layout'] = $layout;
+                    else $status = 404;
+                }
+            }
+        }
         $body = $status === 200 ? [CODE => SUCCESS, DATA => $quiz] : [CODE => ERROR, MESSAGE => $status === 401
             ? 'Đăng nhập hoặc đăng ký tài khoản để làm bài tập miễn phí. Bạn không cần mua khóa học để làm thử.'
-            : ($status === 403 ? 'Bài tập này dành cho học viên đã đăng ký khóa học.' : 'Không tìm thấy bài tập.')];
+            : ($status === 403 ? 'Bài tập này dành cho học viên đã đăng ký khóa học.'
+                : ($status === 503 ? 'Chưa mở được lượt làm mới. Bạn thử lại nhé.' : 'Không tìm thấy bài tập.'))];
         if ($status === 401) $body[DATA] = ['login_required' => true];
 
         return $this->response->withStatus($status)->withType('application/json')->withHeader('Cache-Control', 'private, no-store')
@@ -63,7 +83,7 @@ class QuizsAnswerController extends AppController {
         $member = $this->getRequest()->getSession()->read(MEMBER);
         $member = is_array($member) ? $member : [];
         $access = $this->loadComponent('QuizAnswer')->courseQuizAccess($member, $productId, $quizId);
-        $quiz = !empty($access['allowed']) ? \App\Lib\QuizQuestions::load($quizId, LANGUAGE) : null;
+        $quiz = !empty($access['allowed']) ? QuizQuestions::load($quizId, LANGUAGE) : null;
         $status = empty($access['found']) || (!empty($access['allowed']) && empty($quiz)) ? 404 : (empty($access['allowed']) ? 403 : 200);
         if ($status !== 200) {
             $body = [CODE => ERROR, MESSAGE => $status === 403 ? 'Bài tập này dành cho học viên đã đăng ký khóa học.' : 'Không tìm thấy bài tập.'];
@@ -71,9 +91,11 @@ class QuizsAnswerController extends AppController {
             $history = [];
             if (!empty($member['id'])) {
                 $rows = ConnectionManager::get('default')->execute(
-                    'SELECT id, created, answer_total, answer_correct, answer_correct_percent, total_time, answers
-                     FROM quizs_answer WHERE deleted=0 AND customer_id=:customer AND product_id=:product AND quiz_id=:quiz
-                     ORDER BY created DESC, id DESC',
+                    'SELECT a.id, a.created, a.answer_total, a.answer_correct, a.answer_correct_percent, a.total_time, a.answers,
+                            l.quiz_answer_id IS NOT NULL AS has_layout
+                     FROM quizs_answer a LEFT JOIN quiz_attempt_layouts l ON l.quiz_answer_id=a.id
+                     WHERE a.deleted=0 AND a.customer_id=:customer AND a.product_id=:product AND a.quiz_id=:quiz
+                     ORDER BY a.created DESC, a.id DESC',
                     ['customer' => intval($member['id']), 'product' => $productId, 'quiz' => $quizId]
                 )->fetchAll('assoc');
                 foreach ($rows as $row) {
@@ -86,6 +108,7 @@ class QuizsAnswerController extends AppController {
                         'percent' => floatval($row['answer_correct_percent']),
                         'seconds' => intval($row['total_time']),
                         'answers' => is_array($answers) ? $answers : [],
+                        'has_layout' => (bool)$row['has_layout'],
                     ];
                 }
             }

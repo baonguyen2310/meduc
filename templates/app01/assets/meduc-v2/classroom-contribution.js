@@ -59,6 +59,7 @@
   const photoField = form?.querySelector('[name="photos[]"]');
   const status = form?.querySelector("[data-contribution-status]");
   let lesson = 0;
+  let shuffledQuestion = null;
 
   function showFields() {
     if (!form) return;
@@ -72,6 +73,13 @@
     questionField.required = answer;
     answerField.required = answer;
     photoField.required = exam;
+    const question = answer ? shuffledQuestion : null;
+    questionField.readOnly = Boolean(question);
+    quizField.disabled = Boolean(question);
+    if (question) {
+      questionField.value = String(question.number);
+      quizField.value = String(question.quizId);
+    }
     if (!answer) { questionField.value = ""; answerField.value = ""; }
     if (!exam) photoField.value = "";
   }
@@ -79,6 +87,11 @@
   function syncLesson(number) {
     lesson = Number(number) || 0;
     if (!form) return;
+    if (shuffledQuestion) {
+      shuffledQuestion = null;
+      questionField.value = "";
+      showFields();
+    }
     lessonField.value = lesson || "";
     const previous = quizField.value;
     quizField.replaceChildren(new Option("Chọn đề trong bài này", ""));
@@ -93,6 +106,10 @@
   root.addEventListener("mcr:contribute", (event) => {
     openContribution();
     if (form) {
+      if (shuffledQuestion) questionField.value = "";
+      shuffledQuestion = event.detail.shuffledQuestion ? {
+        ...event.detail.shuffledQuestion, number: event.detail.questionNumber, quizId: event.detail.quizId,
+      } : null;
       if (event.detail.type) typeField.value = event.detail.type;
       showFields();
       if (event.detail.quizId) quizField.value = String(event.detail.quizId);
@@ -118,6 +135,14 @@
       return;
     }
     const payload = new FormData(form);
+    if (typeField.value === "answer" && shuffledQuestion) {
+      payload.set("quiz_id", String(shuffledQuestion.quizId));
+      payload.set("question_number", String(shuffledQuestion.originalNumber));
+      payload.set("question_key", shuffledQuestion.key);
+      const suggested = answerField.value.trim().toUpperCase();
+      const option = shuffledQuestion.options.find(([label]) => label === suggested);
+      if (option) payload.set("suggested_answer", option[1]);
+    }
     if (typeField.value !== "answer" && !quizField.value) payload.delete("quiz_id");
     if (typeField.value !== "exam") payload.delete("photos[]");
     button.disabled = true;

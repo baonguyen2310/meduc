@@ -57,7 +57,7 @@
     finally { state.busy.delete(index); paint(state); }
   }
   window.MeducQuizConfidence = {
-    create({attempt, productId, index, question}) {
+    create({attempt, productId, index, displayIndex = index, question}) {
       let state = states.get(attempt);
       if (!state) {
         state = {attempt,productId,widgets:new Set(),ratings:new Map(),busy:new Set(),errors:new Map(),loaded:false,loading:false,loadError:''};
@@ -69,7 +69,7 @@
       const label = element('span','mcq-confidence-label','Mức độ tự tin:');
       const group = element('div','mcq-confidence-choices');
       group.setAttribute('role','group');
-      group.setAttribute('aria-label',`Mức độ tự tin của câu ${index+1}`);
+      group.setAttribute('aria-label',`Mức độ tự tin của câu ${displayIndex+1}`);
       const status = element('span','mcq-confidence-status'); status.setAttribute('role','status');
       const retry = element('button','mcq-confidence-retry','Thử lại'); retry.type='button'; retry.hidden=true;
       const widget = {node,index,question,status,retry,choices:[],mounted:false};

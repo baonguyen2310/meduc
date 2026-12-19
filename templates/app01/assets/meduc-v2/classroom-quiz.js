@@ -20,7 +20,7 @@
 
   let memberId = Number(root.dataset.mcrMember) || 0;
   const policy = root.querySelector("[data-mcr-policy]");
-  const letters = ["A", "B", "C", "D", "E"];
+  const optionLabel = (position, value) => position < 26 ? String.fromCharCode(65 + position) : String(value);
   const pad = (number) => String(number).padStart(2, "0");
   const clock = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
   const percentText = (value) => `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
@@ -52,10 +52,27 @@
   const isPractice = attempt => attempt.quiz.mode === "practice";
   const isReference = attempt => attempt.quiz.mode === "reference";
 
+  function displayQuiz(quiz) {
+    if (!quiz.attempt_layout) return quiz;
+    const questions = quiz.attempt_layout.questions.map(({ index, options: order }) => {
+      const question = quiz.questions[index];
+      const byValue = new Map(question.options.map(option => [option[0], option]));
+      const options = order.map(value => byValue.get(value));
+      const parts = question.explanation_parts;
+      let explanation = parts;
+      if (parts) {
+        const byOption = new Map(parts.options.map(part => [part.value, part]));
+        explanation = { ...parts, options: order.map((value, position) => ({ ...byOption.get(value), key: optionLabel(position, value) })) };
+      }
+      return { ...question, originalIndex: index, options, explanation_parts: explanation };
+    });
+    return { ...quiz, questions };
+  }
+
   // Attempts
   function newAttempt(quiz, lesson) {
     return {
-      quiz,
+      quiz: displayQuiz(quiz),
       lesson,
       answers: new Map(), // question index -> chosen value
       index: 0,
@@ -269,7 +286,7 @@
         if (question.answer > 0 && value === question.answer) option.classList.add("is-correct");
         else if (question.answer > 0 && chosen === value) option.classList.add("is-wrong");
       }
-      const letter = el("span", "mcq-letter", letters[position] || String(value));
+      const letter = el("span", "mcq-letter", optionLabel(position, value));
       const body = el("span", "mcq-option-text");
       body.innerHTML = html;
       option.append(letter, body);
@@ -282,7 +299,7 @@
       const known = question.answer > 0;
       const correct = known && chosen === question.answer;
       const position = question.options.findIndex(([value]) => value === question.answer);
-      const message = !known ? "Câu này chưa có đáp án để đối chiếu." : correct ? "Chính xác!" : `Chưa đúng. Đáp án đúng: ${letters[position] || question.answer}.`;
+      const message = !known ? "Câu này chưa có đáp án để đối chiếu." : correct ? "Chính xác!" : `Chưa đúng. Đáp án đúng: ${position < 0 ? question.answer : optionLabel(position, question.answer)}.`;
       const feedback = el("p", `mcq-practice-feedback ${!known ? "is-unknown" : correct ? "is-correct" : "is-wrong"}`, message);
       feedback.setAttribute("role", "status");
       feedback.setAttribute("tabindex", "-1");
@@ -327,14 +344,25 @@
       }
     }
 
-    if (attempt.state !== "doing" && !isReference(attempt) && window.MeducQuizConfidence) wrap.append(window.MeducQuizConfidence.create({ attempt, productId, index, question }));
+    const originalIndex = question.originalIndex ?? index;
+    if (attempt.state !== "doing" && !isReference(attempt) && window.MeducQuizConfidence) {
+      wrap.append(window.MeducQuizConfidence.create({ attempt, productId, index: originalIndex, displayIndex: index, question }));
+    }
 
     const nav = el("div", "mcq-nav");
     if (reviewing) {
       const contribute = button("mcq-contribute-question", "Góp ý câu này ↗");
-      contribute.addEventListener("click", () => root.dispatchEvent(new CustomEvent("mcr:contribute", {
-        detail: { quizId: attempt.quiz.id, questionNumber: index + 1, type: "answer" }
-      })));
+      contribute.addEventListener("click", () => {
+        const detail = { quizId: attempt.quiz.id, questionNumber: index + 1, type: "answer" };
+        if (attempt.quiz.attempt_layout) {
+          detail.shuffledQuestion = {
+            originalNumber: originalIndex + 1,
+            key: question.key,
+            options: question.options.map(([value], position) => [optionLabel(position, value), optionLabel(value - 1, value)]),
+          };
+        }
+        root.dispatchEvent(new CustomEvent("mcr:contribute", { detail }));
+      });
       nav.append(contribute);
     }
     if (nav.childElementCount) wrap.append(nav);
@@ -502,18 +530,20 @@
     attempt.spent = record.seconds;
     attempt.saved = "Đây là bài làm đã lưu trong lịch sử của bạn.";
     attempt.state = "review";
-    const positions = new Map();
-    quiz.questions.forEach((question, index) => {
-      const matches = positions.get(question.code) || [];
+    const byIndex = new Map();
+    const byCode = new Map();
+    attempt.quiz.questions.forEach((question, index) => {
+      byIndex.set(question.originalIndex ?? index, index);
+      const matches = byCode.get(question.code) || [];
       matches.push(index);
-      positions.set(question.code, matches);
+      byCode.set(question.code, matches);
     });
     (record.answers || []).forEach((answer) => {
-      const index = Number(answer.index);
-      const position = answer.index !== undefined && Number.isInteger(index) && index >= 0 && index < quiz.questions.length
-        ? index : (positions.get(answer.code) || []).length === 1 ? positions.get(answer.code)[0] : -1;
+      const matches = byCode.get(answer.code) || [];
+      const indexed = answer.index !== undefined ? byIndex.get(Number(answer.index)) : undefined;
+      const position = indexed ?? (!quiz.attempt_layout && matches.length === 1 ? matches[0] : undefined);
       const value = Number(answer.answer);
-      if (position >= 0 && Number.isInteger(value) && value >= 1 && value <= 5) attempt.answers.set(position, value);
+      if (position !== undefined && attempt.quiz.questions[position].options.some(([option]) => option === value)) attempt.answers.set(position, value);
       else attempt.incompleteHistory = true;
     });
     return attempt;
@@ -523,10 +553,10 @@
     const request = historyRequest;
     const notebook = context.notebook = { loading: true, error: "", attempt: null, indices: [] };
     try {
-      const quiz = record.localAttempt?.quiz || await load(context.id);
+      const quiz = record.localAttempt?.quiz || await loadReviewQuiz(context.id, record);
       if (request !== historyRequest || selected !== context || view !== "history") return;
       notebook.attempt = attemptFromRecord(record, quiz, context.lesson);
-      quiz.questions.forEach((question, index) => {
+      notebook.attempt.quiz.questions.forEach((question, index) => {
         const chosen = notebook.attempt.answers.get(index);
         if (question.answer > 0 && chosen !== undefined && chosen !== question.answer
             && question.options.some(([value]) => value === chosen)) notebook.indices.push(index);
@@ -709,10 +739,11 @@
     control.disabled = true;
     control.textContent = "Đang tải đề…";
     try {
-      const quiz = await load(context.id);
-      if (!valid()) return;
       const current = attempts.get(context.id);
-      start(quiz, context.lesson, fresh || !current || current.state !== "doing");
+      const resume = !fresh && current?.state === "doing";
+      const quiz = resume ? current.quiz : root.dataset.mcrKind === "quiz"
+        ? await fetchQuiz(context.id, { start: true }) : await loadReviewQuiz(context.id);
+      if (valid()) start(quiz, context.lesson, !resume);
     } catch (error) {
       if (valid() && error.authenticationRequired) return beginSelected(control,false,context,fresh);
       if (valid()) {
@@ -730,7 +761,7 @@
     control.disabled = true;
     control.textContent = "Đang tải…";
     try {
-      const quiz = await load(context.id);
+      const quiz = record.localAttempt?.quiz || await loadReviewQuiz(context.id, record);
       if (view !== "history" || selected !== context) return;
       const attempt = attemptFromRecord(record, quiz, context.lesson);
       attempt.state = "review";
@@ -875,7 +906,7 @@
     const correct = correctCount(attempt);
     // index: the question's place in the quiz, which the server uses to mark the answers (codes repeat in old quizzes).
     const answers = attempt.quiz.questions
-      .map((question, index) => ({ index, code: question.code, answer: attempt.answers.get(index) }))
+      .map((question, index) => ({ index: question.originalIndex ?? index, code: question.code, answer: attempt.answers.get(index) }))
       .filter((item) => item.answer !== undefined)
       .map((item) => ({ index: item.index, code: item.code, answer: String(item.answer) }));
     const data = {
@@ -893,6 +924,7 @@
       answer_correct_percent: (total ? (correct / total) * 100 : 0).toFixed(2),
       total_time: attempt.spent,
     };
+    if (attempt.quiz.attempt_layout) data.attempt_layout = JSON.stringify(attempt.quiz.attempt_layout);
     const done = (message, savedId = 0) => {
       attempt.saved = message;
       if (savedId) attempt.savedRecordId = savedId;
@@ -962,9 +994,16 @@
     });
   }
 
-  async function load(id) {
-    if (quizzes[id]) return quizzes[id];
-    const response = await fetch(`/khoa-hoc/bai-tap/${productId}/${id}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+  async function fetchQuiz(id, { start = false, savedId = 0 } = {}) {
+    const query = savedId ? `?luot=${savedId}` : "";
+    const headers = { Accept: "application/json" };
+    if (start) {
+      headers["X-CSRF-Token"] = document.documentElement.getAttribute("csrf-token") || "";
+      headers["X-Requested-With"] = "XMLHttpRequest";
+    }
+    const response = await fetch(`/khoa-hoc/bai-tap/${productId}/${id}${query}`, {
+      method: start ? "POST" : "GET", credentials: "same-origin", headers,
+    });
     const body = await response.json().catch(() => null);
     if (!response.ok || !body || body.code !== "success" || !body.data) {
       const error=new Error((body && body.message) || "Chưa tải được bài tập.");
@@ -972,8 +1011,13 @@
     }
     const card = root.querySelector(`[data-mcr-quiz-start="${id}"]`)?.closest(".mcr-quiz-card");
     if (card?.dataset.quizPart) body.data.name = card.querySelector("h3").textContent.trim();
-    quizzes[id] = body.data;
     return body.data;
+  }
+
+  async function loadReviewQuiz(id, record = null) {
+    if (record?.has_layout) return fetchQuiz(id, { savedId: record.id });
+    if (!quizzes[id]) quizzes[id] = await fetchQuiz(id);
+    return quizzes[id];
   }
   function quizContext(control) {
     const card = control.closest(".mcr-quiz-card");

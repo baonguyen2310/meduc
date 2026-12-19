@@ -7,7 +7,9 @@ use Cake\Controller\ComponentRegistry;
 use Cake\ORM\TableRegistry;
 use Cake\Datasource\ConnectionManager;
 use Cake\Core\Exception\Exception;
+use Cake\Log\Log;
 use App\Lib\LessonQuizzes;
+use App\Lib\QuizAttemptLayout;
 use App\Lib\QuizQuestions;
 
 class QuizAnswerComponent extends Component
@@ -53,9 +55,17 @@ class QuizAnswerComponent extends Component
             return $this->System->getResponse([MESSAGE => 'Đề thực hành này dùng để xem đáp án, không nộp bài hay chấm điểm.']);
         }
 
-        // điểm do máy chủ chấm khi bài làm ghi vị trí câu hỏi (trình làm bài trên trang khóa học), nếu không giữ như gửi lên
+        $layout = $quizVersion = null;
+        if (isset($data['attempt_layout'])) {
+            $layout = QuizAttemptLayout::parse($data['attempt_layout']);
+            if (($access['kind'] ?? null) !== 'quiz' || !$layout || !($quizVersion = QuizAttemptLayout::quiz($quiz_id, $layout))) {
+                return $this->System->getResponse([MESSAGE => 'Thứ tự bài làm không hợp lệ. Vui lòng mở lại bài tập.']);
+            }
+        }
+
+        // Answers are stored in the original question and option order used by grading and reports.
         $answers = !empty($data['answers']) && is_string($data['answers']) ? $data['answers'] : '[]';
-        $score = $this->gradeAnswers($quiz_id, json_decode($answers, true));
+        $score = $this->gradeAnswers($quiz_id, json_decode($answers, true), $quizVersion);
         if (empty($score)) {
             return $this->System->getResponse([MESSAGE => 'Dữ liệu bài làm không hợp lệ. Vui lòng thử lại.']);
         }
@@ -83,6 +93,7 @@ class QuizAnswerComponent extends Component
             if (empty($save->id)){
                 throw new Exception();
             }
+            if ($layout) QuizAttemptLayout::save((int)$save->id, $layout);
             
             $conn->commit();
 
@@ -91,11 +102,10 @@ class QuizAnswerComponent extends Component
                 DATA => $table->parseDetailQuizsAnswer($save),
                 MESSAGE => "Thành công!"
             ]);
-        }catch (Exception $e) {
+        }catch (\Throwable $e) {
             $conn->rollback();
-
-            $message = !empty($e->getMessage()) ? $e->getMessage() : "";
-            return $this->System->getResponse([MESSAGE => $message]);
+            Log::error('Could not save quiz answer for quiz #' . $quiz_id);
+            return $this->System->getResponse([MESSAGE => 'Chưa lưu được bài làm. Vui lòng thử lại.']);
         }
     }
 
@@ -152,6 +162,8 @@ class QuizAnswerComponent extends Component
 
         $enrolled = !empty($member['id']) && !empty(TableRegistry::get('CourseEnrollments')->activeCourses($member['id'])[$product_id]);
         $result['allowed'] = $free || !empty($result['class_room_id']) || $enrolled;
+        $result['kind'] = $kind;
+        $result['shuffle'] = $kind === 'quiz' && $result['mode'] !== 'reference' && \App\Service\CourseTypes::publicCourse((int)$product_id);
         return $result;
     }
 
@@ -159,7 +171,7 @@ class QuizAnswerComponent extends Component
      *  $answers = [['index' => vị trí câu từ 0, 'answer' => 1-5, 'code' => mã câu], ...] chỉ gồm câu đã chọn.
      *  Trả về null khi bài làm không ghi vị trí câu (cách gửi cũ).
     */
-    private function gradeAnswers($quiz_id = 0, $answers = null)
+    private function gradeAnswers($quiz_id = 0, $answers = null, ?array $quiz = null)
     {
         if (empty($quiz_id) || !is_array($answers)) return null;
         foreach ($answers as $answer) {
@@ -167,7 +179,7 @@ class QuizAnswerComponent extends Component
         }
 
         // Access was checked above. Course quizzes are deliberately hidden from standalone ORM queries.
-        $quiz = QuizQuestions::load((int)$quiz_id);
+        $quiz = $quiz ?? QuizQuestions::load((int)$quiz_id);
         if (!empty($quiz['read_only'])) return null;
         $questions = $quiz['questions'] ?? [];
         if (empty($questions)) return null;
