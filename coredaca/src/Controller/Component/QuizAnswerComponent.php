@@ -14,6 +14,8 @@ use App\Lib\QuizQuestions;
 
 class QuizAnswerComponent extends Component
 {
+    private const SHUFFLE_NEW_ATTEMPTS = false;
+
     public $controller = null;
     public $components = ['System', 'Utilities', 'PaginatorExtend', 'ReCaptcha', 'Upload'];
 
@@ -163,7 +165,8 @@ class QuizAnswerComponent extends Component
         $enrolled = !empty($member['id']) && !empty(TableRegistry::get('CourseEnrollments')->activeCourses($member['id'])[$product_id]);
         $result['allowed'] = $free || !empty($result['class_room_id']) || $enrolled;
         $result['kind'] = $kind;
-        $result['shuffle'] = $kind === 'quiz' && $result['mode'] !== 'reference' && \App\Service\CourseTypes::publicCourse((int)$product_id);
+        $result['shuffle'] = self::SHUFFLE_NEW_ATTEMPTS && $kind === 'quiz' && $result['mode'] !== 'reference'
+            && \App\Service\CourseTypes::publicCourse((int)$product_id);
         return $result;
     }
 
