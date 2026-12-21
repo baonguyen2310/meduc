@@ -262,6 +262,17 @@ class OrderController extends AppController {
             return $this->showErrorPage([MESSAGE => $error->getMessage(), 'title' => 'Thanh toán']);
         }
 
+        $reference = is_string($params['ck'] ?? null) ? $params['ck'] : '';
+        $registration = CoursePricing::paymentRegistration($this->request->getSession(), (int)$customer['id'], $quote, $reference);
+        if (isset($registration['redirect'])) return $this->redirect($registration['redirect']);
+
+        $contactNeedsAttention = false;
+        try {
+            CheckoutContact::validate([], $customer);
+        } catch (\InvalidArgumentException $error) {
+            $contactNeedsAttention = true;
+        }
+
         $package = $quote['package'];
         $voucher = Vouchers::quote($customer, $package['course_type'], (int)$quote['amount'], [
             'voucher_auto' => '1',
@@ -275,7 +286,11 @@ class OrderController extends AppController {
         $this->set('checkout_package', $quote);
         $this->set('package_images', CoursePricing::courseImages(array_column($quote['courses'], 'item_id')));
         $this->set('package_gifts', \App\Service\PurchaseGifts::courseTerms($quote));
-        $this->set('checkout_token', CoursePricing::registrationToken($this->request->getSession()));
+        $this->set('checkout_token', $registration['token']);
+        $this->set('payment_reference', $registration['reference']);
+        $this->set('package_payment_return', CoursePricing::CATALOGS[$package['course_type']]);
+        $this->set('checkout_contact', CheckoutContact::profile($customer));
+        $this->set('package_contact_open', $contactNeedsAttention);
         $this->set('package_prices', [
             'amount' => $voucher['total'], 'original' => $original, 'discounts' => $lines,
             'savings' => $original - $voucher['total'],
@@ -285,6 +300,7 @@ class OrderController extends AppController {
 
     public function processCheckout()
     {
+        $this->request->allowMethod(['post']);
         $this->layout = false;
         $this->autoRender = false;
 
@@ -298,15 +314,23 @@ class OrderController extends AppController {
         }
         try {
             $order = TableRegistry::get('Orders')->find()->where(['code'=>(string)($data['code'] ?? ''), 'deleted'=>0])->first();
-            if (!$order || $order['status'] !== DRAFT) throw new \InvalidArgumentException('Đơn hàng này không còn chờ thanh toán.');
             if (($data['payment_gateway'] ?? '') !== BANK) throw new \InvalidArgumentException('Vui lòng chọn phương thức thanh toán hợp lệ.');
+            if (!$order || $order['status'] === CANCEL) throw new \InvalidArgumentException('Đơn hàng này không còn chờ thanh toán.');
+            if ($order['status'] !== DRAFT) {
+                $purchase = \App\Service\CommercePurchases::get((int)$order['id']);
+                if (!empty($purchase['reported_at']) && (int)$purchase['customer_id'] === (int)$customer['id']
+                    && (int)$purchase['order_customer'] === (int)$customer['id']) {
+                    return $this->responseJson([CODE=>SUCCESS, DATA=>['code'=>$order['code']]]);
+                }
+                throw new \InvalidArgumentException('Đơn hàng này không còn chờ thanh toán.');
+            }
             CheckoutContact::save((int)$order['id'], $customer, $data);
         } catch (\InvalidArgumentException $e) {
             return $this->responseJson([MESSAGE=>$e->getMessage()]);
         }
         
         $result = $this->loadComponent('OrderFrontend')->checkout($data);
-        $this->responseJson($result);
+        return $this->responseJson($result);
     }
 
     public function success() 

@@ -1,6 +1,6 @@
 {$pack = $checkout_package.package}
 {$board_url = "/bang-bao-gia/{$pack.list_slug}"}
-<form class="mco-layout" data-package-checkout data-list-id="{$pack.price_list_id}">
+<form class="mco-layout" data-package-checkout data-list-id="{$pack.price_list_id}" data-payment-return="{$package_payment_return|escape}">
   <div class="mco-main">
     <section class="mco-panel mco-package">
       <div class="mco-panel-heading"><h2>Gói đã chọn</h2><a href="{$board_url|escape}">Đổi gói</a></div>
@@ -24,15 +24,23 @@
         {if $package_gifts}{include file='../element/course_price/benefit_badges.tpl' gifts=['downloads'=>$package_gifts[0].download_credits*count($package_gifts),'quiz_months'=>$package_gifts[0].quiz_months,'per_subject'=>count($package_gifts)>1]}{/if}
       </div>
     </section>
+    <details class="mco-panel mco-package-contact"{if $package_contact_open} open{/if}>
+      <summary>Thông tin liên hệ</summary>
+      {$this->element('../Order/meduc_contact', ['shipping_contact'=>false, 'checkout_contact'=>$checkout_contact])}
+    </details>
   </div>
   <aside class="mco-sidebar">
     <section class="mco-panel mco-payment mco-package-summary">
       <div class="mco-panel-heading"><h2>Tóm tắt đơn hàng</h2></div>
       {include file='./meduc_costs.tpl' prices=$package_prices show_package_vouchers=true}
+      <div class="mco-transfer-divider">
+        {$this->element('../Order/meduc_payment', ['payment_reference'=>$payment_reference, 'payment_purpose'=>$pack.course_type, 'inline_transfer'=>true, 'allow_cod'=>false])}
+      </div>
       <p class="mco-error" role="alert" data-package-error hidden></p>
-      <button type="submit" class="mco-button mco-button--primary mco-complete" disabled>Hiện mã QR chuyển khoản</button>
+      <button type="submit" class="mco-button mco-button--primary mco-complete" disabled>Hoàn tất thanh toán</button>
     </section>
   </aside>
   <input type="hidden" name="package_id" value="{$pack.id}">
   <input type="hidden" name="token" value="{$checkout_token|escape}">
+  <input type="hidden" name="payment_gateway" value="bank">
 </form>

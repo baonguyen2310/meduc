@@ -22,13 +22,39 @@ class CoursePricing
     }
     public static function db() { return ConnectionManager::get('default'); }
 
-    public static function registrationToken(Session $session): string
+    public static function registrationToken(Session $session, array $checkout = []): string
     {
         $token = bin2hex(random_bytes(24));
         $tokens = $session->read('CoursePrice.tokens') ?: [];
-        $tokens[$token] = time();
+        $tokens[$token] = $checkout ?: time();
         $session->write('CoursePrice.tokens', array_slice($tokens, -10, null, true));
         return $token;
+    }
+
+    public static function paymentRegistration(Session $session, int $customerId, array $quote, string $reference): array
+    {
+        $selection = [
+            'customer_id' => $customerId,
+            'package_id' => (int)$quote['package']['id'],
+            'course_ids' => array_map('intval', array_column($quote['courses'], 'id')),
+        ];
+        if ($reference !== '') {
+            foreach ($session->read('CoursePrice.completed') ?: [] as $completed) {
+                if (($completed['selection'] ?? null) === $selection && $completed['order_code'] === $reference) {
+                    return ['redirect' => $completed['redirect']];
+                }
+            }
+            foreach ($session->read('CoursePrice.tokens') ?: [] as $token => $pending) {
+                if (is_array($pending) && $pending['selection'] === $selection && $pending['reference'] === $reference) {
+                    return ['token' => $token, 'reference' => $reference];
+                }
+            }
+        }
+
+        // Reserve a transfer reference in the signed-in session. A price preview never spends a voucher or creates an order.
+        $reference = 'ORD' . strtoupper(bin2hex(random_bytes(8)));
+        $token = self::registrationToken($session, ['selection' => $selection, 'reference' => $reference]);
+        return ['token' => $token, 'reference' => $reference];
     }
 
     public static function lists(bool $active = false): array

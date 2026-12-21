@@ -645,11 +645,27 @@ class OrderFrontendComponent extends Component
         if(!in_array($payment_gateway, [COD, BANK])){
             $data_payment['payment_gateway_code'] = $payment_gateway;
         }
+        $purchaseTransfer = $commerce && $payment_gateway === BANK;
+        if ($purchaseTransfer) $data_payment['reference'] = $code;
         
         $send_email = false;
         $conn = ConnectionManager::get('default');
         try{
             $conn->begin();
+
+            if ($purchaseTransfer) {
+                $current = \App\Service\CommercePurchases::get($order_id, true);
+                if (!$current || $current['order_deleted'] || $current['order_status'] === CANCEL) {
+                    throw new Exception('Đơn hàng này không còn chờ thanh toán.');
+                }
+                if ($current['reported_at']) {
+                    $conn->commit();
+                    return $this->System->getResponse([CODE => SUCCESS, DATA => ['code' => $code]]);
+                }
+                if ($current['order_status'] !== DRAFT) {
+                    throw new Exception('Đơn hàng này không còn chờ thanh toán.');
+                }
+            }
 
             // create payment transaction for order
             $create_payment = $this->Payment->savePayment($data_payment, null);
@@ -716,11 +732,11 @@ class OrderFrontendComponent extends Component
                 $send_email = true;
             }
 
+            if ($send_email && $commerce) \App\Service\CommercePurchases::report((int)$order_info['id']);
             $conn->commit();
 
             // Purchases notify both buyer and admin after the pending receipt is committed.
             if($send_email&&$commerce){
-                \App\Service\CommercePurchases::report((int)$order_info['id']);
                 \App\Service\CommerceNotifications::purchase((int)$order_info['id'],'reported',function($p){return $this->Email->sendEmail($p);},$this->controller->getRequest()->host());
             }
             //send email

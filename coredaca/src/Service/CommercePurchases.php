@@ -28,8 +28,24 @@ final class CommercePurchases
         return $due > 0 && empty($p['order_deleted']) && $p['order_status'] !== CANCEL
             && (int)$p['order_customer'] === (int)$p['customer_id'] && (float)$p['confirmed'] >= $due;
     }
-    public static function create(array $customer,array $quote,callable $saveOrder,array $context=[],array $voucherInput=[]):array {
-        return self::db()->transactional(function()use($customer,$quote,$saveOrder,$context,$voucherInput){
+    public static function create(array $customer,array $quote,callable $saveOrder,array $context=[],array $voucherInput=[],?string $reference=null):array {
+        return self::db()->transactional(function()use($customer,$quote,$saveOrder,$context,$voucherInput,$reference){
+            if ($reference !== null) {
+                $db = self::db();
+                $db->execute('SELECT id FROM customers WHERE id=? FOR UPDATE', [(int)$customer['id']])->fetch();
+                $existingId = $db->execute('SELECT id FROM orders WHERE code=?', [$reference])->fetchColumn(0);
+                if ($existingId) {
+                    $existing = self::get((int)$existingId);
+                    if (!$existing || $existing['order_deleted'] || $existing['order_status'] === CANCEL
+                        || (int)$existing['customer_id'] !== (int)$customer['id']
+                        || (int)$existing['order_customer'] !== (int)$customer['id']
+                        || (int)$existing['package_id'] !== (int)$quote['package']['id']
+                        || (int)$existing['amount'] !== filter_var($voucherInput['voucher_expected_amount'] ?? null, FILTER_VALIDATE_INT)) {
+                        throw new \InvalidArgumentException('Mã chuyển khoản đã gắn với một đơn khác. Vui lòng mở lại đơn để kiểm tra.');
+                    }
+                    return $existing;
+                }
+            }
             $affiliate = [];
             if ($voucherInput || ProductOffers::installed()) {
                 $voucher = Vouchers::confirm(
@@ -59,7 +75,9 @@ final class CommercePurchases
                 'contact'=>['customer_id'=>(int)$customer['id'],'full_name'=>$customer['full_name'],'email'=>$customer['email'],'phone'=>$customer['phone']??null],'items'=>$items]);
             if(($result[CODE]??null)!==SUCCESS)throw new \RuntimeException($result[MESSAGE]??'Chưa tạo được đơn hàng.');
             $order=$result[DATA];$now=time();
-            self::db()->update('orders',['course_price_package_id'=>(int)$p['id'],'course_price_snapshot'=>json_encode($quote,JSON_UNESCAPED_UNICODE)]+$affiliate,['id'=>$order['id']]);
+            $orderSnapshot = ['course_price_package_id'=>(int)$p['id'], 'course_price_snapshot'=>json_encode($quote,JSON_UNESCAPED_UNICODE)];
+            if ($reference !== null) $orderSnapshot['code'] = $reference;
+            self::db()->update('orders', $orderSnapshot + $affiliate, ['id'=>$order['id']]);
             self::db()->insert('commerce_purchases',['order_id'=>$order['id'],'public_code'=>bin2hex(random_bytes(16)),'customer_id'=>$customer['id'],'kind'=>$kind,
                 'package_id'=>$p['id'],'package_name'=>$p['name'],'product_id'=>$kind==='quiz'?(int)$quote['courses'][0]['id']:null,
                 'duration_months'=>$p['duration_months']?:null,'credit_count'=>(int)$p['credit_count'],'amount'=>$quote['amount'],'original_amount'=>$p['price'],

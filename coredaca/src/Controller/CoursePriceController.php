@@ -1,7 +1,10 @@
 <?php
 namespace App\Controller;
 
+use App\Service\CheckoutContact;
+use App\Service\CommercePurchases;
 use App\Service\CoursePricing;
+use App\Service\Vouchers;
 use Cake\ORM\TableRegistry;
 use Cake\Http\Exception\NotFoundException;
 
@@ -98,25 +101,62 @@ class CoursePriceController extends AppController
 
     public function create()
     {
-        $this->autoRender=false;
-        if (!$this->request->is('post')) return $this->json(405,'Phương thức không hợp lệ.');
-        $session=$this->request->getSession(); $member=$session->read(MEMBER);
-        if (empty($member['id'])) return $this->json(401,'Vui lòng đăng nhập để đăng ký gói học.');
-        $data=$this->request->getData(); $token=(string)($data['token']??'');
-        $done=$session->read('CoursePrice.completed')?:[];
-        if (isset($done[$token]) && (int)($done[$token]['customer_id']??0)===(int)$member['id']) return $this->json(200,'Đơn đăng ký đã được tạo.',['redirect'=>$done[$token]['redirect']]);
-        $tokens=$session->read('CoursePrice.tokens')?:[];
-        if (empty($tokens[$token]) || $tokens[$token]<time()-7200) return $this->json(422,'Phiên đăng ký đã hết hạn. Vui lòng tải lại trang.');
+        $this->autoRender = false;
+        if (!$this->request->is('post')) return $this->json(405, 'Phương thức không hợp lệ.');
+        $session = $this->request->getSession();
+        $member = $session->read(MEMBER) ?: [];
+        $customerId = (int)($member['id'] ?? 0);
+        if (!$customerId) return $this->json(401, 'Vui lòng đăng nhập để đăng ký gói học.');
+
+        $data = $this->request->getData();
+        $token = is_string($data['token'] ?? null) ? $data['token'] : '';
+        $done = $session->read('CoursePrice.completed') ?: [];
+        $completed = $done[$token] ?? [];
+        if (($completed['customer_id'] ?? 0) === $customerId) {
+            if (isset($completed['amount']) && $completed['amount'] !== filter_var($data['voucher_expected_amount'] ?? null, FILTER_VALIDATE_INT)) {
+                return $this->json(409, 'Đơn đã được tạo theo số tiền ban đầu. Vui lòng tải lại trang để kiểm tra.');
+            }
+            unset($completed['customer_id'], $completed['selection']);
+            return $this->json(200, 'Đơn đăng ký đã được tạo.', $completed);
+        }
+
+        $tokens = $session->read('CoursePrice.tokens') ?: [];
+        $pending = $tokens[$token] ?? null;
+        $inline = is_array($pending);
+        if (($inline && $pending['selection']['customer_id'] !== $customerId)
+            || (!$inline && (!is_int($pending) || $pending < time() - 7200))) {
+            return $this->json(422, 'Phiên đăng ký đã hết hạn. Vui lòng tải lại trang.');
+        }
+
         try {
-            $quote=CoursePricing::quote((int)($data['package_id']??0),is_array($data['course_ids']??null)?$data['course_ids']:[]);
-            $customer=TableRegistry::get('Customers')->find()->where(['id'=>(int)$member['id'],'deleted'=>0])->enableHydration(false)->first();
-            if (!$customer) return $this->json(401,'Tài khoản không còn hoạt động.');
-            $voucherInput = \App\Service\Vouchers::checkoutInput($data);
-            $purchase=\App\Service\CommercePurchases::create($customer,$quote,function($payload){return $this->loadComponent('Admin.Order')->saveOrder($payload);},[], $voucherInput);
-            $url=$purchase['kind']==='document'?'/document-download/payment/'.$purchase['public_code']:'/order/checkout?code='.rawurlencode($purchase['order_code']);
-            $done[$token]=['customer_id'=>(int)$member['id'],'redirect'=>$url]; $session->write('CoursePrice.completed',array_slice($done,-10,null,true));
-            unset($tokens[$token]);$session->write('CoursePrice.tokens',$tokens);
-            return $this->json(200,'Đã tạo đơn đăng ký.',['redirect'=>$url]);
+            $selection = $inline ? $pending['selection'] : $data;
+            $courseIds = $selection['course_ids'] ?? [];
+            $quote = CoursePricing::quote((int)($selection['package_id'] ?? 0), is_array($courseIds) ? $courseIds : []);
+            $customer = CheckoutContact::customer($customerId);
+            if (!$customer) return $this->json(401, 'Tài khoản không còn hoạt động.');
+            if ($inline) {
+                if (!filter_var($data['voucher_expected_amount'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+                    throw new \InvalidArgumentException('Vui lòng kiểm tra lại số tiền thanh toán.');
+                }
+                $customer = array_replace($customer, CheckoutContact::validate($data, $customer));
+            }
+            $purchase = CommercePurchases::create($customer, $quote, function ($payload) {
+                return $this->loadComponent('Admin.Order')->saveOrder($payload);
+            }, [], Vouchers::checkoutInput($data), $inline ? $pending['reference'] : null);
+
+            $document = $purchase['kind'] === 'document';
+            $result = ['redirect' => $document ? '/document-download/payment/' . $purchase['public_code']
+                : '/order/checkout?code=' . rawurlencode($purchase['order_code'])];
+            $done[$token] = $result + ['customer_id' => $customerId];
+            if ($inline) {
+                $result += ['order_code' => $purchase['order_code'], 'amount' => (int)$purchase['amount'],
+                    'transfer_url' => $document ? '/document-download/transfer/' . $purchase['public_code'] : '/order/checkout/process'];
+                $done[$token] += $result + ['selection' => $selection];
+            }
+            $session->write('CoursePrice.completed', array_slice($done, -10, null, true));
+            unset($tokens[$token]);
+            $session->write('CoursePrice.tokens', $tokens);
+            return $this->json(200, 'Đã tạo đơn đăng ký.', $result);
         } catch(\InvalidArgumentException $e) { return $this->json(422,$e->getMessage()); }
         catch(\Throwable $e) { $this->log('Course price checkout: '.$e->getMessage(),'error');return $this->json(500,'Chưa tạo được đơn đăng ký. Vui lòng thử lại.'); }
     }
