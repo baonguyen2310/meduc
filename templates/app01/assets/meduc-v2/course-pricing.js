@@ -27,6 +27,7 @@
       }];
     }));
     const picker = page.querySelector('[data-course-dialog]');
+    const benefitDialog = page.querySelector('#mpr-benefit-dialog');
     const search = picker.querySelector('[data-course-search]');
     const year = picker.querySelector('[data-year-filter]');
     const mobileSelection = page.querySelector('[data-mobile-selection]');
@@ -60,7 +61,7 @@
       document.body.style.overflow = previousOverflow;
       if (restore && opener?.isConnected) opener.focus({preventScroll:true});
     }
-    [picker].forEach(dialog => {
+    [picker, benefitDialog].filter(Boolean).forEach(dialog => {
       dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog); });
       dialog.addEventListener('click', event => {
         if (event.target.closest('[data-close-dialog]')) { closeDialog(dialog); return; }
@@ -70,6 +71,25 @@
         }
       });
     });
+
+    if (benefitDialog) {
+      const title = benefitDialog.querySelector('#mpr-benefit-title');
+      const content = benefitDialog.querySelector('[data-benefit-content]');
+      plans.forEach(p => {
+        const button = p.el.querySelector('[data-show-benefits]');
+        button.addEventListener('click', () => {
+          const benefits = p.el.querySelectorAll(':scope > :is(.mpr-duration, .mpr-benefits:has(li), .mv-benefit-strip)');
+          title.textContent = `Quyền lợi · ${p.name}`;
+          if (benefits.length) {
+            content.replaceChildren(...Array.from(benefits, item => item.cloneNode(true)));
+          } else {
+            content.textContent = 'Quyền lợi của gói đang được cập nhật.';
+          }
+          openDialog(benefitDialog, button);
+          content.scrollTop = 0;
+        });
+      });
+    }
 
     function updateCards() {
       const selectedId = String(cart?.packageId(listId) || '');

@@ -102,27 +102,24 @@
             {$smarty.capture.mpr_plan_price}
           {/if}
           <button class="mpr-btn mpr-plan-button" type="button" data-register-plan="{$p.id}" aria-pressed="false" {if $list.course_type!='document' && $p.course_count>count($courses)}disabled{/if}><span>Chọn <span class="mpr-desktop-copy">mua </span>gói</span> <span class="mpr-desktop-copy" aria-hidden="true">→</span></button>
+          <button class="mpr-benefit-button" type="button" data-show-benefits aria-haspopup="dialog" aria-controls="mpr-benefit-dialog" aria-label="Quyền lợi {$p.name|escape}">Quyền lợi</button>
         </article>
       {/foreach}
       </div>
       {if $list.course_type!='document'}
         <p class="mpr-mobile-selection" data-mobile-selection hidden><strong>Môn đã chọn</strong><span></span></p>
       {/if}
-      <details class="mpr-mobile-benefits">
-        <summary>Quyền lợi từng gói</summary>
-        {foreach $packages as $p}
-          <section>
-            <h3>{$p.name|escape}</h3>
-            {if $video_board && $p.duration_months}<p class="mpr-duration">Quyền học {$p.duration_months} tháng</p>{/if}
-            <ul class="mpr-benefits">
-              {foreach $p.lines as $line}<li><span class="mpr-benefit-check" aria-hidden="true">✓</span><span>{$line|escape}</span></li>{/foreach}
-            </ul>
-          </section>
-        {/foreach}
-      </details>
     </section>
     <p class="mpr-under-note">{if $list.course_type=='quiz'}Thời hạn bắt đầu khi admin xác nhận thanh toán. Mỗi gói áp dụng cho một môn.{elseif $list.course_type=='document'}Admin duyệt để cộng lượt. Mỗi tệp tải thành công dùng 1 lượt; số dư không hết hạn.{else}Chọn gói và các môn bạn cần để tiếp tục thanh toán.{/if}</p>
     <script type="application/json" data-price-catalog>{$catalog_json}</script>
+
+    <dialog class="mpr-dialog mpr-benefit-dialog" id="mpr-benefit-dialog" aria-labelledby="mpr-benefit-title">
+      <div class="mpr-dialog-head">
+        <h2 id="mpr-benefit-title">Quyền lợi</h2>
+        <button class="mpr-dialog-close" type="button" data-close-dialog aria-label="Đóng quyền lợi">×</button>
+      </div>
+      <div class="mpr-dialog-body" data-benefit-content tabindex="0"></div>
+    </dialog>
 
     <dialog class="mpr-dialog" data-course-dialog aria-labelledby="mpr-dialog-title">
       <div class="mpr-dialog-head"><div><p class="mpr-eyebrow">MÔN HỌC CỦA BẠN</p><h2 id="mpr-dialog-title">Chọn môn học</h2><p data-suggestion-caption></p></div><button class="mpr-dialog-close" type="button" data-close-dialog aria-label="Đóng cửa sổ chọn môn">×</button></div>
