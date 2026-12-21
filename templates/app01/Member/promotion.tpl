@@ -8,7 +8,7 @@
         <div class="mvp-online-top">
             <div>
                 <h2 id="mvp-online-title">Thưởng thời gian online</h2>
-                <p>Dùng cho Khoá ôn kiến thức.</p>
+                <p>Thời gian được cộng khi tab MedUC đang hiển thị. Mã thưởng dùng cho Khoá ôn kiến thức.</p>
             </div>
             <div class="mvp-clock">
                 <span>Online tuần này</span>

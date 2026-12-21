@@ -208,16 +208,31 @@ class VoucherController extends AppController
         }
         $id = (int)$customer['id'];
         $now = time();
+        $visible = $this->request->getData('visible_seconds');
+        if ($visible === null) {
+            // Older pages may keep sending pulses after being hidden. Only let them read the total.
+            return $this->json(200, '', ['enabled' => true] + Vouchers::onlineProgress($id, $now));
+        }
+        $seconds = filter_var($visible, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($seconds === false) {
+            return $this->json(422, 'Thời gian online không hợp lệ.');
+        }
         $key = 'Vouchers.onlineStreams';
         $streams = array_filter($session->read($key) ?: [], static function (array $entry) use ($id, $now): bool {
-            return $entry['customer'] === $id && $entry['seen'] >= $now - WeeklyOnlineTime::MAX_PULSE_GAP;
+            return isset($entry['visible_seconds']) && $entry['customer'] === $id
+                && $entry['seen'] >= $now - WeeklyOnlineTime::MAX_PULSE_GAP;
         });
         if (isset($streams[$stream])) {
-            WeeklyOnlineTime::record($id, $streams[$stream]['seen'], $now);
+            $previous = $streams[$stream];
+            // Bound the server's interval by the measured visible time, even if the closing request was delayed.
+            $from = $previous['seen'];
+            $duration = min($now - $from, max(0, $seconds - $previous['visible_seconds']));
+            WeeklyOnlineTime::record($id, $from, $from + $duration);
+            $seconds = max($seconds, $previous['visible_seconds']);
             unset($streams[$stream]);
         }
         if ($this->request->getData('leaving') !== '1') {
-            $streams[$stream] = ['customer' => $id, 'seen' => $now];
+            $streams[$stream] = ['customer' => $id, 'seen' => $now, 'visible_seconds' => $seconds];
         }
         $session->write($key, array_slice($streams, -24, null, true));
         return $this->json(200, '', ['enabled' => true] + Vouchers::onlineProgress($id, $now));

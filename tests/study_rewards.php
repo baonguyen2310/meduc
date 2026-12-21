@@ -47,7 +47,7 @@ try {
     checkStudy($nextWeek - $week === 7 * 86400 && gmdate('N H:i', $week + 7 * 3600) === '1 00:00', 'The week does not start Monday at midnight in Vietnam.');
     $tiers = $db->execute('SELECT study_minutes,discount_value,scope FROM voucher_campaigns WHERE preset_key IS NOT NULL ORDER BY study_minutes')->fetchAll('assoc');
     checkStudy(array_map('intval', array_column($tiers, 'study_minutes')) === [60, 180, 300]
-        && array_map('intval', array_column($tiers, 'discount_value')) === [20000, 50000, 100000]
+        && array_map('intval', array_column($tiers, 'discount_value')) === [10000, 20000, 30000]
         && array_unique(array_column($tiers, 'scope')) === ['knowledge'], 'The three configured presets differ.');
     $db->execute("UPDATE voucher_campaigns SET active=0 WHERE kind<>'study'");
     $db->execute("UPDATE voucher_campaigns SET active=IF(preset_key IS NULL,0,1),starts_at=? WHERE kind='study'", [$week - 1]);
@@ -65,7 +65,7 @@ try {
     WeeklyOnlineTime::record($customer, $week + 45, $week + 105);
     $db->update('voucher_study_weeks', ['active_seconds' => 36000], ['customer_id' => $customer, 'week_start' => $week]);
     checkStudy(WeeklyOnlineTime::total($customer, $now)['seconds'] === 105,
-        'A scheduled background pulse was lost, or old lesson time counted as online.');
+        'A delayed sample was lost, or old lesson time counted as online.');
     checkStudy(!Vouchers::available('knowledge', $now, $customer), 'Unclaimed rewards enabled voucher entry at checkout.');
     $rewards = [];
     foreach ([3599 => 0, 3600 => 1, 10800 => 2, 18000 => 3] as $seconds => $count) {
@@ -104,7 +104,7 @@ try {
     checkStudy(WeeklyOnlineTime::total($customer, $nextWeek - 1)['seconds'] === 18018
         && WeeklyOnlineTime::total($customer, $nextWeek)['seconds'] === 12, 'An interval spanning midnight was placed in the wrong week.');
     $offer = Vouchers::quote(['id' => $customer], 'knowledge', 1000000, ['voucher_codes' => [$code]]);
-    checkStudy($offer['total'] === 900000, 'The five-hour reward did not apply to a knowledge course.');
+    checkStudy($offer['total'] === 970000, 'The five-hour reward did not apply to a knowledge course.');
     rejectedStudy(fn() => Vouchers::quote(['id' => $customer], 'exam_solution', 1000000, ['voucher_codes' => [$code]]),
         'The reward was accepted for an exam course.');
     Vouchers::recordUses('order', $customer, $customer, $offer['discounts']);
@@ -127,26 +127,34 @@ try {
     $streamA = str_repeat('a', 32);
     $streamB = str_repeat('b', 32);
     checkStudy($pulse(['stream' => 'unrecognized'])->getStatusCode() === 422, 'Invalid stream ID was accepted.');
-    checkStudy($pulse(['stream' => $streamA])->getStatusCode() === 200, 'A new page failed to start.');
+    checkStudy($pulse(['stream' => $streamA, 'visible_seconds' => -1])->getStatusCode() === 422, 'Invalid visible time was accepted.');
+    checkStudy($pulse(['stream' => $streamA, 'visible_seconds' => 0])->getStatusCode() === 200, 'A visible page failed to start.');
     $lastSeen = time() - 35;
     $path = 'Vouchers.onlineStreams.';
     $session->write($path . $streamA . '.seen', $lastSeen);
-    $pulse(['stream' => $streamB]);
+    $legacyProgress = json_decode((string)$pulse(['stream' => $streamA])->getBody(), true)['data'];
+    checkStudy($legacyProgress['seconds'] === 0 && $session->read($path . $streamA . '.seen') === $lastSeen,
+        'An older client could still add time or move a foreground sample.');
+    $pulse(['stream' => $streamB, 'visible_seconds' => 0]);
     $session->write($path . $streamB . '.seen', $lastSeen + 10);
-    $response = $pulse(['stream' => $streamB]);
+    $response = $pulse(['stream' => $streamB, 'visible_seconds' => 20]);
     $data = json_decode((string)$response->getBody(), true)['data'];
-    checkStudy($data['seconds'] === $data['server_at'] - $lastSeen - 10, 'Background page time was not credited.');
-    $response = $pulse(['stream' => $streamA, 'leaving' => '1', 'seconds' => 3600]);
+    checkStudy($data['seconds'] === 20, 'The sample included the wait after its visible time.');
+    $response = $pulse(['stream' => $streamA, 'leaving' => '1', 'visible_seconds' => 25]);
     $data = json_decode((string)$response->getBody(), true)['data'];
-    checkStudy($data['seconds'] === $data['server_at'] - $lastSeen && !$session->read($path . $streamA),
-        'Overlapping pages double-counted time, or closing a page did not end the stream.');
+    checkStudy($data['seconds'] === 30 && !$session->read($path . $streamA),
+        'The closing sample included hidden time, or visible pages double-counted the overlap.');
+    $streamC = str_repeat('c', 32);
+    $response = $pulse(['stream' => $streamC, 'visible_seconds' => 0]);
+    checkStudy(json_decode((string)$response->getBody(), true)['data']['seconds'] === $data['seconds'],
+        'Returning to a visible page filled the gap from an earlier session.');
     $session->write($path . $streamB . '.seen', time() - WeeklyOnlineTime::MAX_PULSE_GAP - 5);
-    $response = $pulse(['stream' => $streamB]);
+    $response = $pulse(['stream' => $streamB, 'visible_seconds' => 140]);
     checkStudy(json_decode((string)$response->getBody(), true)['data']['seconds'] === $data['seconds'], 'An interrupted browser session received time.');
     $legacy = new VoucherController($request('POST'));
     checkStudy(json_decode((string)$legacy->study()->getBody(), true)['data']['enabled'] === false
         && $legacy->claimStudy()->getStatusCode() === 410, 'The previous classroom endpoints remained active.');
-    echo "online rewards: background pulses, non-overlapping time, claims, checkout and weekly renewal passed\n";
+    echo "online rewards: foreground samples, non-overlapping time, claims, checkout and weekly renewal passed\n";
 } finally {
     $db->rollback();
 }

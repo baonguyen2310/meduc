@@ -9,8 +9,7 @@ use DateTimeZone;
 
 final class WeeklyOnlineTime
 {
-    // Hidden tabs may be scheduled once a minute. Consecutive pulses still need
-    // to be close enough to establish that the browser remained online.
+    // Consecutive samples within a visible session may be delayed by the network.
     public const MAX_PULSE_GAP = 95;
     private const MERGE_WINDOW = 240;
 

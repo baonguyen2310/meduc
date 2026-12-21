@@ -18,7 +18,7 @@
   const formatMoney = new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'});
   const interval = 30000;
   let signedIn = Number(root.dataset.meducThemeUser) > 0 || !!dashboard;
-  let stream, timer, noticeTimer, lastSent = 0, saving = false, current = null, milestoneKey = '';
+  let stream, timer, noticeTimer, saving = false, current = null, milestoneKey = '';
   let pendingPulse = null, claimRevision = 0;
 
   function duration(seconds, compact = false) {
@@ -134,25 +134,46 @@
     renderMilestones(data.rewards);
   }
 
-  function newStream() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  function isForeground() {
+    return document.visibilityState === 'visible' && document.hasFocus();
   }
 
-  function start() {
+  function sample(active) {
+    return {stream: active.id, visible_seconds: Math.floor((performance.now() - active.started) / 1000)};
+  }
+
+  function stop(flush = true) {
+    const active = stream;
+    stream = null;
+    clearTimeout(timer);
+    if (active && flush) {
+      request('/uu-dai/online', {...sample(active), leaving: '1'}, true).catch(() => {});
+    }
+  }
+
+  function syncTracking() {
+    if (!isForeground()) {
+      stop();
+      return;
+    }
     if (!signedIn || stream) return;
-    stream = newStream();
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+    stream = {id, started: performance.now()};
     pulse();
   }
 
   async function pulse() {
     if (!stream || pendingPulse === stream) return;
+    if (!isForeground()) {
+      stop(false);
+      return;
+    }
     clearTimeout(timer);
     const active = stream;
     const revision = claimRevision;
     pendingPulse = active;
-    lastSent = Date.now();
     try {
-      const data = await request('/uu-dai/online', {stream: active});
+      const data = await request('/uu-dai/online', sample(active));
       if (stream === active && revision === claimRevision && !saving) render(data);
     } catch (error) {
       if (stream === active && error.status === 401) {
@@ -212,18 +233,19 @@
 
   window.addEventListener('meduc:authenticated', () => {
     signedIn = true;
-    start();
+    syncTracking();
   });
-  window.addEventListener('pagehide', () => {
-    const active = stream;
-    stream = null;
-    clearTimeout(timer);
-    if (active) request('/uu-dai/online', {stream: active, leaving: '1'}, true).catch(() => {});
+  window.addEventListener('pagehide', () => stop());
+  window.addEventListener('pageshow', syncTracking);
+  window.addEventListener('blur', () => {
+    stop();
+    // Focus can move into an embedded player while the MedUC page stays active.
+    setTimeout(syncTracking, 0);
   });
-  window.addEventListener('pageshow', start);
+  window.addEventListener('focus', syncTracking);
   window.addEventListener('online', () => pulse());
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - lastSent >= interval) pulse();
-  });
-  start();
+  document.addEventListener('visibilitychange', syncTracking);
+  document.addEventListener('freeze', () => stop());
+  document.addEventListener('resume', syncTracking);
+  syncTracking();
 })();
