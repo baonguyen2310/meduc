@@ -146,12 +146,6 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
   .mpr-section-head{align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:16px}
   .mpr-section-head h1{font-size:24px}
   .mpr-section-head>span{font-size:12px}
-  .mpr-packages{grid-template-columns:1fr;gap:16px}
-  .mpr-package{padding:18px;border-radius:12px}
-  .mpr-price{font-size:35px}
-  .mpr-plan-pricing{margin-top:13px}
-  .mpr-benefits li{font-size:14px}
-  .mpr-choice-head strong,.mpr-choice-head button{font-size:13px}
   .mpr-guarantee{align-items:flex-start;justify-content:flex-start;gap:10px;padding:16px;margin-top:20px}
   .mpr-guarantee>svg{width:28px;height:28px}
   .mpr-guarantee p{display:block;font-size:13px}
@@ -361,3 +355,77 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
 html[data-meduc-theme="dark"] .mpr-price-amount { background:#3c202e; }
 html[data-meduc-theme="dark"] .mpr-price-panel[data-flash-active] .mpr-price-amount { background:#482b25; }
 html[data-meduc-theme="dark"] .mpr .mpr-price-amount .mpr-price-label { color:#ffc3d3; }
+
+.mpr .mpr-mobile-benefits, .mpr .mpr-mobile-selection, .mpr-mobile-count { display:none; }
+
+@media (max-width: 680px), (max-width: 850px) and (pointer: coarse) {
+  .mpr-shell { display:flex; flex-direction:column; width:calc(100% - 16px); }
+  .mpr-pricing-board { display:flex; flex-direction:column; }
+  .mpr-subject { order:1; margin:12px 0 0; }
+  .mpr-course-guarantee { order:1; gap:8px; margin:10px 0 0; padding:12px; }
+
+  .mpr-packages { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px, 1.8vw, 12px); }
+  .mpr-packages:has([data-price-details][open]) { align-items:stretch; }
+  .mpr-package { padding:8px clamp(4px, 1.4vw, 10px); border-radius:10px; }
+  .mpr-package-heading { display:block; min-height:0; text-align:center; margin:2px 0 8px; }
+  .mpr-package-heading h2 { font-size:clamp(24px, 6.2vw, 35px); line-height:1.05; }
+  .mpr-package-heading h2>.mpr-bonus { font-size:.85em; }
+  .mpr-package-heading h2>span:not(.mpr-bonus) { display:block; margin-top:4px; font-size:12px; line-height:1.2; }
+  .mpr-package-heading>.mv-badge, .mpr-package>.mpr-duration,
+  .mpr-package .mpr-benefits,
+  .mpr-package .mpr-plan-courses, .mpr-package .mpr-choice-warning,
+  .mpr-desktop-copy { display:none; }
+
+  .mpr-package > .mv-benefit-strip { display:grid; justify-items:center; gap:4px; margin:0 0 8px; }
+  .mpr-package > .mv-benefit-strip .mv-badge {
+    display:block; width:100%; padding:4px 3px; font-size:11px; line-height:1.2; text-align:center;
+  }
+  .mpr-package .mv-benefit-strip .mv-badge--exam { display:grid; align-content:center; min-height:34px; }
+  .mpr-package .mv-benefit-strip .mv-badge--exam .mv-badge-mark { display:none; }
+
+  .mpr-choice { margin:0 0 6px; padding:6px 0 0; }
+  .mpr-choice-head { display:grid; justify-content:stretch; text-align:center; gap:0; }
+  .mpr-choice-head strong { font-size:11px; line-height:1.25; }
+  .mpr-mobile-count { display:inline; }
+  .mpr-choice-head button { min-height:36px; font-size:12px; line-height:1.2; }
+  .mpr-choice:has([data-plan-warning]:not([hidden])) strong { color:var(--red); }
+  .mpr[data-course-type="quiz"] .mpr-choice-head strong { display:none; }
+
+  .mpr .mpr-package .mpr-plan-pricing.mpr-price-panel { margin:0 0 8px; border-radius:7px; }
+  .mpr-price-amount { padding:5px 3px 6px; text-align:center; }
+  .mpr-price-top { min-height:22px; justify-content:center; }
+  .mpr-price-top .mv-rate { padding:2px 5px; font-size:11px; }
+  .mpr-price-top .mpr-price-label, .mpr-price-term, .mpr-price-panel [data-price-discount] { display:none; }
+  .mpr .mpr-price-amount .mpr-price { display:block; font-size:clamp(15px, 4.4vw, 26px); line-height:1.25; }
+  .mpr-price small { margin-left:0; font-size:.82em; }
+  .mpr .mpr-price-amount .mpr-price-meta { min-height:16px; justify-content:center; margin:2px 0 0; }
+  .mpr .mpr-price-amount .mpr-price-meta del { font-size:clamp(11px, 3vw, 13px); }
+  .mpr .mpr-price-amount .mpr-unit-price { margin-top:3px; font-size:11px; line-height:1.3; }
+  .mpr-unit-price strong { display:block; }
+  .mpr-price-items:has(> :not([hidden])) { padding:0 4px; gap:3px; }
+  .mpr-price-promo .mv-badge--package { display:none; }
+  .mpr-price-promo .mv-offer-tags { justify-content:center; }
+  .mpr-price-promo .mv-badge {
+    flex-wrap:wrap; justify-content:center; gap:2px 3px; padding:3px; font-size:10px; text-align:center;
+  }
+  .mpr-price-promo { padding-top:5px; }
+  .mpr-price-promo:not(:has(.mv-badge:not(.mv-badge--package, [hidden]))) { display:none; }
+  .mpr .mv-offer-details summary { display:flex; justify-content:center; min-height:36px; width:100%; gap:5px; }
+  .mpr .mv-offer-details dl { grid-template-columns:1fr; gap:2px; margin:0 0 8px; font-size:11px; }
+  .mpr .mv-offer-details dd { text-align:start; margin:0 0 4px; }
+  .mpr-price-alternative { grid-template-columns:minmax(0,1fr); padding:5px; margin:4px 0; }
+  .mpr-price-alternative small { font-size:10px; }
+  .mpr .mpr-package .mpr-plan-button { min-height:44px; margin-top:auto; padding:6px 2px; font-size:12px; }
+
+  .mpr .mpr-mobile-selection, .mpr .mpr-mobile-benefits {
+    display:block; margin:10px 0 0; padding:0 12px; border:1px solid var(--line);
+    border-radius:9px; background:var(--panel); font-size:13px;
+  }
+  .mpr .mpr-mobile-selection { display:grid; gap:3px; padding:8px 12px; overflow-wrap:anywhere; }
+  .mpr-mobile-selection span { color:var(--muted); }
+  .mpr-mobile-benefits>summary { padding:11px 0; cursor:pointer; color:var(--red); font-weight:700; }
+  .mpr-mobile-benefits>section { border-top:1px solid var(--line); padding:9px 0 12px; }
+  .mpr-mobile-benefits h3 { font-size:14px; }
+  .mpr-mobile-benefits .mpr-duration { margin-top:2px!important; }
+  .mpr-mobile-benefits .mpr-benefits { display:grid; gap:5px; margin:7px 0 0; padding:0; list-style:none; }
+}

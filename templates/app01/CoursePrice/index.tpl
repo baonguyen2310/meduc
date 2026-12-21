@@ -24,7 +24,7 @@
         </section>
       {/if}
     {/if}
-    <section aria-labelledby="mpr-packages-title">
+    <section class="mpr-pricing-board" aria-labelledby="mpr-packages-title">
       <div class="mpr-section-head"><h1 id="mpr-packages-title">Chọn gói phù hợp.</h1><span>{if $list.course_type=='quiz'}Chọn thời hạn cho một môn{elseif $list.course_type=='document'}Lượt dùng chung cho mọi tài liệu{else}{$courses|count} môn để bạn lựa chọn{/if}</span></div>
       {if $video_board}
         <section class="mpr-course-guarantee" aria-labelledby="mpr-guarantee-title">
@@ -69,7 +69,7 @@
                   </span>
                 </div>
                 <details class="mv-offer-details" data-price-details{if $p.price <= $p.amount} hidden{/if}>
-                  <summary>Chi tiết ưu đãi</summary>
+                  <summary><span>Chi tiết<span class="mpr-desktop-copy"> ưu đãi</span></span></summary>
                   <dl data-offer-breakdown>
                     {if $p.price > $p.amount}
                       <dt>Giá gốc</dt><dd>{$p.price|number_format:0:',':'.'}đ</dd>
@@ -93,15 +93,33 @@
           </ul>
           {if $video_board}{include file='../element/course_price/benefit_badges.tpl' gifts=['downloads'=>$p.course_count*$gift_downloads,'quiz_months'=>$gift_quiz_months,'per_subject'=>$p.course_count>1]}{/if}
           {if $list.course_type!='document'}<div class="mpr-choice">
-            <div class="mpr-choice-head"><strong data-plan-count aria-live="polite">Đã chọn {if $from}1{else}0{/if}/{$p.course_count} môn</strong><button type="button" data-edit-plan="{$p.id}" aria-haspopup="dialog">Chọn thêm <span aria-hidden="true">+</span></button></div>
+            <div class="mpr-choice-head">
+              <strong aria-live="polite"><span class="mpr-desktop-copy" data-plan-count>Đã chọn {if $from}1{else}0{/if}/{$p.course_count} môn</span><span class="mpr-mobile-count" data-plan-count-compact>{if $from}1{else}0{/if}/{$p.course_count} môn</span></strong>
+              <button type="button" data-edit-plan="{$p.id}" aria-haspopup="dialog">Chọn thêm <span aria-hidden="true">+</span></button>
+            </div>
             <div class="mpr-plan-courses" data-plan-courses></div>
           </div>
             {$smarty.capture.mpr_plan_price}
           {/if}
-          <button class="mpr-btn mpr-plan-button" type="button" data-register-plan="{$p.id}" aria-pressed="false" {if $list.course_type!='document' && $p.course_count>count($courses)}disabled{/if}>Chọn mua gói <span aria-hidden="true">→</span></button>
+          <button class="mpr-btn mpr-plan-button" type="button" data-register-plan="{$p.id}" aria-pressed="false" {if $list.course_type!='document' && $p.course_count>count($courses)}disabled{/if}><span>Chọn <span class="mpr-desktop-copy">mua </span>gói</span> <span class="mpr-desktop-copy" aria-hidden="true">→</span></button>
         </article>
       {/foreach}
       </div>
+      {if $list.course_type!='document'}
+        <p class="mpr-mobile-selection" data-mobile-selection hidden><strong>Môn đã chọn</strong><span></span></p>
+      {/if}
+      <details class="mpr-mobile-benefits">
+        <summary>Quyền lợi từng gói</summary>
+        {foreach $packages as $p}
+          <section>
+            <h3>{$p.name|escape}</h3>
+            {if $video_board && $p.duration_months}<p class="mpr-duration">Quyền học {$p.duration_months} tháng</p>{/if}
+            <ul class="mpr-benefits">
+              {foreach $p.lines as $line}<li><span class="mpr-benefit-check" aria-hidden="true">✓</span><span>{$line|escape}</span></li>{/foreach}
+            </ul>
+          </section>
+        {/foreach}
+      </details>
     </section>
     <p class="mpr-under-note">{if $list.course_type=='quiz'}Thời hạn bắt đầu khi admin xác nhận thanh toán. Mỗi gói áp dụng cho một môn.{elseif $list.course_type=='document'}Admin duyệt để cộng lượt. Mỗi tệp tải thành công dùng 1 lượt; số dư không hết hạn.{else}Chọn gói và các môn bạn cần để tiếp tục thanh toán.{/if}</p>
     <script type="application/json" data-price-catalog>{$catalog_json}</script>

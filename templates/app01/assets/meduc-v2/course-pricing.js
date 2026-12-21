@@ -29,6 +29,7 @@
     const picker = page.querySelector('[data-course-dialog]');
     const search = picker.querySelector('[data-course-search]');
     const year = picker.querySelector('[data-year-filter]');
+    const mobileSelection = page.querySelector('[data-mobile-selection]');
     const firstSelected = chosen.find(id => byId.get(id)?.years?.length);
     const preferredYear = page.dataset.recommendedYear || byId.get(firstSelected)?.years?.[0] || '';
     const money = n => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
@@ -72,6 +73,10 @@
 
     function updateCards() {
       const selectedId = String(cart?.packageId(listId) || '');
+      if (mobileSelection) {
+        mobileSelection.hidden = chosen.length === 0;
+        mobileSelection.querySelector('span').textContent = chosen.map(id => byId.get(id).name).join(' · ');
+      }
       plans.forEach(p => {
         const selected = p.id === selectedId;
         p.el.classList.toggle('is-selected', selected);
@@ -80,6 +85,8 @@
         if(kind==='document')return;
         const overflow=chosen.length>p.count;
         p.el.querySelector('[data-plan-count]').textContent = kind==='quiz'?(chosen.length?'Môn đã chọn':'Chọn 1 môn để luyện đề'):overflow ? `Đã chọn ${chosen.length} môn` : `Đã chọn ${chosen.length}/${p.count} môn`;
+        const compactCount = p.el.querySelector('[data-plan-count-compact]');
+        if (compactCount) compactCount.textContent = overflow ? `Thừa ${chosen.length-p.count} môn` : `${chosen.length}/${p.count} môn`;
         let hint=p.el.querySelector('[data-plan-warning]');
         if (!hint) {hint=document.createElement('p');hint.className='mpr-choice-warning';hint.dataset.planWarning='';p.el.querySelector('.mpr-choice-head').after(hint);}
         hint.hidden=!overflow;hint.textContent=overflow ? `Gói này gồm ${p.count} môn. Bỏ bớt ${chosen.length-p.count} môn hoặc chọn gói lớn hơn.` : '';
