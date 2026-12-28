@@ -2,6 +2,7 @@
 
 namespace App\Controller\Component;
 
+use App\Log\StudentRequestLog;
 use Cake\Controller\Component;
 use Cake\Controller\ComponentRegistry;
 use Cake\ORM\TableRegistry;
@@ -28,7 +29,7 @@ class QuizAnswerComponent extends Component
     public function addQuizAnswer($data = [], $options = [])
     {
         if(empty($data)){
-            return $this->System->getResponse([MESSAGE => __d('template', 'du_lieu_khong_hop_le')]);
+            return $this->rejectAnswer('quiz_submission_invalid', __d('template', 'du_lieu_khong_hop_le'));
         }
 
         $table = TableRegistry::get('QuizsAnswer');
@@ -36,32 +37,32 @@ class QuizAnswerComponent extends Component
             'SELECT 1 FROM quiz_exam_metadata WHERE quiz_id=:id AND staff_only=1',
             ['id'=>(int)($data['quiz_id']??0)]
         )->fetch('assoc');
-        if ($private) return $this->System->getResponse([MESSAGE=>'Đề này chưa được mở cho học viên.']);
+        if ($private) return $this->rejectAnswer('quiz_staff_only', 'Đề này chưa được mở cho học viên.');
 
         // học viên lấy từ phiên đăng nhập, không theo dữ liệu gửi lên
         $member = $this->controller->getRequest()->getSession()->read(MEMBER);
         if (empty($member['id'])) {
-            return $this->System->getResponse([MESSAGE => 'Vui lòng đăng nhập để lưu kết quả bài làm.']);
+            return $this->rejectAnswer('quiz_sign_in_required', 'Vui lòng đăng nhập để lưu kết quả bài làm.');
         }
 
         $quiz_id = !empty($data['quiz_id']) ? intval($data['quiz_id']) : 0;
         $product_id = !empty($data['product_id']) ? intval($data['product_id']) : 0;
         $access = $this->courseQuizAccess($member, $product_id, $quiz_id);
         if (empty($access['found'])) {
-            return $this->System->getResponse([MESSAGE => 'Bài tập này không thuộc khóa học.']);
+            return $this->rejectAnswer($access['reason'] ?? 'quiz_not_found_in_course', 'Bài tập này không thuộc khóa học.');
         }
         if (empty($access['allowed'])) {
-            return $this->System->getResponse([MESSAGE => 'Bài tập này dành cho học viên đã đăng ký khóa học.']);
+            return $this->rejectAnswer('quiz_enrollment_required', 'Bài tập này dành cho học viên đã đăng ký khóa học.');
         }
         if (($access['mode'] ?? '') === 'reference') {
-            return $this->System->getResponse([MESSAGE => 'Đề thực hành này dùng để xem đáp án, không nộp bài hay chấm điểm.']);
+            return $this->rejectAnswer('quiz_reference_only', 'Đề thực hành này dùng để xem đáp án, không nộp bài hay chấm điểm.');
         }
 
         $layout = $quizVersion = null;
         if (isset($data['attempt_layout'])) {
             $layout = QuizAttemptLayout::parse($data['attempt_layout']);
             if (($access['kind'] ?? null) !== 'quiz' || !$layout || !($quizVersion = QuizAttemptLayout::quiz($quiz_id, $layout))) {
-                return $this->System->getResponse([MESSAGE => 'Thứ tự bài làm không hợp lệ. Vui lòng mở lại bài tập.']);
+                return $this->rejectAnswer('quiz_layout_invalid', 'Thứ tự bài làm không hợp lệ. Vui lòng mở lại bài tập.');
             }
         }
 
@@ -69,7 +70,7 @@ class QuizAnswerComponent extends Component
         $answers = !empty($data['answers']) && is_string($data['answers']) ? $data['answers'] : '[]';
         $score = $this->gradeAnswers($quiz_id, json_decode($answers, true), $quizVersion);
         if (empty($score)) {
-            return $this->System->getResponse([MESSAGE => 'Dữ liệu bài làm không hợp lệ. Vui lòng thử lại.']);
+            return $this->rejectAnswer('quiz_answers_invalid', 'Dữ liệu bài làm không hợp lệ. Vui lòng thử lại.');
         }
 
         $data_save = array_merge([
@@ -107,8 +108,17 @@ class QuizAnswerComponent extends Component
         }catch (\Throwable $e) {
             $conn->rollback();
             Log::error('Could not save quiz answer for quiz #' . $quiz_id);
-            return $this->System->getResponse([MESSAGE => 'Chưa lưu được bài làm. Vui lòng thử lại.']);
+            return $this->rejectAnswer('quiz_save_failed', 'Chưa lưu được bài làm. Vui lòng thử lại.', $e);
         }
+    }
+
+    private function rejectAnswer(string $reason, string $message, ?\Throwable $error = null): array
+    {
+        $log = StudentRequestLog::forRequest($this->controller->getRequest());
+        if ($log) {
+            $log->markFailure($reason, $error);
+        }
+        return $this->System->getResponse([MESSAGE => $message]);
     }
 
     /** Bài tập có trong một buổi của khóa học không, và học viên có được làm không:
@@ -119,21 +129,25 @@ class QuizAnswerComponent extends Component
     public function courseQuizAccess($member = [], $product_id = 0, $quiz_id = 0)
     {
         $result = ['found' => false, 'allowed' => false, 'class_room_id' => 0];
-        if (empty($product_id) || empty($quiz_id)) return $result;
+        if (empty($product_id) || empty($quiz_id)) return $result + ['reason' => 'quiz_ids_invalid'];
         $kind = \App\Service\CourseTypes::kind((int)$product_id);
         if (!in_array($kind, ['knowledge', 'exam_solution', 'quiz'], true)
-            || !\App\Service\CourseTypes::canStudy((int)$product_id, (int)($member['id'] ?? 0))
-            || \App\Service\CourseTypes::privateQuiz((int)$quiz_id)) return $result;
+            || !\App\Service\CourseTypes::canStudy((int)$product_id, (int)($member['id'] ?? 0))) {
+            return $result + ['reason' => 'quiz_course_unavailable'];
+        }
+        if (\App\Service\CourseTypes::privateQuiz((int)$quiz_id)) {
+            return $result + ['reason' => 'quiz_staff_only'];
+        }
         $slot = null;
         if ($kind === 'quiz') {
             $slot = \App\Service\CourseTypes::slot((int)$product_id, (int)$quiz_id);
-            if (!$slot) return $result;
+            if (!$slot) return $result + ['reason' => 'quiz_not_found_in_course'];
         } elseif (\App\Service\CourseTypes::courseQuiz((int)$quiz_id)) {
-            return $result; // Exclusive quiz-course exercises cannot be opened through a video course.
+            return $result + ['reason' => 'quiz_not_found_in_course']; // Exclusive to a quiz course.
         }
         $quiz = \App\Lib\QuizQuestions::load((int)$quiz_id);
         // Every attached exercise needs actual questions before it can be opened.
-        if (!$quiz) return $result;
+        if (!$quiz) return $result + ['reason' => 'quiz_questions_unavailable'];
 
         $lessons = TableRegistry::get('ProductsAttribute')->find()->where([
             'product_id' => $product_id,
@@ -150,7 +164,7 @@ class QuizAnswerComponent extends Component
                 }
             }
         }
-        if (is_null($free)) return $result;
+        if (is_null($free)) return $result + ['reason' => 'quiz_not_found_in_course'];
         $result['found'] = true;
 
         if (!empty($member['code'])) {

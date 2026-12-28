@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Lib\QuizAttemptLayout;
 use App\Lib\QuizQuestions;
+use App\Log\StudentRequestLog;
 use Cake\Datasource\ConnectionManager;
 
 class QuizsAnswerController extends AppController {
@@ -20,6 +21,10 @@ class QuizsAnswerController extends AppController {
 
         $data = !empty($this->request->getData()) ? $this->request->getData() : [];
         if(!$this->getRequest()->is('post') || empty($data)){
+            $log = StudentRequestLog::forRequest($this->request);
+            if ($log) {
+                $log->markFailure('quiz_submission_invalid');
+            }
             $this->responseJson([MESSAGE => __d('template', 'du_lieu_khong_hop_le')]);
         }
 
@@ -39,6 +44,8 @@ class QuizsAnswerController extends AppController {
         // Even a free quiz starts only after account authentication; never send guest question/answer data.
         $quiz = !empty($access['allowed']) && !empty($member['id']) ? QuizQuestions::load(intval($quiz_id), LANGUAGE) : null;
         $status = empty($access['found']) ? 404 : (empty($access['allowed']) ? 403 : (empty($member['id']) ? 401 : (empty($quiz) ? 404 : 200)));
+        $reason = $access['reason'] ?? null;
+        $failure = null;
         if ($status === 200) {
             $quiz['mode'] = $access['mode'] ?? 'exam';
             if ($this->getRequest()->is('post')) {
@@ -47,19 +54,32 @@ class QuizsAnswerController extends AppController {
                         $quiz['attempt_layout'] = QuizAttemptLayout::start($quiz);
                     } catch (\Throwable $error) {
                         $this->log('Could not start quiz #' . (int)$quiz_id, 'error');
+                        $reason = 'quiz_layout_failed';
+                        $failure = $error;
                         $status = 503;
                     }
                 }
             } elseif ($this->getRequest()->getQuery('luot') !== null) {
                 $record = QuizAttemptLayout::forAnswer((int)$this->getRequest()->getQuery('luot'), (int)$member['id'], (int)$product_id, (int)$quiz_id);
                 if (!$record) {
+                    $reason = 'quiz_attempt_unavailable';
                     $status = 404;
                 } elseif ($record['layout'] !== null) {
                     $layout = QuizAttemptLayout::parse($record['layout']);
                     $quiz = $layout ? QuizAttemptLayout::quiz((int)$quiz_id, $layout) : null;
-                    if ($quiz) $quiz['attempt_layout'] = $layout;
-                    else $status = 404;
+                    if ($quiz) {
+                        $quiz['attempt_layout'] = $layout;
+                    } else {
+                        $reason = 'quiz_saved_layout_unavailable';
+                        $status = 404;
+                    }
                 }
+            }
+        }
+        if ($status !== 200) {
+            $log = StudentRequestLog::forRequest($this->request);
+            if ($log) {
+                $log->markFailure($reason ?? $this->quizFailureReason($status), $failure);
             }
         }
         $body = $status === 200 ? [CODE => SUCCESS, DATA => $quiz] : [CODE => ERROR, MESSAGE => $status === 401
@@ -86,6 +106,10 @@ class QuizsAnswerController extends AppController {
         $quiz = !empty($access['allowed']) ? QuizQuestions::load($quizId, LANGUAGE) : null;
         $status = empty($access['found']) || (!empty($access['allowed']) && empty($quiz)) ? 404 : (empty($access['allowed']) ? 403 : 200);
         if ($status !== 200) {
+            $log = StudentRequestLog::forRequest($this->request);
+            if ($log) {
+                $log->markFailure($access['reason'] ?? $this->quizFailureReason($status));
+            }
             $body = [CODE => ERROR, MESSAGE => $status === 403 ? 'Bài tập này dành cho học viên đã đăng ký khóa học.' : 'Không tìm thấy bài tập.'];
         } else {
             $history = [];
@@ -119,4 +143,12 @@ class QuizsAnswerController extends AppController {
             ->withStringBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
+    private function quizFailureReason(int $status): string
+    {
+        switch ($status) {
+            case 401: return 'quiz_sign_in_required';
+            case 403: return 'quiz_enrollment_required';
+            default: return 'quiz_questions_unavailable';
+        }
+    }
 }

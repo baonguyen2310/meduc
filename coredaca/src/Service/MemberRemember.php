@@ -43,15 +43,8 @@ final class MemberRemember
         try {
             $db = ConnectionManager::get('default');
             $tokenHash = hash('sha256', $cookie);
-            $token = $db->execute(
-                'SELECT t.account_id, t.credential_hash, t.expires_at, a.customer_id, a.password
-                 FROM member_remember_tokens t
-                 JOIN customers_account a ON a.id = t.account_id AND a.status = 1 AND a.deleted = 0
-                 JOIN customers c ON c.id = a.customer_id AND c.status = 1 AND c.deleted = 0
-                 WHERE t.token_hash = ? AND (t.expires_at = 0 OR t.expires_at > ?)',
-                [$tokenHash, $now]
-            )->fetch('assoc');
-            if (!$token || !hash_equals($token['credential_hash'], self::credentialHash((string)$token['password']))) {
+            $token = self::validToken($tokenHash, $now);
+            if (!$token) {
                 return;
             }
 
@@ -160,6 +153,30 @@ final class MemberRemember
             self::setCookie('', 1);
         }
         $request->getSession()->delete(self::ISSUED);
+    }
+
+    /** Identify a valid remembered login before the controller runs, without restoring the session. */
+    public static function rememberedCustomerId(ServerRequest $request): ?int
+    {
+        $hash = $request->is('ssl') ? self::tokenHash($request) : null;
+        $token = $hash !== null ? self::validToken($hash, time()) : null;
+        return $token ? (int)$token['customer_id'] : null;
+    }
+
+    private static function validToken(string $tokenHash, int $now): ?array
+    {
+        $token = ConnectionManager::get('default')->execute(
+            'SELECT t.account_id, t.credential_hash, t.expires_at, a.customer_id, a.password
+             FROM member_remember_tokens t
+             JOIN customers_account a ON a.id = t.account_id AND a.status = 1 AND a.deleted = 0
+             JOIN customers c ON c.id = a.customer_id AND c.status = 1 AND c.deleted = 0
+             WHERE t.token_hash = ? AND (t.expires_at = 0 OR t.expires_at > ?)',
+            [$tokenHash, $now]
+        )->fetch('assoc');
+        if (!$token || !hash_equals($token['credential_hash'], self::credentialHash((string)$token['password']))) {
+            return null;
+        }
+        return $token;
     }
 
     private static function tokenHash(ServerRequest $request): ?string

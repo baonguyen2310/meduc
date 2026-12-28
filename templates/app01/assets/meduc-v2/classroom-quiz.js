@@ -705,7 +705,9 @@
     try {
       const response = await fetch(`/khoa-hoc/bai-tap/${productId}/${context.id}/lich-su`, { credentials: "same-origin", headers: { Accept: "application/json" } });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body || body.code !== "success" || !Array.isArray(body.data)) throw new Error((body && body.message) || "Chưa tải được lịch sử làm bài.");
+      if (!response.ok || !body || body.code !== "success" || !Array.isArray(body.data)) {
+        throw new Error(withSupportCode((body && body.message) || "Chưa tải được lịch sử làm bài.", response.headers.get("X-Request-ID")));
+      }
       if (request !== historyRequest || view !== "history" || selected !== context) return;
       context.history = body.data;
     } catch (error) {
@@ -937,13 +939,16 @@
     };
     if (window.nhMain && typeof window.nhMain.callAjax === "function") {
       window.nhMain.callAjax({ async: true, url: "/quizs-answer/add", data })
-        .done((response) => {
+        .done((response, status, xhr) => {
           let result = response;
           if (typeof result === "string") { try { result = JSON.parse(result); } catch (error) { result = null; } }
           if (result && result.code === "success") done("Đã lưu vào lịch sử làm bài của bạn.", Number(result.data && result.data.id) || 0);
-          else done(`Chưa lưu được kết quả${result && result.message ? `: ${result.message}` : "."} Bạn vẫn xem được lời giải bên dưới.`);
+          else done(withSupportCode(
+            `Chưa lưu được kết quả${result && result.message ? `: ${result.message}` : "."} Bạn vẫn xem được lời giải bên dưới.`,
+            result?.request_id || xhr?.getResponseHeader("X-Request-ID"),
+          ));
         })
-        .fail(() => done("Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới."));
+        .fail((xhr) => done(withSupportCode("Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới.", xhr?.getResponseHeader("X-Request-ID"))));
     } else {
       done("Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới.");
     }
@@ -994,6 +999,10 @@
     });
   }
 
+  function withSupportCode(message, requestId) {
+    return /^[a-f0-9]{16}$/.test(requestId || "") ? `${message} Mã hỗ trợ ${requestId}.` : message;
+  }
+
   async function fetchQuiz(id, { start = false, savedId = 0 } = {}) {
     const query = savedId ? `?luot=${savedId}` : "";
     const headers = { Accept: "application/json" };
@@ -1006,7 +1015,7 @@
     });
     const body = await response.json().catch(() => null);
     if (!response.ok || !body || body.code !== "success" || !body.data) {
-      const error=new Error((body && body.message) || "Chưa tải được bài tập.");
+      const error=new Error(withSupportCode((body && body.message) || "Chưa tải được bài tập.", response.headers.get("X-Request-ID")));
       error.authenticationRequired=response.status===401;throw error;
     }
     const card = root.querySelector(`[data-mcr-quiz-start="${id}"]`)?.closest(".mcr-quiz-card");

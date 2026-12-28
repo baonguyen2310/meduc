@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 namespace App\Controller;
+use App\Log\StudentRequestLog;
 use App\Service\CourseTypes;
 use App\Service\MemberRemember;
 use Cake\Core\Configure;
@@ -957,6 +958,10 @@ class AppController extends Controller
 
     protected function showErrorPage($params = [])
     {
+        $log = StudentRequestLog::forRequest($this->request);
+        if ($log) {
+            $log->markFailure('application_error_page');
+        }
         $message = !empty($params[MESSAGE]) ? $params[MESSAGE] : __d('template', 'xu_ly_du_lieu_khong_thanh_cong');
         $title = !empty($params['title']) ? $params['title'] : __d('template', 'xu_ly_du_lieu_khong_thanh_cong');
 
@@ -993,6 +998,18 @@ class AppController extends Controller
 
         if(isset($params[META])){
             $result[META] = !empty($params[META]) ? $params[META] : [];
+        }
+
+        // Legacy actions exit here instead of returning a response through middleware.
+        $log = StudentRequestLog::forRequest($this->request);
+        if ($log) {
+            $log->finish($this->request, (int)(http_response_code() ?: 200), $code === ERROR ? $result[STATUS] : null);
+            if ($code === ERROR) {
+                $result['request_id'] = $log->id();
+                if (!headers_sent()) {
+                    header(StudentRequestLog::HEADER . ': ' . $log->id());
+                }
+            }
         }
 
         exit(json_encode($result));
