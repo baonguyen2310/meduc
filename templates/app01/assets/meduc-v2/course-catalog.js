@@ -13,6 +13,20 @@
   const normalize = text => text.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
   const collator = new Intl.Collator('vi', {sensitivity:'base',numeric:true});
   const names = new Map(groups.flatMap(group => group.cards.map(card => [card,normalize(card.dataset.courseName)])));
+  // Old exam category links land on the listing with a subject already selected.
+  // Keep "Sinh lý" separate from "Lý sinh" until the visitor edits the search.
+  let subjectFilter = null;
+  if (page.dataset.courseKind === 'quiz' && location.hash === '#course-listing' && input.defaultValue) {
+    const group = new Map([
+      ['giai phau', /^giai phau(?: \d+)?$/],
+      ['sinh ly', /^sinh ly(?: \d+)?$/],
+      ['noi', /^noi(?: |$)/],
+      ['ngoai', /^ngoai(?: |$)/],
+      ['hoa sinh', /^hoa sinh(?: |$)/],
+      ['tieng anh', /^tieng anh(?: |$)/],
+    ]).get(normalize(input.defaultValue));
+    if (group && [...names.values()].some(name => group.test(name))) subjectFilter = group;
+  }
   const total = new Set(groups.flatMap(group => group.cards.map(card => card.dataset.courseId))).size;
   page.querySelector('[data-catalog-tools]').hidden = false;
   const mobileLayout = matchMedia("(max-width: 767.98px)");
@@ -51,7 +65,8 @@
       });
       let visible = 0;
       for (const card of cards) {
-        card.hidden = !words.every(word => names.get(card).includes(word));
+        const name = names.get(card);
+        card.hidden = subjectFilter ? !subjectFilter.test(name) : !words.every(word => name.includes(word));
         if (!card.hidden) { visible++; ids.add(card.dataset.courseId); }
         group.list.append(card);
       }
@@ -65,12 +80,12 @@
     const noun = status.dataset.catalogNoun || "khóa học";
     status.textContent = words.length ? `Tìm thấy ${ids.size} / ${total} ${noun}` : `Hiển thị ${total} ${status.dataset.catalogNoun || "khóa học đang mở"}`;
   }
-  input.addEventListener('input',update);
+  input.addEventListener('input',() => { subjectFilter=null; update(); });
   sort.addEventListener('change',update);
   window.addEventListener('meduc:catalog-prices', () => {
     if (sort.value.startsWith('price-')) update();
   });
-  function clearSearch() { input.value=''; update(); input.focus(); }
+  function clearSearch() { subjectFilter=null; input.value=''; update(); input.focus(); }
   clear.addEventListener('click',clearSearch);
   reset.addEventListener('click',clearSearch);
   update();

@@ -26,8 +26,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261218-four-columns" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261029-solution" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261207-offer-cards" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261230-redirects" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261230-redirects" defer></script>
 
 <main class="mcl" id="course-catalog" data-course-kind="{$catalog.course_kind|escape}">
     {if $exam_prep}
