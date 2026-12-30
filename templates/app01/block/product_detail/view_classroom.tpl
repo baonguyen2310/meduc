@@ -258,7 +258,7 @@
                 <a class="mcr-btn mcr-btn--ghost mcr-btn--block mcr-btn--zalo" href="{$consult_url|escape}" target="_blank" rel="noopener noreferrer">Tư vấn trên Zalo</a>
             {else}
                 {if $first_open > 0}<a class="mcr-btn mcr-btn--primary mcr-btn--block" href="?bai={$first_open}" data-mcr-start="{$first_open}"><span data-mcr-start-label>Vào học</span><span aria-hidden="true">→</span></a>{/if}
-                <a class="mcr-btn mcr-btn--ghost mcr-btn--block" href="/member/classroom">Lớp học của tôi</a>
+                <a class="mcr-btn mcr-btn--ghost mcr-btn--block" href="/khoa-hoc-da-dang-ky?loai={$course_kind|escape}">Lớp học của tôi</a>
             {/if}
         </div>
     </div>
@@ -542,7 +542,7 @@
                                 <p>Video buổi học nằm trong lớp ClassIn của bạn.</p>
                                 <div class="mcr-card-actions">
                                     <button type="button" class="mcr-btn mcr-btn--primary" data-mcr-goto-quiz-novideo hidden>Làm bài tập buổi này</button>
-                                    <a class="mcr-btn mcr-btn--ghost-light" href="/member/classroom">Khoá học của tôi</a>
+                                    <a class="mcr-btn mcr-btn--ghost-light" href="/khoa-hoc-da-dang-ky?loai={$course_kind|escape}">Khoá học của tôi</a>
                                 </div>
                             </div>
                             <div class="mcr-stage-card" data-mcr-stage="error" hidden>

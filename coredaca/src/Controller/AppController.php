@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Log\StudentRequestLog;
 use App\Service\CourseTypes;
 use App\Service\MemberRemember;
+use App\Service\StorefrontRedirects;
 use Cake\Core\Configure;
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
@@ -34,19 +35,12 @@ class AppController extends Controller
             $this->setResponse($this->getResponse()->withHeader('Cache-Control', 'private, no-store'));
         }
 
-        // Preserve old catalogue bookmarks and their filters after the public URL rename.
-        if (rtrim($this->getRequest()->getUri()->getPath(), '/') === '/khoa-luyen-thi') {
-            $query = $this->getRequest()->getUri()->getQuery();
+        $request = $this->getRequest();
+        $uri = $request->getUri();
+        $destination = StorefrontRedirects::destination($request->getMethod(), $uri->getPath(), $uri->getQuery());
+        if ($destination !== null) {
             $this->get_structure_layout = false;
-            return $this->redirect('/trac-nghiem' . ($query !== '' ? '?' . $query : ''), 301);
-        }
-
-        if (rtrim($this->getRequest()->getUri()->getPath(), '/') === '/khoa-hoc'
-            && $this->getRequest()->getQuery('loai') === 'exam_solution') {
-            $query = $this->getRequest()->getQueryParams();
-            unset($query['loai']);
-            $this->get_structure_layout = false;
-            return $this->redirect('/khoa-chua-de' . ($query ? '?' . http_build_query($query) : ''), 301);
+            return $this->redirect($destination, 301);
         }
 
         $settings = TableRegistry::get('Settings')->getSettingWebsite();

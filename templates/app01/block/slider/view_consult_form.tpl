@@ -12,10 +12,10 @@
 {$required = __d('template', 'vui_long_nhap_thong_tin')}
 {$too_long = __d('template', 'thong_tin_nhap_qua_dai')}
 
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/consult.css?v=20261015" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/consult.css?v=20261230-contact" rel="stylesheet">
 
 <section class="mcs" {if !empty($text.tieu_de)}aria-labelledby="mcs-title"{/if}>
-    <div class="mcs-shell">
+    <div class="mcs-shell" id="tu-van">
         <div class="mcs-copy">
             {if !empty($text.tieu_de_phu)}<p class="mcs-kicker">{$text.tieu_de_phu|escape}</p>{/if}
             {if !empty($text.tieu_de)}<h2 class="mcs-title" id="mcs-title">{$text.tieu_de|escape}</h2>{/if}

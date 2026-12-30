@@ -2,6 +2,7 @@
 
 namespace App\Controller\Component;
 
+use App\Service\StorefrontRedirects;
 use Cake\Controller\Component;
 use Cake\Controller\ComponentRegistry;
 use Cake\ORM\TableRegistry;
@@ -48,7 +49,9 @@ class SitemapComponent extends Component
 
             if(!empty($pages_url)){
                 foreach ($pages_url as $key => $page) {
-                    $loc = !empty($page['TemplatesPageContent']['url']) ? $domain . $page['TemplatesPageContent']['url'] : $domain;
+                    $url = $page['TemplatesPageContent']['url'] ?? '';
+                    if (StorefrontRedirects::isAlias('/' . $url)) continue;
+                    $loc = $domain . $url;
                     $result[] = [
                         'loc' => $loc,
                         'lastmod' => !empty($page['created']) ? date(DATE_ATOM, intval($page['created'])) : $lastmod_default
@@ -116,6 +119,7 @@ class SitemapComponent extends Component
                     if(empty($links)) continue;
 
                     foreach ($links as $key => $link) {
+                        if (StorefrontRedirects::isAlias('/' . $link['url'])) continue;
                         $result[] = [
                             'loc' => $domain . $link['url'],
                             'lastmod' => !empty($link['updated']) ? date(DATE_ATOM, intval($link['updated'])) : $lastmod_default
