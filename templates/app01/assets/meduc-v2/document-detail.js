@@ -5,9 +5,24 @@
     const placeholder=page.querySelector('[data-document-placeholder]'),unavailable=page.querySelector('[data-document-unavailable]'),start=page.querySelector('[data-document-start]'),status=page.querySelector('[data-document-reader-status]'),fullscreen=page.querySelector('[data-document-fullscreen]');
     const dialog=page.querySelector('[data-document-dialog]'),retry=page.querySelector('[data-document-retry]');
     const actionBar=document.getElementById('meduc-action-bar'),actionMarker=document.createComment('Document reader action bar position');
+    const desktop=window.matchMedia('(min-width: 801px)'),actionInfo=actionBar?.querySelector('.mhb-info');
     const positions=new Map();let active=0,loaded=-1,instance=null,sequence=0,userActed=false,loadController,expanded=false,lastFocus;
     const marker=document.createComment('Document reader position');if(viewer)viewer.before(marker);
     if(actionBar)actionBar.before(actionMarker);
+    // Reuse the live controls and status, including when resizing an open reader.
+    function arrangeReaderBars(){
+        if(!viewer)return;
+        const combined=expanded&&desktop.matches;
+        const toolbar=viewer.querySelector('.mdp-toolbar');
+        if(toolbar){
+            if(combined&&!preview.hidden)viewer.querySelector('.mdd-viewer-tools').before(toolbar);
+            else if(!preview.contains(toolbar))preview.querySelector('.mdp')?.prepend(toolbar);
+        }
+        if(combined&&actionInfo){
+            if(!actionBar.contains(status))actionInfo.after(status);
+        }else if(!viewer.contains(status))viewer.append(status);
+    }
+    desktop.addEventListener('change',arrangeReaderBars);
     function labelExpanded(open){
         if(!fullscreen)return;
         fullscreen.setAttribute('aria-label',open?'Đóng trình đọc':'Phóng to trình đọc');
@@ -17,6 +32,7 @@
     function restoreReader(){
         if(!expanded)return;
         expanded=false;marker.after(viewer);document.body.classList.remove('meduc-document-reading');labelExpanded(false);
+        arrangeReaderBars();
         if(actionBar)actionMarker.after(actionBar);
         if(preview.classList.contains('mdp-host')&&!preview.hidden&&unavailable.hidden){preview.hidden=true;placeholder.hidden=false;start.firstChild.textContent=`Tiếp tục từ trang ${positions.get(active)||1} `;}
         window.meducReading?.flush(true);lastFocus?.focus({preventScroll:true});
@@ -33,7 +49,7 @@
         if(actionBar)dialog.append(actionBar);
         if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
         if(loaded===active&&preview.childElementCount&&unavailable.hidden){preview.hidden=false;placeholder.hidden=true;}
-        expanded=true;document.body.classList.add('meduc-document-reading');labelExpanded(true);fullscreen?.focus({preventScroll:true});
+        expanded=true;arrangeReaderBars();document.body.classList.add('meduc-document-reading');labelExpanded(true);fullscreen?.focus({preventScroll:true});
     }
     function openReader(index,opener){userActed=true;expand(opener);void select(index,true);}
     dialog?.addEventListener('close',restoreReader);
@@ -43,13 +59,15 @@
     function failure(index,message,retryable=true){
         if(loaded!==index)return;
         preview.hidden=true;unavailable.hidden=false;retry.hidden=!retryable;page.querySelector('[data-document-error-message]').textContent=message;status.textContent=message;
+        arrangeReaderBars();
     }
     async function select(index,read){
         const file=files[index];if(!file||!viewer)return;
         active=index;
         files.forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');});
         const name=file.querySelector('strong').textContent;
-        page.querySelector('[data-document-file-title]').textContent=name;page.querySelector('[data-document-format]').textContent=file.dataset.fileFormat;
+        const title=page.querySelector('[data-document-file-title]');
+        title.textContent=name;title.title=name;page.querySelector('[data-document-format]').textContent=file.dataset.fileFormat;
         if(!read||loaded===index)return;
         const run=++sequence;loaded=index;loadController?.abort();loadController=new AbortController();instance?.destroy();instance=null;preview.classList.remove('mdp-host');preview.replaceChildren();placeholder.hidden=true;
         const kind=file.dataset.filePreview;preview.hidden=!kind;unavailable.hidden=!!kind;
@@ -64,6 +82,7 @@
                 const saved=window.meducReading?.progress()||{};
                 const number=positions.get(index)||(saved.file_index===index?saved.page:1)||1;
                 const reader=await window.meducPdf.open(preview,{articleId:Number(page.dataset.readingId),fileIndex:index,page:number,name,signal:loadController.signal,
+                    onToolbarReady:arrangeReaderBars,
                     onPage(number,total){if(run!==sequence)return;remember(index,number);status.textContent=`Trang ${number} / ${total} · Vị trí đọc được ghi nhớ tự động.`;},
                     onError(){if(run===sequence)failure(index,'Chưa mở được tài liệu. Vui lòng thử lại sau giây lát.');}
                 });

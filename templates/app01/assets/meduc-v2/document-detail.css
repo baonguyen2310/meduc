@@ -99,6 +99,23 @@ body.meduc-document-reading { overflow:hidden!important; }
 .mdd-reader-dialog .mdd-reader-placeholder,.mdd-reader-dialog .mdd-reader-unavailable { flex:1; min-height:0; overflow:auto; }
 .mdd-reader-dialog .mdd-reader-status { flex:none; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
 .mdd-reader-dialog > .mhb { position:relative; inset:auto; flex:none; width:100%; transform:none; visibility:visible; transition:none; }
+@media (min-width:801px) {
+  .mdd-reader-dialog .mdd-viewer-toolbar {
+    display:grid; grid-template-columns:minmax(0,3fr) auto minmax(max-content,2fr);
+    gap:16px; min-height:66px; padding-bottom:12px;
+  }
+  .mdd-reader-dialog .mdd-viewer-toolbar h3 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mdd-reader-dialog .mdd-viewer-toolbar .mdp-toolbar { flex-wrap:nowrap; padding:0; border:0; white-space:nowrap; }
+  .mdd-reader-dialog .mdd-viewer-toolbar .mdd-viewer-tools { grid-column:3; justify-self:end; flex-wrap:nowrap; }
+  .mdd-reader-dialog .mhb-shell { display:grid; grid-template-columns:1fr auto 1fr; gap:16px; min-height:66px; }
+  .mdd-reader-dialog .mhb-shell .mdd-reader-status { padding:0; border:0; font-size:12px; text-align:center; }
+  .mdd-reader-dialog .mhb-actions { justify-self:end; }
+}
+@media (min-width:801px) and (max-width:1100px) {
+  .mdd-reader-dialog .mdd-viewer-toolbar { gap:10px; }
+  .mdd-reader-dialog .mdd-viewer-toolbar .mdp-toolbar { gap:6px; }
+  .mdd-reader-dialog .mdp-scroll-hint { width:72px; margin:0; white-space:normal; text-align:center; text-wrap:balance; line-height:1.4; }
+}
 .mdd-information { padding-block:65px; background:var(--mdd-hero); border-block:1px solid var(--mdd-line); }
 .mdd-information-layout { display:grid; grid-template-columns:300px minmax(0,1fr); gap:65px; align-items:start; }
 .mdd-information-label { position:sticky; top:calc(var(--mhi-header-h,66px) + 30px); }

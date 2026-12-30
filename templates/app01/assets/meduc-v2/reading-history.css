@@ -13,12 +13,12 @@ html[data-meduc-theme="light"] .mrh { --mr-ink:#17191e;--mr-muted:#626771;--mr-l
 .mdd-reader-dialog .mdd-preview.mdp-host { height:auto; min-height:0; overflow:hidden; }
 .mdp { display:flex; flex-direction:column; width:100%; height:100%; min-height:0; background:#323639; }
 .mdp-toolbar { display:flex; flex:none; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; padding:10px 12px; border-bottom:1px solid var(--mdd-line,#ddd); background:var(--mdd-surface,#fff); color:var(--mdd-ink,#191b20); }
-.mdp button { min-width:36px; min-height:36px; padding:7px 12px; border:1px solid var(--mdd-line,#ddd); border-radius:6px; background:var(--mdd-bg,#fff); color:var(--mdd-ink,#191b20); font:600 13px/1.5 Inter,Arial,sans-serif; }
-.mdp button:disabled { opacity:.4; cursor:default; }
-.mdp button:not(:disabled):hover { color:var(--mdd-red,#bd263a); }
+.mdp-toolbar button { min-width:36px; min-height:36px; padding:7px 12px; border:1px solid var(--mdd-line,#ddd); border-radius:6px; background:var(--mdd-bg,#fff); color:var(--mdd-ink,#191b20); font:600 13px/1.5 Inter,Arial,sans-serif; }
+.mdp-toolbar button:disabled { opacity:.4; cursor:default; }
+.mdp-toolbar button:not(:disabled):hover { color:var(--mdd-red,#bd263a); }
 .mdp-page-label { display:inline-flex; align-items:center; gap:7px; margin:0; font:400 12px/1.5 Inter,Arial,sans-serif; }
 .mdp-page-label input { width:62px; min-height:36px; margin:0; padding:5px; border:1px solid var(--mdd-line,#ddd); border-radius:5px; background:var(--mdd-bg,#fff); color:var(--mdd-ink,#191b20); font:600 13px/1.5 Inter,Arial,sans-serif; text-align:center; }
-.mdp button:focus-visible,.mdp input:focus-visible,.mdp-scroll:focus-visible { outline:2px solid var(--mdd-red,#bd263a); outline-offset:-2px; }
+.mdp-toolbar button:focus-visible,.mdp-toolbar input:focus-visible,.mdp-scroll:focus-visible { outline:2px solid var(--mdd-red,#bd263a); outline-offset:-2px; }
 .mdp-scroll-hint { margin-left:10px; color:var(--mdd-muted,#666); font:400 11px/1.6 Inter,Arial,sans-serif; }
 .mdp-view-area { position:relative; flex:1; min-height:0; }
 .mdp-scroll { position:absolute; inset:0; overflow:auto; overscroll-behavior:contain; }
@@ -27,4 +27,4 @@ html[data-meduc-theme="light"] .mrh { --mr-ink:#17191e;--mr-muted:#626771;--mr-l
 .mdp .pdfViewer .canvasWrapper { overflow:hidden; width:100%; height:100%; }
 .mdp .pdfViewer .canvasWrapper canvas { position:absolute; top:0; left:0; display:block; width:100%; height:100%; margin:0; contain:content; }
 .mdp .pdfViewer .page:not([data-loaded])::after { content:'Đang tải trang…'; position:absolute; inset:0; display:grid; place-items:center; color:#777; font:400 12px/1.6 Inter,Arial,sans-serif; }
-@media(max-width:650px) { .mdp-toolbar { gap:7px;padding:10px 7px; } .mdp button { padding-inline:8px; } .mdp-scroll-hint { flex-basis:100%; margin:0; text-align:center; } }
+@media(max-width:650px) { .mdp-toolbar { gap:7px;padding:10px 7px; } .mdp-toolbar button { padding-inline:8px; } .mdp-scroll-hint { flex-basis:100%; margin:0; text-align:center; } }

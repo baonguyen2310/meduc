@@ -6,11 +6,11 @@
 {if !empty($detail)}
 {$document = $detail.document}
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261230-mobile-reader" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261230-desktop-reader" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261230-desktop-reader" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/pdf-reader.js?v=20261028-scroll-2" defer></script>
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.js?v=20261110-reader-actions" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/pdf-reader.js?v=20261230-desktop-reader" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.js?v=20261230-desktop-reader" defer></script>
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-downloads.css?v=20261221-mobile-comparison" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-downloads.js?v=20261230-sepay" defer></script>
 <main class="mdd" id="document-detail-page" data-reading-item="document" data-reading-id="{$document.id}" data-reading-title="{$document.title|escape}" data-reading-topic="{$document.subject|escape}" data-reading-image="{if !empty($document.image)}{CDN_URL}{$document.image|escape}{/if}">

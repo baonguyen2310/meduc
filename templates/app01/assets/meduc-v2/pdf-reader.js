@@ -26,6 +26,7 @@
     const area=el('div','mdp-view-area'),scroll=el('div','mdp-scroll'),pages=el('div','pdfViewer');
     scroll.setAttribute('tabindex','0');scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Các trang PDF · Cuộn để đọc');scroll.append(pages);area.append(scroll);root.append(toolbar,area);
     container.classList.add('mdp-host');container.replaceChildren(root);
+    options.onToolbarReady?.();
     const controls=[previous,next,input,smaller,larger];controls.forEach(n=>n.disabled=true);
     function update(){
       if(!ready||destroyed)return;
@@ -47,6 +48,7 @@
     const eventBus=new components.EventBus();
     function destroy(){
       if(destroyed)return;destroyed=true;clearTimeout(initTimer);clearTimeout(resizeTimer);resize?.disconnect();life.abort();viewer?.setDocument(null);void task?.destroy();
+      toolbar.remove();
     }
     options.signal?.addEventListener('abort',destroy,{once:true,signal:life.signal});
     viewer=new components.PDFViewer({container:scroll,viewer:pages,eventBus,abortSignal:life.signal,
