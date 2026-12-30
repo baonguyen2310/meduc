@@ -315,7 +315,7 @@
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.js?v=20261219-quiz-order" defer></script>
 {/if}
-{if $quiz_count > 0}<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-quiz.js?v=20261230-session-recovery" defer></script>{/if}
+{if $quiz_count > 0}<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-quiz.js?v=20261230-quiz-picks" defer></script>{/if}
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-contribution.js?v=20261219-quiz-order" defer></script>
 
 <section class="mcr" data-mcr data-mcr-kind="{$course_kind|escape}"{if $quiz_course} data-mcr-outline-mode="regular"{/if} data-mcr-licensed="{if $licensed}1{else}0{/if}" data-mcr-count="{$lesson_count}" data-mcr-product="{$product.id}" data-access-expires="{$course_access.expires_at|default:0}" data-mcr-exam-prep="{if $exam_prep}1{else}0{/if}" data-mcr-member="{if !empty($member_info.id)}{$member_info.id}{/if}" data-mcr-member-code="{$code_member}" data-mcr-class-room="{$class_room_id}" nh-product-detail nh-product="{$product.id}" nh-product-item-id="{if !empty($first_item.id)}{$first_item.id}{/if}" nh-product-attribute-special="{if !empty($product.attributes_item_special)}{htmlentities($product.attributes_item_special|@json_encode)}{/if}">
@@ -653,6 +653,9 @@
                         {/foreach}
                         {* classroom-quiz.js builds the quiz here; the lesson's card above hides while it runs. *}
                         <div class="mcq" data-mcr-quiz-player hidden></div>
+                        {if $quiz_course}
+                            {include file='../../element/course/inline_picks.tpl' placement='quiz-list'}
+                        {/if}
                     </div>
 
                 </div>

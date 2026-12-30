@@ -394,6 +394,14 @@
   function renderMap(attempt) {
     map.replaceChildren();
     mapPanel.hidden = false;
+    const picks = root.querySelector('[data-course-picks="quiz-list"]:not([hidden])');
+    const previous = mapPanel.querySelector('[data-course-picks="quiz-result"]');
+    if (attempt.state !== "done") previous?.remove();
+    else if (picks && !previous) {
+      const result = picks.cloneNode(true);
+      result.dataset.coursePicks = "quiz-result";
+      mapPanel.append(result);
+    }
     attempt.quiz.questions.forEach((question, index) => {
       const cell = button("mcq-cell", String(index + 1));
       const chosen = attempt.answers.get(index);
@@ -461,7 +469,7 @@
 
     const postActions = el("div", "mcq-post-actions");
     const quizCourse = root.dataset.mcrKind === "quiz";
-    const trialComplete = total === 30 && attempt.answers.size === 30;
+    const trialComplete = attempt.answers.size === total && total > 0;
     if (root.dataset.mcrLicensed === "1") {
       const course = button("mcr-btn mcr-btn--primary", "Về khóa học");
       course.addEventListener("click", () => { setExpanded(false); root.dispatchEvent(new CustomEvent("mcr:overview")); });

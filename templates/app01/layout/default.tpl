@@ -69,7 +69,7 @@
         <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261230-mobile-fonts" rel="stylesheet">
     {/if}
     {if $featured_courses || PAGE_TYPE == ARTICLE_DETAIL || $related_learning}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261230-inline" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261230-quiz-picks" rel="stylesheet">
     {/if}
     {if $use_header_v2}
         <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/theme-init.js?v=20261113-account-theme"></script>

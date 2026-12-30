@@ -201,7 +201,12 @@ html[data-meduc-theme="dark"] :is(.meduc-course-picks, .meduc-related-learning) 
 .meduc-inline:is([data-course-picks="price"],[data-course-picks="document"]) .mcl-card { grid-area:1 / 1; }
 .meduc-inline .mcl-card[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
 .mcr-course-columns:has([data-mcr-mock-panel]:not([hidden]) [data-mcr-school-chooser]:not([hidden])) [data-course-picks="price"] { display:none; }
-.meduc-inline[data-course-picks="mock"] .meduc-inline-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr)); }
+[data-mcr-quiz-player]:not([hidden]) + [data-course-picks="quiz-list"] { display:none; }
+.mcr .meduc-inline[data-course-picks="quiz-result"] { margin:0 12px 16px; }
+@media(max-width:850px) {
+  .mcr .meduc-inline[data-course-picks="quiz-result"] { display:none; }
+}
+.meduc-inline:is([data-course-picks="quiz-list"],[data-course-picks="mock"]) .meduc-inline-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr)); }
 .meduc-inline[data-course-picks="document"] { width:min(100%,540px); margin-top:0; }
 @media(min-width:801px) {
   .meduc-inline[data-course-picks="document"] { grid-column:2; }

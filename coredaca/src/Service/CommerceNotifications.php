@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Service;
 use Cake\ORM\TableRegistry;
 
-/** Purchase-only mail outbox. Sending failure never discards an order or grants access. */
+/** Commerce mail outbox. Sending failure never discards an order or grants access. */
 final class CommerceNotifications
 {
     public static function adminEmail():string {
@@ -89,9 +89,33 @@ final class CommerceNotifications
             self::queue($key.':'.$role,$email,'[MedUC] Đơn Shop '.$data['cartId'],self::html('Đã ghi nhận đơn hàng','MedUC sẽ liên hệ xác nhận và chuẩn bị giao hàng.',$facts,'Xem đơn hàng',$url),$send);
         }
     }
-    private static function queue(string $key,string $email,string $subject,string $html,callable $send):void {
+    /** One admin email per first use. No download links or access tokens in the outbox. */
+    public static function download(array $use, array $customer): void
+    {
+        if (self::suppressAdminForBuyer((string)($customer['email'] ?? ''))) return;
+        $db = CommercePurchases::db();
+        $title = $use['document_title'] ?? $db->execute(
+            'SELECT name FROM articles_content WHERE article_id=? AND lang=? LIMIT 1',
+            [(int)$use['article_id'], 'vi']
+        )->fetchColumn(0);
+        $facts = [
+            'Học viên' => $customer['full_name'],
+            'Mã học viên' => $customer['code'],
+            'Tài liệu' => $title ?: 'Tài liệu #' . (int)$use['article_id'],
+            'Tên tệp' => $use['file_name'],
+            'Bắt đầu tải' => (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y H:i:s') . ' (GMT+7)',
+            'Tổng lượt còn lại' => DocumentCredits::balance((int)$customer['id']),
+        ];
+        $html = self::html('Học viên đã dùng lượt tải', 'MedUC đã bắt đầu gửi tệp cho học viên.', $facts,
+            'Quản trị MedUC', self::origin() . '/admin');
+        $key = (!empty($use['credit_use']) ? 'credit-use-' : 'file-use-') . (int)$use['id'];
+        self::queue($key, self::adminEmail(), 'MedUC · Học viên đã dùng lượt tải tài liệu', $html, null);
+    }
+
+    private static function queue(string $key,string $email,string $subject,string $html,?callable $send):void {
         $db=CommercePurchases::db();$key=hash('sha256',$key);$now=time();
         $db->execute("INSERT IGNORE INTO commerce_notifications (dedupe_key,recipient,subject,html,created_at,updated_at) VALUES (?,?,?,?,?,?)",[$key,$email,$subject,$html,$now,$now]);
+        if ($send === null) return;
         $row=$db->execute('SELECT id FROM commerce_notifications WHERE dedupe_key=?',[$key])->fetch('assoc');self::deliver((int)$row['id'],$send);
     }
     public static function deliver(int $id,callable $send):bool {

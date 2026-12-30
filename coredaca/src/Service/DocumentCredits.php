@@ -111,19 +111,21 @@ final class DocumentCredits
         } elseif (!self::balanceForDocument($customer, $u['subject_key'] ?? null)) return null;
         $u['credit_use']=true;return $u;
     }
-    public static function consume(string $token,int $customer):void {
-        CommercePurchases::db()->transactional(function()use($token,$customer){
+    public static function consume(string $token,int $customer):bool {
+        // CakePHP treats false as a rollback. A valid retry commits without a second debit.
+        return (bool)CommercePurchases::db()->transactional(function()use($token,$customer){
             $db=CommercePurchases::db();
             // Both the purchased and gift balances share one lock per customer.
             $db->execute('SELECT id FROM customers WHERE id=? AND deleted=0 FOR UPDATE',[$customer])->fetch();
             $use=$db->execute('SELECT * FROM document_credit_uses WHERE download_token=? AND customer_id=? AND token_expires_at>=? FOR UPDATE',[$token,$customer,time()])->fetch('assoc');
             if(!$use)throw new \InvalidArgumentException('Lượt tải không còn hiệu lực.');
-            if($use['used_at']){if(!self::ticket($token,$customer))throw new \InvalidArgumentException('Lượt tải không còn hiệu lực.');return;}
+            if($use['used_at']){if(!self::ticket($token,$customer))throw new \InvalidArgumentException('Lượt tải không còn hiệu lực.');return 0;}
             $grants=self::grantsForDocument($customer, $use['subject_key'] ?? null);
             if(!$grants)throw new \InvalidArgumentException('Bạn chưa có lượt tải dùng được cho tài liệu này.');
             $grant = $grants[0];
             $from = isset($grant['gift_id']) ? ['gift_id'=>$grant['gift_id']] : ['grant_order_id'=>$grant['order_id']];
             $db->update('document_credit_uses',$from + ['used_at'=>time(),'token_expires_at'=>time()+DocumentDownloads::RETRY_SECONDS],['id'=>$use['id']]);
+            return 1;
         });
     }
     public static function publicPurchase(array $p):array {

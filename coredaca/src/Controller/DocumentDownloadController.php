@@ -156,9 +156,19 @@ class DocumentDownloadController extends AppController
         if($range!==''&&(strlen($range)>80||!preg_match('/^bytes=(?:\d+-\d*|-\d+)$/',$range)))return $this->response->withStatus(416);
         try{
             [$stream,$status,$headers]=$this->upstream($p['file_url'],$this->request->is('head')?'HEAD':'GET',$range);
-            if(!$this->request->is('head')){if(!empty($p['credit_use']))DocumentCredits::consume((string)$token,(int)$customer['id']);else $service->consume($p['code'],(string)$token,(int)$customer['id']);}
+            $consumed = !$this->request->is('head') && (!empty($p['credit_use'])
+                ? DocumentCredits::consume((string)$token, (int)$customer['id'])
+                : $service->consume($p['code'], (string)$token, (int)$customer['id']));
         }catch(\InvalidArgumentException $e){if(isset($stream)&&is_resource($stream))fclose($stream);return $this->json(402,$e->getMessage());}
         catch(\Throwable $e){if(isset($stream)&&is_resource($stream))fclose($stream);return $this->json(502,'Chưa tải được tệp. Lượt chưa dùng của bạn vẫn được giữ lại; vui lòng thử lại.');}
+        if ($consumed) {
+            // The commerce worker delivers the notification. No SMTP on the file stream.
+            try {
+                CommerceNotifications::download($p, $customer);
+            } catch (\Throwable $error) {
+                $this->log('Could not queue the document download notification for use #' . (int)$p['id'], 'error');
+            }
+        }
         $ext=preg_replace('/[^a-z0-9]/i','',pathinfo($p['file_name'],PATHINFO_EXTENSION));
         $response=$this->response->withStatus($status)->withHeader('Content-Type',$headers['content-type']??'application/octet-stream')
             ->withHeader('Content-Disposition','attachment; filename="meduc-document-'.$p['article_id'].($ext?'.'.$ext:'').'"; filename*=UTF-8\'\''.rawurlencode($p['file_name']))

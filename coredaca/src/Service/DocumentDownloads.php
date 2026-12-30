@@ -129,12 +129,15 @@ class DocumentDownloads
         return $p&&(int)$p['token_expires_at']>=time()&&in_array($this->state($p),['available','active'],true)?$p:null;
     }
     /** Called after a valid upstream response, before sending bytes. Range/retry requests reuse this session. */
-    public function consume(string $code,string $token,int $customer): void
+    public function consume(string $code,string $token,int $customer): bool
     {
-        self::db()->transactional(function()use($code,$token,$customer){
+        // CakePHP treats false as a rollback. A valid retry commits without a second debit.
+        return (bool)self::db()->transactional(function()use($code,$token,$customer){
             $p=$this->owned($code,$customer,true);
             if(!$p||!hash_equals((string)$p['download_token'],$token)||(int)$p['token_expires_at']<time()||!in_array($this->state($p),['available','active'],true))throw new \InvalidArgumentException('Lượt tải không còn hiệu lực.');
-            if(empty($p['used_at']))self::db()->update('document_download_purchases',['used_at'=>time(),'token_expires_at'=>time()+self::RETRY_SECONDS,'updated_at'=>time()],['id'=>(int)$p['id']]);
+            if(!empty($p['used_at']))return 0;
+            self::db()->update('document_download_purchases',['used_at'=>time(),'token_expires_at'=>time()+self::RETRY_SECONDS,'updated_at'=>time()],['id'=>(int)$p['id']]);
+            return 1;
         });
     }
 }

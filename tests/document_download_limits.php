@@ -34,7 +34,8 @@ try{
     $file=['article_id'=>1,'file_index'=>0,'file_key'=>hash('sha256',$email),'file_name'=>'download-limit-fixture.pdf','file_url'=>'https://meduc.vn/cdn/media/download-limit-fixture.pdf'];
     $buy(1);$first=Credits::issue($cid,$file);$firstToken=basename($first['url']);
     downloadExpect(Credits::balance($cid)===1,'Issuing a ticket charged before a successful file response.');
-    Credits::consume($firstToken,$cid);Credits::consume($firstToken,$cid);
+    downloadExpect(Credits::consume($firstToken,$cid) === true, 'First use should generate a notification.');
+    downloadExpect(Credits::consume($firstToken,$cid) === false, 'Retry must not generate another notification.');
     downloadExpect(Credits::balance($cid)===0,'One-credit download or transfer retry charged incorrectly.');
     try{Credits::issue($cid,$file);throw new LogicException('A new click reused an exhausted one-credit ticket.');}catch(InvalidArgumentException $e){}
     $checks[]='one_credit_new_click_is_blocked_after_use_but_same_transfer_can_retry';
