@@ -263,6 +263,10 @@ class OrderController extends AppController {
         }
 
         $reference = is_string($params['ck'] ?? null) ? $params['ck'] : '';
+        if ($reference !== '' && \App\Service\SePay::enabled($quote['package']['course_type'])) {
+            $invoice = \App\Service\SePayCheckout::invoiceUrl($reference, (int)$customer['id'], $id);
+            if ($invoice) return $this->redirect($invoice);
+        }
         $registration = CoursePricing::paymentRegistration($this->request->getSession(), (int)$customer['id'], $quote, $reference);
         if (isset($registration['redirect'])) return $this->redirect($registration['redirect']);
 

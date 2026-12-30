@@ -110,7 +110,7 @@
         <p class="mpr-mobile-selection" data-mobile-selection hidden><strong>Môn đã chọn</strong><span></span></p>
       {/if}
     </section>
-    <p class="mpr-under-note">{if $list.course_type=='quiz'}Thời hạn bắt đầu khi admin xác nhận thanh toán. Mỗi gói áp dụng cho một môn.{elseif $list.course_type=='document'}Admin duyệt để cộng lượt. Mỗi tệp tải thành công dùng 1 lượt; số dư không hết hạn.{else}Chọn gói và các môn bạn cần để tiếp tục thanh toán.{/if}</p>
+    <p class="mpr-under-note">{if $list.course_type=='quiz'}Thời hạn bắt đầu khi MedUC xác nhận thanh toán. Mỗi gói áp dụng cho một môn.{elseif $list.course_type=='document'}Lượt tải được cộng sau khi xác nhận thanh toán. Mỗi tệp tải thành công dùng 1 lượt. Số dư không hết hạn.{else}Chọn gói và các môn bạn cần để tiếp tục thanh toán.{/if}</p>
     <script type="application/json" data-price-catalog>{$catalog_json}</script>
 
     <dialog class="mpr-dialog mpr-benefit-dialog" id="mpr-benefit-dialog" aria-labelledby="mpr-benefit-title">

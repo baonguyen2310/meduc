@@ -187,3 +187,14 @@ html[data-meduc-theme="light"] .mco{--co-bg:#fff;--co-panel:#fff;--co-soft:#f5f5
 html[data-meduc-theme="dark"] .mco .mco-package-ticket { background:#33243a; }
 html[data-meduc-theme="dark"] .mco-voucher-controls { background:#30233c; border-color:#594369; }
 html[data-meduc-theme="dark"] :is(.mco-voucher-label,.mco-voucher-disclosure) { color:#e1c4ff; }
+
+/* VietQR bank transfer */
+.mco [data-sepay] [hidden]{display:none!important}
+.mco .mco-sepay-status{color:var(--co-muted);font-size:13px;line-height:1.45;text-align:center}
+.mco .mco-sepay-status[data-state="waiting"]{color:#006c59;background:#e3f8ef;border-radius:9px;padding:8px 12px;font-weight:600}
+.mco .mco-sepay-status[data-state="error"]{color:var(--co-red)}
+.mco .mco-sepay-bank{font-size:12px;line-height:1.5;text-align:center;font-weight:600}
+.mco [data-sepay] .mco-transfer-ref>strong{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mco .mco-qr-image[data-sepay-image]{padding:0;background:white;border-radius:14px;overflow:hidden}
+.mco .mco-qr-image[data-sepay-image] img{display:block;height:auto;aspect-ratio:1}
+.mco [data-sepay-retry]{align-self:center}

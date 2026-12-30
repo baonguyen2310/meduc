@@ -1,5 +1,5 @@
 {include file='../Order/meduc_assets.tpl'}
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-downloads.js?v=20261207-journey" defer></script>
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-downloads.js?v=20261230-sepay" defer></script>
 <main class="mco mco-unified" data-document-payment="{$purchase_code|escape}">
   <div class="mco-shell">
     <nav class="mco-breadcrumb" aria-label="Đường dẫn"><a href="/tai-lieu-hoc-tap">Tài liệu học tập</a><span>/</span><span>Thanh toán</span></nav>
@@ -21,8 +21,8 @@
         <div class="mco-panel-heading"><h2>Tóm tắt đơn hàng</h2></div>
         {include file='../Order/meduc_costs.tpl' prices=['amount'=>0,'original'=>0,'discounts'=>[]]}
         {$order_info = ['total'=>9999,'debt'=>9999]}{$payment_reference = '—'}
-        <div class="mco-transfer-divider">{include file='../Order/meduc_payment.tpl' payment_purpose='document' allow_cod=false}</div>
-        <p class="mco-payment-note">Sau khi chuyển khoản, nhấn hoàn tất để MedUC kiểm tra và xác nhận thanh toán.</p>
+        <div class="mco-transfer-divider">{include file='../Order/meduc_payment.tpl' payment_purpose=$document_bank_purpose|default:'document' allow_cod=false}</div>
+        <p class="mco-payment-note" data-manual-transfer-note>Sau khi chuyển khoản, nhấn hoàn tất để MedUC kiểm tra và xác nhận thanh toán.</p>
         <button class="mco-button mco-button--primary mco-complete" type="submit" data-download-transfer>Hoàn tất thanh toán</button>
       </section></aside>
     </form>

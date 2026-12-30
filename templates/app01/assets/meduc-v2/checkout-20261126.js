@@ -4,7 +4,8 @@
  if(!page)return;
  let confirmation=null, confirmationReturn='/khoa-hoc';
  const paymentCatalogs=new Set(['/khoa-hoc','/khoa-chua-de','/trac-nghiem','/tai-lieu-hoc-tap','/sach-y-khoa']);
- window.MeducPaymentConfirmation={show({orderCode,returnUrl}){
+ window.MeducPaymentConfirmation={show({orderCode,returnUrl,paid=false,kind}){
+   if(confirmation?.dataset.paid==='yes' && !paid)return;
    confirmationReturn=paymentCatalogs.has(returnUrl)?returnUrl:'/khoa-hoc';
    if(!confirmation){
      confirmation=document.createElement('dialog');confirmation.className='mco-payment-confirmation';
@@ -14,6 +15,14 @@
      confirmation.querySelector('button').addEventListener('click',()=>location.assign(confirmationReturn));
      confirmation.addEventListener('cancel',event=>event.preventDefault());
      page.append(confirmation);
+   }
+   if(paid){
+     confirmation.dataset.paid='yes';
+     confirmation.querySelector('h2').textContent='Thanh toán thành công';
+     confirmation.querySelector('#mco-payment-confirmation-message').textContent=kind==='document'
+       ? 'Lượt tải đã được cộng vào tài khoản của bạn.'
+       : 'Bạn có thể làm đề thi ngay bây giờ.';
+     confirmation.querySelector('.mco-payment-confirmation-support').hidden=true;
    }
    confirmation.querySelector('[data-confirmation-order]').textContent=String(orderCode||'—');
    if(!confirmation.open)confirmation.showModal();
@@ -107,6 +116,11 @@
    url.searchParams.set('ck', reference);
    history.replaceState(history.state, '', url);
 
+   page.addEventListener('meduc:purchase-recorded', () => {
+     try { sessionStorage.removeItem(quoteKey); } catch (_) {}
+     const cart = window.MeducCourseCart;
+     if (cart) cart.set(form.dataset.listId, (cart.get(form.dataset.listId) || []).filter(id => !context.courseIds.includes(id)));
+   });
    let savedVoucherOptions;
    try {
      const saved = JSON.parse(sessionStorage.getItem(quoteKey));
@@ -118,10 +132,17 @@
    } catch (_) {}
    let busy = false, completed = false, payload = null, draft = null;
    const editor = voucher.panel(form.querySelector('[data-package-voucher-panel]'), (quote, pending, fields) => {
+     if (window.MeducSePay?.locked()) return;
      payload = quote && !pending ? fields : null;
      submit.disabled = busy || completed || !payload;
      transferHelp.textContent = pending ? 'Đang cập nhật số tiền chuyển khoản…'
        : (quote ? transferInstructions : 'Kiểm tra lại ưu đãi trước khi chuyển khoản.');
+     if (form.querySelector('[data-sepay]') && !window.MeducSePay) {
+       submit.disabled = true;
+       showError('Chưa tải được mã QR. Vui lòng tải lại trang.');
+       return;
+     }
+     window.MeducSePay?.update(payload ? {source:'package', reference, expected:quote.total, ...payload} : null);
      if (!quote || pending) return;
      try { sessionStorage.setItem(quoteKey, JSON.stringify(fields)); } catch (_) {}
      if (!busy) showError('');

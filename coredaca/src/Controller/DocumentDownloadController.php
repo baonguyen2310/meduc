@@ -78,6 +78,7 @@ class DocumentDownloadController extends AppController
         if(!is_string($code)||!preg_match('/^[a-f0-9]{32}$/',$code))return $this->response->withStatus(404)->withStringBody('Không tìm thấy lượt tải.');
         $customer=$this->customer();
         if($customer&&!(new DocumentDownloads(LANGUAGE))->owned($code,(int)$customer['id'])&&!CommercePurchases::owned($code,(int)$customer['id']))return $this->response->withStatus(404)->withStringBody('Không tìm thấy lượt tải.');
+        $this->set('document_bank_purpose', $customer && !CommercePurchases::owned($code,(int)$customer['id']) ? 'document_legacy' : 'document');
         $this->set('purchase_code',$code);$this->set('title_for_layout','Mua lượt tải tài liệu | MedUC');
         $this->set('data_init',['device'=>DEVICE,'member'=>$this->request->getSession()->read(MEMBER)?:[],'template'=>['code'=>CODE_TEMPLATE,'url'=>URL_TEMPLATE]]);
         $this->viewBuilder()->setLayout('course_pricing');
@@ -104,7 +105,7 @@ class DocumentDownloadController extends AppController
                 CommercePurchases::db()->transactional(function()use($new,$customer){
                     $p=CommercePurchases::get((int)$new['order_id'],true);
                     if($p['order_status']===CANCEL||$p['order_deleted'])throw new \InvalidArgumentException('Đơn hàng đã huỷ.');
-                    if($p['reported_at'])return;
+                    if($p['reported_at'] || $p['approved_at'] || CommercePurchases::paid($p))return;
                     CheckoutContact::save((int)$p['order_id'],$customer,$this->request->getData());
                     $result=$this->loadComponent('Admin.Payment')->savePayment(['foreign_id'=>$p['order_id'],'foreign_type'=>ORDER,'object_type'=>CUSTOMER,'object_id'=>$customer['id'],'type'=>1,'amount'=>$p['amount'],'payment_method'=>BANK,'reference'=>$p['order_code'],'status'=>2]);
                     if(($result[CODE]??null)!==SUCCESS)throw new \RuntimeException('Chưa lưu được giao dịch.');

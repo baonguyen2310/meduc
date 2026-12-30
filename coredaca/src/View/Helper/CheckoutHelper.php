@@ -7,6 +7,8 @@ use App\Lib\BookCheckout;
 use App\Service\CoursePricing;
 use App\Service\OrderDiscounts;
 use App\Service\ShopOrders;
+use App\Service\CommercePurchases;
+use App\Service\SePay;
 
 class CheckoutHelper extends Helper
 {
@@ -51,7 +53,19 @@ class CheckoutHelper extends Helper
     }
     public function bank(string $purpose = 'course', array $order = []): array
     {
-        if (in_array($purpose, ['book', 'document', 'quiz'], true) ||
+        $kind = $purpose;
+        if ($purpose === 'order' && !empty($order['id']) && SePay::config()['scope']) {
+            $purchase = CommercePurchases::get((int)$order['id']);
+            $kind = $purchase['kind'] ?? '';
+        }
+        if (SePay::enabled($kind)) {
+            return [
+                'sepay'=>true, 'bank_name'=>'VietinBank', 'account_number'=>SePay::ACCOUNT,
+                'account_holder'=>SePay::HOLDER, 'qr_compact'=>true, 'qr_download'=>'MedUC-VietQR.png',
+                'show_momo'=>false
+            ];
+        }
+        if (in_array($purpose, ['book', 'document', 'document_legacy', 'quiz'], true) ||
             ($purpose === 'order' && $this->isBookstoreOrder($order))) {
             return [
                 'bank_name' => 'VietinBank',

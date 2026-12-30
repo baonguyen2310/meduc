@@ -10,6 +10,7 @@ $routes->setRouteClass(DashedRoute::class);
 
 
 // webhooks 
+$routes->post('/webhooks/sepay', ['controller'=>'SePay', 'action'=>'webhook']);
 $routes->connect('/payment/webhooks/:code', ['controller' => 'Payment', 'action' => 'webhooks'], ['pass' => ['code']]);
 $routes->connect('/shipping/webhooks/:code', ['controller' => 'Shipping', 'action' => 'webhooks'], ['pass' => ['code']]);
 $routes->connect('/order-cartid', ['controller' => 'Contact', 'action' => 'getInfo']);
@@ -23,6 +24,9 @@ $routes->scope('/', function (RouteBuilder $builder) {
     $builder->get('/phien/ma-csrf', ['controller' => 'CsrfToken', 'action' => 'current']);
     $builder->connect('/duyet-thanh-toan/:code/:signature', ['controller'=>'PurchaseApproval','action'=>'review'], ['pass'=>['code','signature'],'code'=>'[a-f0-9]{32}','signature'=>'[a-f0-9]{64}']);
     $builder->connect('/document-download/start-credit', ['controller'=>'DocumentDownload','action'=>'startCredit']);
+    $builder->post('/checkout/sepay/prepare', ['controller'=>'SePay', 'action'=>'prepare']);
+    $builder->get('/checkout/sepay/status', ['controller'=>'SePay', 'action'=>'status']);
+    $builder->post('/checkout/sepay/report', ['controller'=>'SePay', 'action'=>'report']);
     $builder->connect('/checkout/customer', ['controller'=>'Checkout','action'=>'customer']);
     $builder->connect('/uu-dai/xem-truoc', ['controller'=>'Voucher','action'=>'preview']);
     $builder->get('/uu-dai/danh-sach', ['controller'=>'Voucher','action'=>'catalog']);

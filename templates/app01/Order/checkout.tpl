@@ -10,7 +10,7 @@
       {include file='./meduc_package_checkout.tpl'}
     {else}
       {$prices = $this->Checkout->prices($order_info, $checkout_customer_id|default:0)}
-      <form class="mco-layout" data-order-payment-form data-payment-return="{$this->Checkout->paymentCatalog($order_info)|escape}">
+      <form class="mco-layout" data-order-payment-form data-amount="{$prices.amount|intval}" data-payment-return="{$this->Checkout->paymentCatalog($order_info)|escape}">
         <div class="mco-main">
           <section class="mco-panel"><div class="mco-panel-heading"><h2>Thông tin của bạn</h2></div>{$this->element('../Order/meduc_contact', ['shipping_contact'=>false])}</section>
           <section class="mco-panel"><div class="mco-panel-heading"><h2>Sản phẩm đã chọn</h2><a href="/bang-bao-gia">Chọn thêm</a></div>
@@ -26,7 +26,7 @@
           {include file='./meduc_costs.tpl'}
           <div class="mco-transfer-divider"><p class="mco-order-code">Mã đơn <strong>{$order_info.code|escape}</strong></p></div>
           {$this->element('../Order/meduc_payment', ['payment_reference'=>$order_info.code, 'payment_purpose'=>'order', 'order_info'=>$order_info, 'allow_cod'=>false])}
-          <p class="mco-payment-note">Sau khi chuyển khoản, nhấn hoàn tất để MedUC kiểm tra và xác nhận thanh toán.</p>
+          <p class="mco-payment-note" data-manual-transfer-note>Sau khi chuyển khoản, nhấn hoàn tất để MedUC kiểm tra và xác nhận thanh toán.</p>
           <p class="mco-error" data-order-payment-error role="alert" hidden></p>
           <button type="submit" class="mco-button mco-button--primary mco-complete">Hoàn tất thanh toán</button>
         </section></aside>

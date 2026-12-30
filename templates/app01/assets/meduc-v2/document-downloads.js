@@ -138,7 +138,7 @@
       priceDialog = document.createElement('dialog');
       priceDialog.className = 'mds-price-dialog';
       priceDialog.setAttribute('aria-labelledby', 'mds-price-title');
-      priceDialog.innerHTML = '<button type="button" class="mds-price-close" aria-label="Đóng bảng giá">×</button><p class="mds-price-kicker">MEDUC / BẢNG GIÁ TÀI LIỆU</p><h2 id="mds-price-title">Chọn gói lượt tải.</h2><p data-offer-file></p><p class="mds-wallet" data-credit-balance></p><div class="mds-credit-plans" data-credit-plans></div><p class="mds-credit-note">Admin xác nhận thanh toán để cộng lượt. Lượt dùng chung cho mọi tài liệu và không hết hạn.</p>';
+      priceDialog.innerHTML = '<button type="button" class="mds-price-close" aria-label="Đóng bảng giá">×</button><p class="mds-price-kicker">MEDUC / BẢNG GIÁ TÀI LIỆU</p><h2 id="mds-price-title">Chọn gói lượt tải.</h2><p data-offer-file></p><p class="mds-wallet" data-credit-balance></p><div class="mds-credit-plans" data-credit-plans></div><p class="mds-credit-note">Lượt tải được cộng sau khi xác nhận thanh toán. Lượt dùng chung cho mọi tài liệu và không hết hạn.</p>';
       document.body.append(priceDialog);
       const close = () => { priceDialog.close(); offerOpener?.focus({preventScroll:true}); };
       priceDialog.querySelector('.mds-price-close').addEventListener('click', close);
@@ -183,18 +183,18 @@
       showPlans(file, current, trigger);
     } catch (error) { message(error.message, true); }
   }
-  let paymentData = null;
+  let paymentData = null, preparedOrder = null;
   const labels = {pending:'Chờ thanh toán',available:'Đã thanh toán · Sẵn sàng tải',active:'Đã mở lượt tải',used:'Lượt tải đã sử dụng',cancelled:'Đơn đã huỷ',revoked:'Thanh toán không còn hiệu lực'};
   function paintPayment(data) {
     paymentData = data;
     query('[data-download-login]').hidden = true; query('[data-download-private]').hidden = false;
-    window.MeducCheckout?.fill(payment,data.contact||{});
+    if (!window.MeducSePay || preparedOrder !== data.order_code) window.MeducCheckout?.fill(payment,data.contact||{});
     payment.querySelectorAll('[data-checkout-contact] input').forEach(input=>{input.readOnly=input.name==='email'||data.reported||data.state!=='pending';});
     query('[data-download-title]').textContent = data.document_title;
     query('[data-download-filename]').textContent = data.file_name;
     query('[data-download-order]').textContent = data.order_code;
     query('[data-download-state]').textContent = data.state === 'pending' && data.reported ? 'Chờ MedUC xác nhận' : labels[data.state];
-    query('[data-payment-reference]').textContent = data.order_code;
+    if (!window.MeducSePay) query('[data-payment-reference]').textContent = data.order_code;
     query('[data-download-back]').href = data.document_url + '?tiep-tuc=1#document-reader';
     const ready = ['available','active'].includes(data.state);
     const credits=data.mode==='credits';
@@ -206,8 +206,16 @@
     query('.mds-invoice').classList.toggle('is-ready', ready);
     query('[data-download-qr]').hidden = data.state !== 'pending';
     const transfer = query('[data-download-transfer]');
-    transfer.disabled = data.reported || busy;
+    if (window.MeducSePay && data.state === 'pending' && preparedOrder !== data.order_code) {
+      preparedOrder = data.order_code;
+      window.MeducSePay.update({source:'order', code:data.order_code, reference:data.order_code, expected:data.amount});
+    }
+    transfer.disabled = data.reported || busy || (window.MeducSePay && !window.MeducSePay.ready());
     transfer.textContent = data.reported ? 'Đang chờ xác nhận' : 'Hoàn tất thanh toán';
+    if (window.MeducSePay && data.state === 'pending') {
+      message(data.reported ? 'MedUC đang kiểm tra chuyển khoản của bạn.' : 'Quét mã QR để thanh toán '+money(data.amount)+'. Lượt tải sẽ tự động được cộng khi MedUC nhận đủ tiền.');
+      return;
+    }
     message(data.state === 'pending' ? data.reported ? 'Đã nhận thông báo chuyển khoản. MedUC sẽ kiểm tra và mở lượt tải sau khi xác nhận.' : 'Chuyển khoản '+money(data.amount)+' với đúng mã đơn, rồi bấm “Hoàn tất thanh toán”.' : ready ? credits?`Đã cộng ${data.credit_count} lượt tải. Số dư của bạn: ${data.balance} lượt.`:'Thanh toán đã được xác nhận. Bạn có thể tải đúng tệp đã mua.' : data.state === 'used' ? 'Lượt tải này đã sử dụng và hết thời gian thử lại. Về tài liệu để mua lượt mới.' : 'Lượt tải này hiện không khả dụng.', ['cancelled','revoked'].includes(data.state));
   }
   async function refreshPayment(quiet = false) {
@@ -249,12 +257,15 @@
       catch(error){if(error.status===401){query('[data-download-private]').hidden=true;authenticate(start,'payment');}else message(error.message,true);}
       finally{busy=false;start.disabled=false;}
     });
+    payment.addEventListener('meduc:paid', () => refreshPayment(true));
     refreshPayment();
-    setInterval(() => { if (!document.hidden && !busy && paymentData?.state === 'pending') refreshPayment(true); }, 5000);
+    setInterval(() => { if (!document.hidden && !busy && paymentData?.state === 'pending' && (!window.MeducSePay || paymentData.reported)) refreshPayment(true); }, 5000);
   }
   window.addEventListener('meduc:authenticated', async () => {
     const intent = loginIntent; loginIntent = null;
-    if (!detail) refreshPayment();
+    // The signed-in page also identifies legacy, single-file invoices which use the static QR.
+    if (payment && window.MeducSePay) location.reload();
+    else if (!detail) refreshPayment();
     else if (intent) buy(intent.index, intent.trigger, intent.packageId);
     else refreshDetail().catch((error) => message(error.message, true));
   });
