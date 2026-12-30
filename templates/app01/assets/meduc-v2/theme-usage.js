@@ -2,9 +2,8 @@
 (() => {
   'use strict';
   const root = document.documentElement, api = window.meducTheme;
-  const csrf = root.getAttribute('csrf-token');
-  if (!csrf || !api || !document.getElementById('meduc-header')) return;
-  let queue = [], running = false, generation = 0, revision = 0, lastSent = 0, retryTimer;
+  if (!api || !document.getElementById('meduc-header')) return;
+  let queue = [], running = false, generation = 0, revision = 0, lastSent = 0;
   function eventId() {
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
@@ -21,7 +20,7 @@
   }
   async function drain() {
     if (running) return;
-    clearTimeout(retryTimer); running = true;
+    running = true;
     try {
       while (queue.length) {
         const job = queue.shift();
@@ -31,12 +30,9 @@
         if (job.eventId) body.event_id = job.eventId;
         if (api.legacyTheme) body.legacy_theme = api.legacyTheme;
         try {
-          const response = await fetch('/theme-usage/record', {
-            method:'POST', credentials:'same-origin', cache:'no-store', keepalive:true,
-            headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8', 'X-CSRF-Token':csrf, 'X-Requested-With':'XMLHttpRequest'},
-            body:new URLSearchParams(body).toString()
-          });
+          const response = await window.meducCsrf.post('/theme-usage/record', body);
           if (job.generation !== generation) continue;
+          if (response.status === 204) continue;
           if (response.status === 409) {
             generation++; queue = [{mode:'sync', theme:browserTheme(), generation, revision}]; continue;
           }
@@ -50,8 +46,8 @@
           if (job.revision === revision) api.apply(state.theme);
         } catch (_) {
           if (job.generation === generation) {
-            queue.unshift(job);
-            retryTimer = setTimeout(drain, 5000);
+            // A failed observation is disposable. Save an explicit switch for the next active event.
+            if (job.mode === 'change') queue.unshift(job);
             break;
           }
         }
@@ -59,7 +55,7 @@
     } finally { running = false; }
   }
   function sync(force = false) {
-    if (document.hidden || (!force && Date.now() - lastSent < 60000)) return;
+    if (document.hidden || (!force && !queue.length && Date.now() - lastSent < 60000)) return;
     if (!queue.some(job => job.mode === 'sync' && job.generation === generation)) queue.push({mode:'sync', theme:browserTheme(), generation, revision});
     drain();
   }
@@ -78,6 +74,7 @@
   });
   window.addEventListener('focus', () => sync());
   window.addEventListener('pageshow', () => sync());
+  window.addEventListener('online', () => sync(true));
   document.addEventListener('visibilitychange', () => sync());
   sync(true);
 })();

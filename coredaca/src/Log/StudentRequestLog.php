@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Log;
 
 use App\Service\MemberRemember;
-use Cake\Http\Exception\HttpException;
 use Cake\Http\Exception\InvalidCsrfTokenException;
 use Cake\Http\ServerRequest;
 use Cake\Log\Engine\FileLog;
@@ -66,7 +65,8 @@ final class StudentRequestLog
     public function recordException(ServerRequestInterface $request, Throwable $error): void
     {
         $request = $this->routedRequest($request);
-        $code = $error instanceof HttpException ? (int)$error->getCode() : 500;
+        // Match Cake's renderer, which also honors statuses on exceptions such as MissingControllerException.
+        $code = (int)$error->getCode();
         $this->originalStatus = $code >= 400 && $code <= 599 ? $code : 500;
         $reason = $error instanceof InvalidCsrfTokenException ? $this->csrfReason($request, $error) : 'unhandled_exception';
         $this->markFailure($reason, $error);

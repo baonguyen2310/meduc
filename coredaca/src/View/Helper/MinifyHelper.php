@@ -22,10 +22,12 @@ class MinifyHelper extends Helper
         if(empty($files) || !is_array($files) || !in_array($ext, ['css', 'js'])) return $result;
         $mode = !empty($params['mode']) ? $params['mode'] : null;
         $lazy = !empty($params['lazy']) ? true : false;
+        $version = (string)($params['version'] ?? '');
         // load file origin if website in develop mode
         if(WEBSITE_MODE == DEVELOP || $mode == DEVELOP){
             foreach($files as $url_file){
                 if($ext == 'js'){
+                    if ($version !== '') $url_file .= '?v=' . rawurlencode($version);
                     $result .= '<script src="'. $url_file .'" type="text/javascript"></script>' . "\n";
                 }else{
                     $result .= '<link href="'. $url_file .'" rel="stylesheet" type="text/css" />' . "\n";
@@ -44,7 +46,8 @@ class MinifyHelper extends Helper
         // Hết Nếu là css thì không minify
 
         // if file cache not exist -> combine minify
-        $file_name = Security::hash(implode('_', $files), 'md5', false) . '.' . $ext;
+        $cache_key = implode('_', $files) . ($version !== '' ? '_' . $version : '');
+        $file_name = Security::hash($cache_key, 'md5', false) . '.' . $ext;
         $dir_file = CACHE . 'minify' . DS . $file_name;
         $file_cache = new File($dir_file);
 

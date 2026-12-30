@@ -902,7 +902,7 @@
     if (attempt === active) { render(); reveal(); }
     updateStartButtons();
   }
-  function save(attempt) {
+  async function save(attempt) {
     if (!memberId) return;
     const total = attempt.quiz.questions.length;
     const correct = correctCount(attempt);
@@ -937,19 +937,18 @@
       }
       if (view === "history" && selected && selected.id === attempt.quiz.id) openHistory(selected);
     };
-    if (window.nhMain && typeof window.nhMain.callAjax === "function") {
-      window.nhMain.callAjax({ async: true, url: "/quizs-answer/add", data })
-        .done((response, status, xhr) => {
-          let result = response;
-          if (typeof result === "string") { try { result = JSON.parse(result); } catch (error) { result = null; } }
-          if (result && result.code === "success") done("Đã lưu vào lịch sử làm bài của bạn.", Number(result.data && result.data.id) || 0);
-          else done(withSupportCode(
-            `Chưa lưu được kết quả${result && result.message ? `: ${result.message}` : "."} Bạn vẫn xem được lời giải bên dưới.`,
-            result?.request_id || xhr?.getResponseHeader("X-Request-ID"),
-          ));
-        })
-        .fail((xhr) => done(withSupportCode("Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới.", xhr?.getResponseHeader("X-Request-ID"))));
-    } else {
+    try {
+      const response = await window.meducCsrf.post("/quizs-answer/add", data);
+      const result = await response.json().catch(() => null);
+      if (response.ok && result?.code === "success") {
+        done("Đã lưu vào lịch sử làm bài của bạn.", Number(result.data?.id) || 0);
+        return;
+      }
+      done(withSupportCode(
+        `Chưa lưu được kết quả${result?.message ? `: ${result.message}` : "."} Bạn vẫn xem được lời giải bên dưới.`,
+        result?.request_id || response.headers.get("X-Request-ID"),
+      ));
+    } catch (error) {
       done("Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới.");
     }
   }
@@ -1005,14 +1004,9 @@
 
   async function fetchQuiz(id, { start = false, savedId = 0 } = {}) {
     const query = savedId ? `?luot=${savedId}` : "";
-    const headers = { Accept: "application/json" };
-    if (start) {
-      headers["X-CSRF-Token"] = document.documentElement.getAttribute("csrf-token") || "";
-      headers["X-Requested-With"] = "XMLHttpRequest";
-    }
-    const response = await fetch(`/khoa-hoc/bai-tap/${productId}/${id}${query}`, {
-      method: start ? "POST" : "GET", credentials: "same-origin", headers,
-    });
+    const path = `/khoa-hoc/bai-tap/${productId}/${id}${query}`;
+    const response = start ? await window.meducCsrf.post(path)
+      : await fetch(path, {credentials: "same-origin", headers: {Accept: "application/json"}});
     const body = await response.json().catch(() => null);
     if (!response.ok || !body || body.code !== "success" || !body.data) {
       const error=new Error(withSupportCode((body && body.message) || "Chưa tải được bài tập.", response.headers.get("X-Request-ID")));

@@ -148,12 +148,13 @@
       if (!modal.classList.contains("show")) openAuth("profile");
       else showView("profile", true);
     }
-    const accountRequest = (url, data = {}) => new Promise((resolve, reject) => {
-      nhMain.callAjax({url, data}).done((response) => {
-        if (response?.code === "success") resolve(response);
-        else reject(new Error(response?.message || "Không thể thực hiện. Vui lòng thử lại."));
-      }).fail(() => reject(new Error("Không thể kết nối. Vui lòng thử lại.")));
-    });
+    async function accountRequest(url, data = {}) {
+      const response = await window.meducCsrf.post(url, data).catch(() => null);
+      if (!response) throw new Error("Không thể kết nối. Vui lòng thử lại.");
+      const result = await response.json().catch(() => null);
+      if (response.ok && result?.code === "success") return result;
+      throw new Error(result?.message || "Không thể thực hiện. Vui lòng thử lại.");
+    }
     function googleStatus(message) {
       document.querySelectorAll("[data-ma-google-status]").forEach((element) => {
         element.textContent = message || "";

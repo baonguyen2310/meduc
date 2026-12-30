@@ -16,16 +16,16 @@ declare(strict_types=1);
  */
 namespace App\Controller;
 
-use Cake\Event\EventInterface;
+use Cake\Controller\Controller;
 use Cake\Core\Configure;
-use Cake\Core\Configure\Engine\PhpConfig;
+use Cake\Event\EventInterface;
 
 /**
  * Error Handling Controller
  *
- * Controller used by ExceptionRenderer to render error responses.
+ * Render errors without loading the normal storefront or its database dependencies.
  */
-class ErrorController extends AppController
+class ErrorController extends Controller
 {
     /**
      * Initialization hook method.
@@ -35,16 +35,6 @@ class ErrorController extends AppController
     public function initialize(): void
     {
         $this->loadComponent('RequestHandler');
-    }
-
-    /**
-     * beforeFilter callback.
-     *
-     * @param \Cake\Event\EventInterface $event Event.
-     * @return \Cake\Http\Response|null|void
-     */
-    public function beforeFilter(EventInterface $event)
-    {        
     }
 
     /**
@@ -60,17 +50,7 @@ class ErrorController extends AppController
             return $this->redirect(ADMIN_PATH . '/404');
         }
 
-        Configure::write('App.paths.templates', ROOT . DS . 'templates' . DS);
-        parent::beforeRender($event);
-    }
-
-    /**
-     * afterFilter callback.
-     *
-     * @param \Cake\Event\EventInterface $event Event.
-     * @return \Cake\Http\Response|null|void
-     */
-    public function afterFilter(EventInterface $event)
-    {
+        Configure::write('App.paths.templates', [ROOT . DS . 'templates' . DS]);
+        $this->viewBuilder()->setTemplatePath('Error');
     }
 }

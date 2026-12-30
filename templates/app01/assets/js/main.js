@@ -871,7 +871,7 @@ var nhMain = {
 
 			// load embed content
 			nhMain.callAjax({
-	    		async: false,
+				type: 'GET',
 	    		dataType: 'html',
 				url: '/social/load-sdk/' + type,
 			}).done(function(response) {

@@ -96,17 +96,15 @@ var nhMember = {
 
 			  	formElement.on('click', '[nh-btn-action="submit"]', function(e){
 			  		e.preventDefault();
-			  		if (!validator.form()) return false;
+						var submit = this;
+						if (submit.disabled || !validator.form()) return false;
 
 		  			nhMain.reCaptcha.check(function(token){
 		  				var formData = formElement.serialize();
 						if(token != null){
 		  					formData = formData + '&'+ _TOKEN_RECAPTCHA +'=' + token;
 		  				}
-						nhMain.callAjax({
-							url: formElement.attr('action'),
-							data: formData
-						}).done(function(response) {
+						var handleResponse = function(response) {
 							if (window.meducAuth && window.meducAuth.handleResponse('login', formElement[0], response)) return;
 						   	var code = typeof(response.code) != _UNDEFINED ? response.code : _ERROR;
 				        	var message = typeof(response.message) != _UNDEFINED ? response.message : '';
@@ -130,6 +128,28 @@ var nhMember = {
 				            } else {
 				            	nhMain.showAlert(_ERROR, message);
 				            }
+						};
+
+						var url = formElement.attr('action');
+						if (!window.meducCsrf) {
+							nhMain.callAjax({url: url, data: formData}).done(handleResponse);
+							return;
+						}
+						if (submit.disabled) return;
+
+						submit.disabled = true;
+						formElement.attr('aria-busy', 'true').find('.ma-status').prop('hidden', true);
+						var connectionError = {code: _ERROR, message: 'Không thể kết nối. Vui lòng thử lại.'};
+						window.meducCsrf.post(url, formData).then(async function(response) {
+							var result = await response.json().catch(function() { return null; });
+							if (response.ok) return result || connectionError;
+							var support = response.headers.get('X-Request-ID');
+							var message = result && result.message ? result.message : connectionError.message;
+							if (/^[a-f0-9]{16}$/.test(support || '')) message += ' Mã hỗ trợ ' + support + '.';
+							return {code: _ERROR, message: message};
+						}, function() { return connectionError; }).then(handleResponse).finally(function() {
+							submit.disabled = false;
+							formElement.removeAttr('aria-busy');
 						});
 		  			});					
 				});

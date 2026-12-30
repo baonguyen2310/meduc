@@ -57,5 +57,5 @@
 	"/templates/{CODE_TEMPLATE}/assets/js/webviewer.min.js",
 	"/templates/{CODE_TEMPLATE}/assets/js/custom.js",
 	"/templates/{CODE_TEMPLATE}/assets/js/cart-custom.js"
-], 'js')}
+], 'js', ['version' => '20261230-session-recovery'])}
 <script src="/templates/{CODE_TEMPLATE}/assets/js/contact.js?v=20261112-unified-confirmation" defer></script>

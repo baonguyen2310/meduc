@@ -51,14 +51,7 @@
   }
 
   async function request(path, data, keepalive = false) {
-    const response = await fetch(path, {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive,
-      headers: {
-        'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-Token': root.getAttribute('csrf-token') || '',
-      },
-      body: new URLSearchParams(data),
-    });
+    const response = await window.meducCsrf.post(path, data, {keepalive});
     const result = await response.json();
     if (!response.ok || result.code !== 'success') {
       const error = new Error(result.message || 'Vui lòng thử lại.');

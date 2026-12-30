@@ -31,8 +31,12 @@ if (Configure::read('debug')) :
 $this->end();
 endif;
 ?>
-<h2><?= h($message) ?></h2>
-<p class="error">
-    <strong><?= __d('cake', 'Error') ?>: </strong>
-    <?= __d('cake', 'The requested address {0} was not found on this server.', "<strong>'{$url}'</strong>") ?>
-</p>
+<?php if ($error instanceof \Cake\Http\Exception\InvalidCsrfTokenException): ?>
+    <h1>Phiên bảo mật đã thay đổi</h1>
+    <p>Bạn tải lại trang rồi thực hiện lại thao tác nhé.</p>
+<?php elseif ((int)$code === 404): ?>
+    <h1>Không tìm thấy trang</h1>
+    <p>Bạn kiểm tra lại đường dẫn hoặc quay về trang chủ.</p>
+<?php else: ?>
+    <h1><?= h($message) ?></h1>
+<?php endif; ?>
