@@ -192,7 +192,7 @@
     {/if}
     
 
-    {$this->element('layout/js', [], $this->Setting->getConfigCacheView('js-20261230-session-recovery', {LAYOUT}))}
+    {$this->element('layout/js', [], $this->Setting->getConfigCacheView('js-20261230-optional-elements', {LAYOUT}))}
 
 
     {if !empty($embed_code.bottom_body) && empty($embed_code.time_delay)}
