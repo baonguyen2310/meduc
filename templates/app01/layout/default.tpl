@@ -89,7 +89,7 @@
     {/if}
 
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.css?v=20261022-8" rel="stylesheet">
-    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.js?v=20261230-discovery" defer></script>
+    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.js?v=20261230-discovery2" defer></script>
     <script src="/bang-bao-gia/lien-ket.js" defer></script>
 
     {* The sign-in dialog is present on every page, so its styles are shared. *}
@@ -157,7 +157,7 @@
         {$this->element('course/recommendation_cards', ['recommendations' => $featured_courses, 'section_id' => 'featured-courses'])}
     {/if}
     {if !empty($related_learning)}
-        <script defer src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/related-courses.js?v=20261230-inline"></script>
+        <script defer src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/related-courses.js?v=20261230-inline2"></script>
         {$this->element('course/related_learning', ['rows' => $related_learning])}
     {/if}
 

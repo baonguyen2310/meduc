@@ -96,6 +96,9 @@ class ProductHelper extends Helper
             }
             if ($selected) {
                 $row['cards'] = $selected;
+                if ($kind === 'knowledge') {
+                    $row['match_count'] = count(array_intersect(array_column($selected, 'id'), $row['matched_ids']));
+                }
                 $rows[] = $row;
             }
         }
@@ -112,16 +115,21 @@ class ProductHelper extends Helper
     {
         $picks = $this->getContentCourseRecommendations($title, $subjects, $configured);
         $ids = array_column($picks['courses'], 'id');
-        foreach ($this->courseRecommendations()->catalog() as $course) {
-            if ($course['kind'] === 'knowledge') $ids[] = $course['id'];
+        if (count($ids) < 2) {
+            $topical = $this->courseRecommendations()->forContent($title, $subjects);
+            $ids = array_unique(array_merge($ids, array_column($topical['courses'], 'id')));
         }
-        $offers = \App\Service\CoursePricing::startingOffers($ids);
-        $ids = array_slice(array_intersect(array_unique($ids), array_keys($offers)), 0, 3);
+        if (count($ids) < 2) {
+            $featured = $this->courseRecommendations()->featured();
+            $ids = array_unique(array_merge($ids, array_column($featured['courses'], 'id')));
+        }
+        $ids = array_slice($ids, 0, 3);
         if (!$ids) return [];
+        $offers = \App\Service\CoursePricing::startingOffers($ids);
         $cards = $this->publicCourseCatalogCards($ids, 'knowledge', LANGUAGE);
         $result = [];
         foreach ($ids as $id) {
-            if (isset($cards[$id])) $result[] = ['entry_offer' => $offers[$id]] + $cards[$id];
+            if (isset($cards[$id])) $result[] = ['entry_offer' => $offers[$id] ?? null] + $cards[$id];
         }
         return $result;
     }

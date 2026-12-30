@@ -61,6 +61,7 @@
     const params = new URLSearchParams(location.search);
     const boardId = Number(params.get('bang_gia')), packageId = Number(params.get('goi'));
     const requested = config.boards.find(b => b.id === boardId && b.packages.some(p => p.id === packageId));
+    const deferStudy = requested?.kind === 'knowledge' && params.get('giu_thuong') === '1';
     if (requested) api.activate(boardId, packageId);
     let board = null, pack = null, banner = null, alert = null, counter = null, detailButton = null;
     const controls = new Map();
@@ -79,7 +80,7 @@
     function update() {
       const active = api.active();
       if (!active || !board || active.list !== board.id || active.pack !== pack.id) {
-        if (banner) {const url=new URL(location.href);url.searchParams.delete('bang_gia');url.searchParams.delete('goi');history.replaceState(null,'',url.pathname+url.search+url.hash);location.reload();}
+        if (banner) {const url=new URL(location.href);url.searchParams.delete('bang_gia');url.searchParams.delete('goi');url.searchParams.delete('giu_thuong');history.replaceState(null,'',url.pathname+url.search+url.hash);location.reload();}
         return;
       }
       const ids = selection();
@@ -108,8 +109,8 @@
       alert = document.createElement('p');alert.className = 'mpc-error';alert.setAttribute('role','status');copy.append(alert);
       const actions = document.createElement('div');actions.className = 'mpc-actions';
       if (detailId) { detailButton=document.createElement('button');detailButton.type='button';detailButton.className='mpc-select';detailButton.addEventListener('click',()=>toggle(detailId));actions.append(detailButton); }
-      const back=document.createElement('a');back.href=`/bang-bao-gia/${board.slug}?goi=${pack.id}`;back.textContent='Về bảng giá →';back.className='mpc-back';actions.append(back);
-      const close=document.createElement('button');close.type='button';close.className='mpc-close';close.textContent='×';close.setAttribute('aria-label','Thoát chọn gói, giữ các môn đã chọn');close.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.delete('bang_gia');url.searchParams.delete('goi');history.replaceState(null,'',url.pathname+url.search+url.hash);api.stop();});actions.append(close);
+      const back=document.createElement('a');back.href=`/bang-bao-gia/${board.slug}?goi=${pack.id}${deferStudy ? '&giu_thuong=1' : ''}`;back.textContent='Về bảng giá →';back.className='mpc-back';actions.append(back);
+      const close=document.createElement('button');close.type='button';close.className='mpc-close';close.textContent='×';close.setAttribute('aria-label','Thoát chọn gói, giữ các môn đã chọn');close.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.delete('bang_gia');url.searchParams.delete('goi');url.searchParams.delete('giu_thuong');history.replaceState(null,'',url.pathname+url.search+url.hash);api.stop();});actions.append(close);
       banner.append(copy,actions);document.body.append(banner);document.body.classList.add('mpc-has-cart');
       if (matchingCatalog) {
         const addCourseControl = card => {
@@ -120,6 +121,7 @@
             if (target.origin !== location.origin) continue;
             target.searchParams.set('bang_gia', board.id);
             target.searchParams.set('goi', pack.id);
+            if (deferStudy) target.searchParams.set('giu_thuong', '1');
             link.href = target.href;
           }
           const old = card.querySelector('.mcl-register');

@@ -18,10 +18,14 @@
     } else if (kind !== 'document' && resume && String(cart?.packageId(listId)) === resume) {
       chosen = (cart.get(listId) || []).filter(id => byId.has(id));
       selectedId = resume;
+      if (kind === 'knowledge' && url.searchParams.get('giu_thuong') === '1') {
+        page.setAttribute('data-save-study', '');
+      }
     }
     if (page.dataset.from || resume) {
       url.searchParams.delete('mon');
       url.searchParams.delete('goi');
+      url.searchParams.delete('giu_thuong');
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     const plans = new Map([...page.querySelectorAll('[data-package]')].map(el => {
@@ -44,7 +48,13 @@
     let opener = null;
     let previousOverflow = '';
     const allPath = page.dataset.catalogUrl || ({knowledge:'/khoa-hoc',exam_solution:'/khoa-chua-de',quiz:'/trac-nghiem'}[page.dataset.courseType] || '/khoa-hoc');
-    const contextUrl = path => { const url = new URL(path || '/', location.origin + '/'); url.searchParams.set('bang_gia',listId);url.searchParams.set('goi',plan.id);return url.pathname + url.search; };
+    const contextUrl = path => {
+      const target = new URL(path || '/', location.origin + '/');
+      target.searchParams.set('bang_gia', listId);
+      target.searchParams.set('goi', plan.id);
+      if (page.hasAttribute('data-save-study')) target.searchParams.set('giu_thuong', '1');
+      return target.pathname + target.search;
+    };
     // A draft stays in this tab. Only hand it off when following a catalogue link.
     function browse(event) {
       if (!plan || !event.target.closest('a[href]')) return;

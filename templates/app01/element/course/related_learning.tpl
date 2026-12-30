@@ -2,7 +2,7 @@
     <aside class="meduc-related-learning" id="meduc-related-learning" aria-label="Nội dung học tập liên quan">
         {foreach from=$rows item=row}
             {$library_row = $row.kind == 'document'}
-            <section class="meduc-related-row {if $library_row}mdc{else}mcl{/if}" data-related-kind="{$row.kind|escape}"{if !$library_row} data-course-kind="{$row.kind|escape}"{/if} aria-labelledby="meduc-related-{$row.kind|escape}-title">
+            <section class="meduc-related-row {if $library_row}mdc{else}mcl{/if}" data-related-kind="{$row.kind|escape}"{if $row.kind == 'knowledge'} data-matched-courses="{$row.match_count|default:0}"{/if}{if !$library_row} data-course-kind="{$row.kind|escape}"{/if} aria-labelledby="meduc-related-{$row.kind|escape}-title">
                 <div class="{if $library_row}mdc-shell{else}mcl-shell{/if}">
                     <header class="meduc-course-picks-heading">
                         <h2 id="meduc-related-{$row.kind|escape}-title">{$row.title|escape}</h2>

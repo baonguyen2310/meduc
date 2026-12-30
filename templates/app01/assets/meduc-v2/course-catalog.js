@@ -114,7 +114,8 @@
     update();
     const listing = page.querySelector('#course-listing');
     const top = listing.getBoundingClientRect().top;
-    if (top < 0 || top > innerHeight * .6) listing.scrollIntoView({block:'start'});
+    const toolbar = find && !find.hidden ? find.getBoundingClientRect().bottom : 0;
+    if (top < toolbar || top > innerHeight * .6) listing.scrollIntoView({block:'start', behavior:'instant'});
   });
   sort.addEventListener('change',update);
   window.addEventListener('meduc:catalog-prices', () => {

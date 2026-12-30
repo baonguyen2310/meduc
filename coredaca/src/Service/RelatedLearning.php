@@ -165,6 +165,10 @@ final class RelatedLearning
             $row['kind'] = $kind;
             $row['title'] = $row['label'] . ($matched ? ' liên quan' : ' gợi ý');
             $row['cards'] = array_slice($matched + $available, 0, self::LIMIT);
+            if ($kind === 'knowledge') {
+                // A short inline recommendation need not include the filler from the full row.
+                $row['matched_ids'] = array_column(array_slice($matched, 0, self::LIMIT), 'id');
+            }
             $rows[] = $row;
         }
         return $rows;
