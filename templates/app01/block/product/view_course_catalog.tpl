@@ -25,9 +25,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261218-four-columns" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261230-redirects" rel="stylesheet">
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261230-redirects" defer></script>
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261230-discovery" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/catalog-heroes.css?v=20261230-discovery" rel="stylesheet">
+<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.js?v=20261230-discovery" defer></script>
 
 <main class="mcl" id="course-catalog" data-course-kind="{$catalog.course_kind|escape}">
     {if $exam_prep}
@@ -80,19 +80,26 @@
     {/if}
 
     <nav class="mcl-year-nav" aria-label="Danh mục theo năm học">
-        <div class="mcl-shell mcl-year-links">
+        <div class="mcl-shell mcl-discovery">
+          <div class="mcl-year-links">
             {if $exam_prep}<a href="/trac-nghiem" {if PAGE_CATEGORY_ID == 125}aria-current="page"{/if}>Tất cả môn</a>
             {else}<a href="{$catalog.catalog_url|escape}" {if $catalog.selected_id == 50}aria-current="page"{/if}>{if $solution}Tất cả khoá chữa đề{else}Tất cả khóa học{/if}</a>{/if}
             {foreach from = $catalog.nav_groups item = category}
                 <a href="{if $solution}/khoa-chua-de?nam={$category.id}{else}{$this->Utilities->checkInternalUrl($category.url)|escape}{/if}" {if $catalog.selected_id == $category.id}aria-current="page"{/if}>{$category.name|escape}</a>
             {/foreach}
+          </div>
+          <div class="mcl-find" id="catalog-find" hidden>
+            <label class="mcl-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="mcl-sr-only">Tìm khóa học trong danh sách</span><input type="search" id="catalog-search" placeholder="{if $exam_prep}Tìm môn hoặc module...{else}Tìm tên khóa học hoặc môn học...{/if}" value="{$keyword|escape}" autocomplete="off" /><button type="button" data-catalog-clear aria-label="Xóa từ khóa tìm kiếm" hidden>×</button></label>
+          </div>
         </div>
     </nav>
+    <button type="button" class="mcl-find-toggle" aria-label="Tìm trong danh sách" aria-expanded="false" aria-controls="catalog-find" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5" /></svg>
+    </button>
 
     <section class="mcl-shell mcl-catalog-body" id="course-listing" aria-label="{if $exam_prep}Danh sách đề thi theo môn{else}Danh sách khóa học{/if}">
         <div class="mcl-tools" data-catalog-tools hidden>
-            <label class="mcl-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="mcl-sr-only">Tìm khóa học trong danh sách</span><input type="search" id="catalog-search" placeholder="{if $exam_prep}Tìm môn hoặc module...{else}Tìm tên khóa học hoặc môn học...{/if}" value="{$keyword|escape}" autocomplete="off" /><button type="button" data-catalog-clear aria-label="Xóa từ khóa tìm kiếm" hidden>×</button></label>
-            <label class="mcl-sort">Sắp xếp<select id="catalog-sort"><option value="default">Theo MedUC</option><option value="name">Tên A–Z</option><option value="price-up">Học phí thấp đến cao</option><option value="price-down">Học phí cao đến thấp</option></select></label>
+            <label class="mcl-sort">Sắp xếp<select id="catalog-sort"><option value="default">Theo MedUC</option><option value="name">Tên A–Z</option>{if !$exam_prep}<option value="price-up">Học phí thấp đến cao</option><option value="price-down">Học phí cao đến thấp</option>{/if}</select></label>
         </div>
         <p class="mcl-result" role="status" aria-live="polite" aria-atomic="true" data-catalog-status {if $exam_prep}data-catalog-noun="môn luyện thi"{elseif $solution}data-catalog-noun="khoá chữa đề"{/if}>Hiển thị {$catalog.total} {if $exam_prep}môn luyện thi{else}khóa học đang mở{/if}</p>
 
@@ -117,7 +124,7 @@
             </section>
         {/foreach}
         <div class="mcl-empty" data-catalog-empty {if $catalog.total > 0}hidden{/if}><span aria-hidden="true">↗</span><h2>{if $solution && $catalog.total == 0}Khoá chữa đề đang được cập nhật.{else}Chưa tìm thấy khóa học phù hợp.{/if}</h2><p>{if $solution && $catalog.total == 0}Các video chữa đề theo môn sẽ xuất hiện tại đây.{else}Thử tên môn khác hoặc xem lại danh sách đầy đủ.{/if}</p><button type="button" data-catalog-reset hidden>Xóa tìm kiếm</button><a href="{$catalog.catalog_url|escape}">{if $exam_prep}Xem tất cả đề thi{elseif $solution}Xem tất cả khoá chữa đề{else}Xem tất cả khóa học{/if} →</a></div>
-        {if $catalog.total > 0}<p class="mcl-list-note">{if $exam_prep || $solution}32 môn được xếp theo năm sinh viên trong lộ trình MedUC version 1. Mỗi môn thuộc một năm học.{else}Khóa học được xếp theo danh mục năm học của MedUC. Một khóa có thể thuộc nhiều nhóm.{/if}</p>{/if}
+        {if $catalog.total > 0}<p class="mcl-list-note">{if $exam_prep || $solution}Các môn được xếp theo năm học.{else}Khóa học được xếp theo danh mục năm học của MedUC. Một khóa có thể thuộc nhiều nhóm.{/if}</p>{/if}
     </section>
 
     <section class="mcl-help"><div class="mcl-shell mcl-help-inner"><div><p class="mcl-eyebrow">CHƯA BIẾT BẮT ĐẦU TỪ ĐÂU?</p><h2>CÙNG TÌM LỘ TRÌNH<br><span>PHÙ HỢP VỚI BẠN.</span></h2><p>Chia sẻ môn học hoặc mục tiêu hiện tại để MedUC hỗ trợ bạn lựa chọn.</p></div><div>{if !empty($website.hotline)}<a class="mcl-register" href="tel:{$website.hotline|escape}">Nhận tư vấn <span aria-hidden="true">↗</span></a><span class="mcl-help-phone">{$website.hotline|escape}</span>{else}<a class="mcl-register" href="/gioi-thieu">Tìm hiểu về MedUC <span aria-hidden="true">→</span></a>{/if}</div></div></section>

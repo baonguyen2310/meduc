@@ -65,11 +65,11 @@
         {$related_learning = $course_product_view->getRelatedLearning('article', $schema_data[{ARTICLE_DETAIL}])}
     {/if}
     {if $related_learning}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261218-four-columns" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261230-discovery" rel="stylesheet">
         <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261218-four-columns" rel="stylesheet">
     {/if}
     {if $featured_courses || PAGE_TYPE == ARTICLE_DETAIL || $related_learning}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261218-catalog-card-reuse" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261230-inline" rel="stylesheet">
     {/if}
     {if $use_header_v2}
         <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/theme-init.js?v=20261113-account-theme"></script>
@@ -89,7 +89,7 @@
     {/if}
 
     <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.css?v=20261022-8" rel="stylesheet">
-    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.js?v=20261230-grants" defer></script>
+    <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.js?v=20261230-discovery" defer></script>
     <script src="/bang-bao-gia/lien-ket.js" defer></script>
 
     {* The sign-in dialog is present on every page, so its styles are shared. *}
@@ -157,6 +157,7 @@
         {$this->element('course/recommendation_cards', ['recommendations' => $featured_courses, 'section_id' => 'featured-courses'])}
     {/if}
     {if !empty($related_learning)}
+        <script defer src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/related-courses.js?v=20261230-inline"></script>
         {$this->element('course/related_learning', ['rows' => $related_learning])}
     {/if}
 

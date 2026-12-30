@@ -5,7 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-detail.css?v=20261028-courses" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261230-discovery" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-detail.css?v=20261230-reading" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blog-detail.js?v=20261015" defer></script>
@@ -25,6 +26,10 @@
             <aside class="mbj-aside" aria-label="Điều hướng bài viết"><div class="mbj-aside-sticky">
                 <details class="mbj-toc" open><summary>TRONG BÀI VIẾT NÀY <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><nav aria-label="Mục lục bài viết">{if !empty($journal.toc)}{foreach from=$journal.toc item=section}<a href="#{$section.id|escape}" data-toc-link>{$section.name|escape}</a>{/foreach}{else}<a href="#blog-prose" data-toc-link>Nội dung bài viết</a>{/if}</nav></details>
                 <div class="mbj-reading-status" data-reading-status hidden><span>TIẾN ĐỘ ĐỌC</span><strong data-reading-number>0%</strong><div role="progressbar" aria-label="Tiến độ đọc bài viết" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-reading-progress><span></span></div></div>
+                {$blog_courses = $this->Product->blogCourseCards($current.name, [$journal.topic.name], $journal.course_ids)}
+                {if $blog_courses}
+                    {include file='../../element/course/inline_picks.tpl' placement='blog' picks=$blog_courses}
+                {/if}
                 <a class="mbj-back" href="{$this->Utilities->checkInternalUrl($journal.topic.url)|escape}">← Xem thêm {$journal.topic.name|escape}</a>
             </div></aside>
             <div class="mbj-reading-column">
@@ -40,8 +45,6 @@
         </div>
     </article>
 
-    {$course_recommendations = $this->Product->getContentCourseRecommendations($current.name, [$journal.topic.name], $journal.course_ids)}
-    {$this->element('course/recommendation_cards', ['recommendations' => $course_recommendations, 'section_id' => 'blog-courses'])}
 
     {if !empty($journal.related)}<section class="mbj-related" aria-labelledby="blog-related-title"><div class="mbj-shell"><div class="mbj-section-heading"><div><p class="mbj-eyebrow">TIẾP TỤC KHÁM PHÁ</p><h2 id="blog-related-title">ĐỌC THÊM.<br><span>HIỂU SÂU HƠN.</span></h2></div><a href="/blog">Xem tất cả bài viết <span aria-hidden="true">↗</span></a></div><div class="mbj-related-grid">{foreach from=$journal.related item=item}<article class="mbj-card"><a class="mbj-card-image" href="{$this->Utilities->checkInternalUrl($item.url)|escape}" aria-label="Đọc {$item.name|escape}">{if $item.image}<img src="{CDN_URL}{$item.image|escape}" alt="{$item.name|escape}" loading="lazy" decoding="async">{else}<span>MEDUC JOURNAL</span>{/if}</a><div class="mbj-card-copy"><p class="mbj-eyebrow">{$item.topic_name|escape}</p><h3><a href="{$this->Utilities->checkInternalUrl($item.url)|escape}">{$item.name|escape}</a></h3><p>{$item.summary|escape}</p><div><time datetime="{$item.datetime}">{$item.date}</time><a href="{$this->Utilities->checkInternalUrl($item.url)|escape}">Đọc tiếp <span aria-hidden="true">↗</span></a></div></div></article>{/foreach}</div></div></section>{/if}
 

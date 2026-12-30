@@ -80,6 +80,9 @@
         <div class="mhw-actions">
             <div class="mhw-buttons">
                 {foreach from = $meduc_catalog_groups key = group_id item = group}
+                    {if !empty($group.url)}
+                        <a class="mhw-button" href="{$group.url|escape}">{$group.label|escape}</a>
+                    {else}
                     <div class="mhw-category">
                         <button class="mhw-button" type="button" aria-expanded="false" aria-controls="mhw-{$group_id|escape}-menu">
                             {$group.label|escape}
@@ -95,6 +98,7 @@
                             {/foreach}
                         </nav>
                     </div>
+                    {/if}
                 {/foreach}
             </div>
             {if !empty($text.cam_ket)}

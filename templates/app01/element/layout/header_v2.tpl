@@ -68,6 +68,9 @@
       <nav class="mhi-utility" aria-label="Tài khoản và tiện ích">
         <div class="mhi-main-nav" data-mhi-primary-nav>
           {foreach from = $meduc_catalog_groups key = group_id item = group}
+            {if !empty($group.url)}
+              <a class="mhi-browse-button" href="{$group.url|escape}">{$group.label|escape}</a>
+            {else}
             <div class="mhi-browse-wrap" data-mhi-dropdown>
               <button class="mhi-browse-button" id="mhi-{$group_id|escape}-button" type="button" aria-expanded="false" aria-controls="mhi-{$group_id|escape}-menu">
                 {$group.label|escape}<svg class="mhi-icon mhi-chevron" aria-hidden="true"><use href="#mhi-icon-chevron" /></svg>
@@ -78,6 +81,7 @@
                 {/foreach}
               </nav>
             </div>
+            {/if}
           {/foreach}
           <a class="mhi-browse-button" href="/class-rank" aria-label="BXH – Bảng xếp hạng">BXH</a>
         </div>
@@ -112,10 +116,14 @@
         <button class="mhi-icon-button" type="button" data-mhi-drawer-close aria-label="Đóng menu"><svg class="mhi-icon" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </div>
       {foreach from = $meduc_catalog_groups key = group_id item = group}
+        {if !empty($group.url)}
+          <a class="mhi-drawer-link" href="{$group.url|escape}">{$group.label|escape}</a>
+        {else}
         <details class="mhi-drawer-group" data-mhi-main-group="{$group_id|escape}">
           <summary class="mhi-drawer-link">{$group.label|escape}<svg class="mhi-icon" aria-hidden="true"><use href="#mhi-icon-chevron" /></svg></summary>
           {foreach from = $group.items item = link}<a class="mhi-drawer-sublink" href="{$link.url|escape}">{$link.label|escape}</a>{/foreach}
         </details>
+        {/if}
       {/foreach}
       <a class="mhi-drawer-link" href="/class-rank" aria-label="BXH – Bảng xếp hạng">BXH</a>
       <p class="mhi-drawer-label">Về MedUC</p>

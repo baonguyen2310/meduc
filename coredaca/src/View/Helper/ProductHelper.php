@@ -107,6 +107,25 @@ class ProductHelper extends Helper
         return $this->courseRecommendations()->forContent($title, $subjects, $this->courseRecommendationIds($configured));
     }
 
+    /** Use the configured Blog courses first and fill any open slots with public Academy courses. */
+    public function blogCourseCards(string $title, array $subjects, $configured): array
+    {
+        $picks = $this->getContentCourseRecommendations($title, $subjects, $configured);
+        $ids = array_column($picks['courses'], 'id');
+        foreach ($this->courseRecommendations()->catalog() as $course) {
+            if ($course['kind'] === 'knowledge') $ids[] = $course['id'];
+        }
+        $offers = \App\Service\CoursePricing::startingOffers($ids);
+        $ids = array_slice(array_intersect(array_unique($ids), array_keys($offers)), 0, 3);
+        if (!$ids) return [];
+        $cards = $this->publicCourseCatalogCards($ids, 'knowledge', LANGUAGE);
+        $result = [];
+        foreach ($ids as $id) {
+            if (isset($cards[$id])) $result[] = ['entry_offer' => $offers[$id]] + $cards[$id];
+        }
+        return $result;
+    }
+
     private function courseRecommendations(): CourseRecommendations
     {
         return $this->courseRecommendations ?? ($this->courseRecommendations = new CourseRecommendations(LANGUAGE));

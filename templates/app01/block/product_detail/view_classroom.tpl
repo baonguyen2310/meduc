@@ -198,7 +198,7 @@
 {* One registration card stays beside both the overview and curriculum. *}
 {capture name=mcr_quote}
     <div class="mcr-buy">
-        <div class="mcr-buy-info" tabindex="0" role="region" aria-label="Thông tin gói đăng ký">
+        <div class="mcr-buy-info" role="region" aria-label="Thông tin gói đăng ký">
             {if $licensed}
                 <p class="mcr-owned"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>{if $quiz_course}Bạn đã có quyền truy cập môn này{else}Bạn đã sở hữu khoá học này{/if}</p>
             {else}
@@ -309,7 +309,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261218-price-panel-inset" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.css?v=20261230-course-flow" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom.js?v=20261218-mock-period-list" defer></script>
 {if $quiz_count > 0}
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/classroom-confidence.css?v=20261028-1" rel="stylesheet">
@@ -382,7 +382,9 @@
         </section>
 
         {/if}
-        <aside class="mcr-course-price" aria-label="{if $quiz_course}Đăng ký gói đề thi{else}Đăng ký khoá học{/if}">{$smarty.capture.mcr_quote}</aside>
+        <aside class="mcr-course-price" aria-label="{if $quiz_course}Đăng ký gói đề thi{else}Đăng ký khoá học{/if}">{$smarty.capture.mcr_quote}
+            {include file='../../element/course/inline_picks.tpl' placement='price'}
+        </aside>
         <div class="mcr-course-curriculum" id="mcr-learning">
 
         <div class="mcr-curriculum-layout" data-mcr-classroom>
@@ -408,6 +410,7 @@
                                     </button>
                                 {/foreach}
                             </div>
+                            {include file='../../element/course/inline_picks.tpl' placement='mock'}
                         </section>
                         <section data-mcr-mock-periods aria-labelledby="mcr-mock-school-title" hidden>
                             <div class="mcr-mock-heading">

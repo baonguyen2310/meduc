@@ -6,7 +6,7 @@
 {if !empty($detail)}
 {$document = $detail.document}
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261110-reader-actions" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-detail.css?v=20261230-mobile-reader" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.css?v=20261218-catalog-cards" rel="stylesheet">
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/reading-history.js?v=20261218-catalog-resume" defer></script>
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/pdf-reader.js?v=20261028-scroll-2" defer></script>
@@ -41,6 +41,7 @@
                 <div class="mdd-reader-unavailable" data-document-unavailable hidden><svg aria-hidden="true"><use href="#mdd-file"/></svg><h3 data-document-error-title>Chưa mở được tài liệu.</h3><p data-document-error-message>Vui lòng thử lại sau giây lát.</p><button class="mdd-button" type="button" data-document-retry>Thử lại <svg aria-hidden="true"><use href="#mdd-arrow"/></svg></button></div>
                 <p class="mdd-reader-status" role="status" aria-live="polite" data-document-reader-status>Chưa tải tệp · Bấm đọc để bắt đầu.</p>
             </div>
+            {include file='../../element/course/inline_picks.tpl' placement='document'}
         </div>
     </section><dialog class="mdd-reader-dialog" data-document-dialog aria-labelledby="document-file-title"></dialog>{/if}
 

@@ -246,3 +246,43 @@ html[data-meduc-theme="dark"] .mcl-offer-sticker.mv-rate { color:#fff; backgroun
   .mcl-cover-placeholder--quiz { gap:5px; padding:8px; }
   .mcl-cover-placeholder--quiz > strong { font-size:17px; }
 }
+
+/* Keep the year links scrollable independently of the search field. */
+.mcl-discovery { display:flex; align-items:center; gap:22px; }
+.mcl-discovery .mcl-year-links { flex:1; min-width:0; }
+.mcl-find { flex:0 1 330px; min-width:210px; }
+.mcl-find .mcl-search { margin:0; min-height:40px; padding:0 12px; gap:8px; }
+.mcl-find .mcl-search input { height:38px; font-size:13px; }
+.mcl-catalog-body { scroll-margin-top:calc(var(--mhi-header-h,66px) + 64px); }
+.mcl .mcl-tools { justify-content:flex-end; }
+.mcl .mcl-card.mcl-subject { display:flex; flex-direction:column; }
+.mcl .mcl-subject-link {
+  display:flex; align-items:center; justify-content:center; flex:1;
+  min-height:78px; padding:14px 16px; color:var(--mcl-ink); text-align:center;
+  font:650 16px/1.45 Inter,Arial,sans-serif; text-wrap:balance;
+}
+.mcl .mcl-subject-link:is(:hover,:focus-visible) { color:var(--mcl-red); background:var(--mcl-input); }
+.mcl .mcl-subject-link:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+@media (min-width:768px) and (max-width:1150px) {
+  .mcl-find { flex-basis:250px; }
+  .mcl-discovery .mcl-year-links { gap:18px; }
+}
+@media (max-width:767.98px) {
+  .mcl .mcl-find-toggle {
+    position:fixed; left:16px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:1012;
+    display:grid; place-items:center; width:48px; height:48px; border:0; border-radius:50%;
+    background:#cf1639; color:white; box-shadow:0 4px 15px #5b09293b;
+  }
+  body.mhb-on .mcl .mcl-find-toggle { bottom:calc(var(--mhb-h,80px) + 14px); }
+  body.mpc-has-cart .mcl .mcl-find-toggle { bottom:calc(142px + env(safe-area-inset-bottom)); }
+  .mcl-find-toggle svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+  .mcl-find-toggle[aria-expanded="true"] svg { display:none; }
+  .mcl-find-toggle[aria-expanded="true"]::after { content:'×'; font:400 30px/1 Arial,sans-serif; }
+  .mcl-find {
+    position:fixed; top:var(--mhi-header-h,66px); inset-inline:0; z-index:2;
+    padding:7px 14px; background:var(--mcl-bg); box-shadow:0 4px 16px #14172716;
+  }
+  .mcl-find .mcl-search { width:100%; margin:auto; }
+  .mcl-find .mcl-search input { height:42px; font-size:16px; }
+  .mcl .mcl-subject-link { min-height:64px; font-size:15px; }
+}

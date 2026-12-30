@@ -97,9 +97,9 @@
         detailButton.setAttribute('aria-pressed',String(selected));
       }
     }
-    const active = api.active();
-    board = active && config.boards.find(b => b.id === active.list);
-    pack = board && board.packages.find(p => p.id === active.pack);
+    // Only an explicit trip from the package picker or cart starts selection mode.
+    board = requested;
+    pack = board && board.packages.find(p => p.id === packageId);
     const matchingCatalog = catalog && board && catalog.dataset.courseKind === board.kind;
     if (pack && (matchingCatalog || (detailId && board.courses.includes(Number(detailId))))) {
       banner = document.createElement('aside');banner.className = 'mpc-bar';banner.setAttribute('aria-label','Các môn trong gói đang chọn');
@@ -115,13 +115,21 @@
         const addCourseControl = card => {
           const id = card.dataset.courseId;
           if (!board.courses.includes(Number(id))) return;
+          for (const link of card.querySelectorAll('a[href]')) {
+            const target = new URL(link.href);
+            if (target.origin !== location.origin) continue;
+            target.searchParams.set('bang_gia', board.id);
+            target.searchParams.set('goi', pack.id);
+            link.href = target.href;
+          }
           const old = card.querySelector('.mcl-register');
-          if (!old) return;
+          if (!old && !card.classList.contains('mcl-subject')) return;
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'mcl-register mpc-catalog-select';
           button.addEventListener('click', () => toggle(id));
-          old.replaceWith(button);
+          if (old) old.replaceWith(button);
+          else card.append(button);
           controls.set(button, id);
         };
         catalog.querySelectorAll('[data-course-card]').forEach(addCourseControl);

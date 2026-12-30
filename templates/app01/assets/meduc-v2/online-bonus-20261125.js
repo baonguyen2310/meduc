@@ -97,7 +97,7 @@
       window.dispatchEvent(new Event('meduc:study-price'));
     }
     if (!isForeground() || document.querySelector('dialog[open], [data-package-checkout], [data-transfer-panel], .modal.show')) return;
-    if (!board && (document.querySelector('[data-mcr-product], [data-price-page]') || !earned.some(r => r.issued))) return;
+    if (!board && (document.querySelector('[data-mcr-product], [data-price-page], .mbc, .mbd, .mco') || !earned.some(r => r.issued))) return;
     const key = 'meduc-online-shown-' + root.dataset.meducThemeUser;
     try {
       const past = JSON.parse(localStorage.getItem(key));

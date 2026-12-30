@@ -30,6 +30,35 @@
   const total = new Set(groups.flatMap(group => group.cards.map(card => card.dataset.courseId))).size;
   page.querySelector('[data-catalog-tools]').hidden = false;
   const mobileLayout = matchMedia("(max-width: 767.98px)");
+  const find = page.querySelector('#catalog-find');
+  const toggle = page.querySelector('.mcl-find-toggle');
+  if (find && toggle) {
+    function toggleSearch(open) {
+      find.hidden = mobileLayout.matches && !open;
+      toggle.hidden = !mobileLayout.matches;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Đóng tìm kiếm' : 'Tìm trong danh sách');
+      if (open) input.focus();
+    }
+    toggleSearch(false);
+    mobileLayout.addEventListener('change', () => toggleSearch(false));
+    toggle.addEventListener('click', () => toggleSearch(find.hidden));
+    find.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobileLayout.matches) {
+        toggleSearch(false);
+        toggle.focus();
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+        if (mobileLayout.matches) toggleSearch(false);
+        page.querySelector('#course-listing').scrollIntoView({block:'start'});
+      }
+    });
+    document.addEventListener('click', event => {
+      if (mobileLayout.matches && !find.hidden && !toggle.contains(event.target) && !find.contains(event.target)) toggleSearch(false);
+    });
+  }
   for (const group of groups) {
     const key = `meduc-course-layout-${group.section.dataset.courseGroupId}`;
     const buttons = [...group.section.querySelectorAll('[data-catalog-layout]')];
@@ -80,7 +109,13 @@
     const noun = status.dataset.catalogNoun || "khóa học";
     status.textContent = words.length ? `Tìm thấy ${ids.size} / ${total} ${noun}` : `Hiển thị ${total} ${status.dataset.catalogNoun || "khóa học đang mở"}`;
   }
-  input.addEventListener('input',() => { subjectFilter=null; update(); });
+  input.addEventListener('input', () => {
+    subjectFilter = null;
+    update();
+    const listing = page.querySelector('#course-listing');
+    const top = listing.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * .6) listing.scrollIntoView({block:'start'});
+  });
   sort.addEventListener('change',update);
   window.addEventListener('meduc:catalog-prices', () => {
     if (sort.value.startsWith('price-')) update();

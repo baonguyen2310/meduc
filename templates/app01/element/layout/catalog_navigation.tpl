@@ -1,9 +1,8 @@
 {$meduc_catalog_groups = [
   'academy' => [
-    'label' => 'MedUC Academy', 'icon' => 'users',
+    'label' => 'MedUC Academy', 'icon' => 'users', 'url' => '/khoa-hoc',
     'items' => [
-      ['url' => '/khoa-hoc', 'label' => 'Khoá ôn kiến thức', 'icon' => 'book'],
-      ['url' => '/khoa-chua-de', 'label' => 'Khoá luyện thi', 'icon' => 'pulse']
+      ['url' => '/khoa-hoc', 'label' => 'Khoá ôn kiến thức', 'icon' => 'book']
     ]
   ],
   'library' => [

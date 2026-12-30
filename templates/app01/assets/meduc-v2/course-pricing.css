@@ -139,7 +139,6 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
   .mpr-price-panel{padding:12px}
   .mpr-benefits li{font-size:12px}
 }
-@media(min-width:681px) and (max-width:850px){.mpr-packages{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){
   .mpr{padding:20px 0 32px}
   .mpr-shell{width:calc(100% - 28px)}
@@ -339,7 +338,6 @@ html[data-meduc-theme=light] .mpr-body{background:#fff}
 .mpr-price-promo { margin-top:0; }
 .mpr .mpr-price-promo, .mpr .mpr-price-promo[hidden] { min-height:0; }
 .mpr .mpr-price-promo[hidden] { display:none !important; }
-.mpr-packages:has([data-price-details][open]) { align-items:start; }
 .mpr .mv-offer-details { --offer-line:var(--line); color:var(--ink); font-size:12px; }
 .mpr .mv-offer-details summary { padding:3px 0; }
 .mpr-price-alternative {
@@ -367,14 +365,13 @@ html[data-meduc-theme="dark"] .mpr .mpr-price-amount .mpr-price-label { color:#f
 .mpr-benefit-dialog .mpr-benefits { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
 .mpr-benefit-dialog .mpr-benefits li { font-size:14px; overflow-wrap:anywhere; }
 
-@media (max-width: 680px), (max-width: 850px) and (pointer: coarse) {
+@media (max-width: 850px) {
   .mpr-shell { display:flex; flex-direction:column; width:calc(100% - 16px); }
   .mpr-pricing-board { display:flex; flex-direction:column; }
   .mpr-subject { order:1; margin:12px 0 0; }
   .mpr-course-guarantee { order:1; gap:8px; margin:10px 0 0; padding:12px; }
 
   .mpr-packages { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px, 1.8vw, 12px); }
-  .mpr-packages:has([data-price-details][open]) { align-items:stretch; }
   .mpr-package { padding:8px clamp(4px, 1.4vw, 10px); border-radius:10px; }
   .mpr-package-heading { display:block; min-height:0; text-align:center; margin:2px 0 8px; }
   .mpr-package-heading h2 { font-size:clamp(24px, 6.2vw, 35px); line-height:1.05; }
