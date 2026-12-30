@@ -2,7 +2,7 @@
 {$products = $data_block.data|default:[]}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261218-four-columns" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/book-catalog.css?v=20261230-mobile-fonts" rel="stylesheet">
 <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/blouse-20261126.css?v=20261218-four-columns" rel="stylesheet">
 <main class="mbc mbl" id="blouse-catalog-page">
     <section class="mbc-hero" aria-labelledby="blouse-title"><div class="mbc-shell mbc-hero-inner">

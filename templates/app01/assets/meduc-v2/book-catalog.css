@@ -115,31 +115,32 @@ html[data-meduc-theme="light"] .mbc .mbc-add { background:#de2334; }
   .mbc .mbc-shell { width:calc(100% - 40px); }
   .mbc-hero-inner { grid-template-columns:1fr; gap:30px; padding-block:35px 42px; }
   .mbc h1 { max-width:530px; font-size:clamp(47px,10.5vw,64px); }
-  .mbc .mbc-eyebrow { margin-bottom:17px; font-size:8px; }
+  .mbc .mbc-eyebrow { margin-bottom:17px; font-size:12px; }
   .mbc .mbc-hero-intro { max-width:520px; margin-top:19px; font-size:13px; }
   .mbc-hero-actions { gap:15px; margin-top:24px; }
-  .mbc .mbc-button { font-size:12px; }
+  .mbc .mbc-button { font-size:14px; }
+  .mbc .mbc-hero-actions { flex-wrap:wrap; font-size:13px; }
   .mbc-hero-art { width:min(100%,440px); height:310px; margin:0 auto; }
-  .mbc-art-note { right:auto; left:0; font-size:9px; padding:13px; }
+  .mbc-art-note { right:auto; left:0; font-size:12px; padding:13px; }
   .mbc-hero--category .mbc-hero-inner { padding-block:35px; }
   .mbc-hero--category h1 { font-size:40px; }
   .mbc-topic-links { gap:24px; }
-  .mbc-topic-links>a { min-height:54px; font-size:10px; }
+  .mbc-topic-links>a { min-height:54px; font-size:13px; }
   .mbc-catalog { padding-block:42px 50px; scroll-margin-top:calc(var(--mhi-header-h,66px) + 76px); }
   .mbc-section-heading { align-items:flex-start; flex-direction:column; gap:18px; }
   .mbc h2 { font-size:clamp(40px,9vw,55px); }
   .mbc-section-heading>p { flex-basis:auto; max-width:500px; font-size:12px; }
   .mbc-tools { margin-top:27px; gap:13px; }
   .mbc-search input { font-size:16px; }
-  .mbc-select { font-size:9px; }
-  .mbc-select select { min-width:0; min-height:45px; padding:9px 23px 9px 10px; font-size:11px; }
-  .mbc-result-row { gap:10px; margin-block:20px; font-size:10px; }
+  .mbc-select { font-size:12px; }
+  .mbc-select select { min-width:0; min-height:45px; padding:9px 23px 9px 10px; font-size:13px; }
+  .mbc-result-row { gap:10px; flex-wrap:wrap; margin-block:20px; font-size:13px; }
   .mbc-result-row>a>span { margin-left:5px; }
   .mbc-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 12px; }
   .mbc-cover { height:clamp(205px,40vw,285px); padding:27px 13px 17px; }
   .mbc-discount { top:9px; left:9px; padding:4px 7px; font-size:9px; }
   .mbc-card-body { padding:15px 13px; }
-  .mbc-subject { font-size:8px; }
+  .mbc .mbc-card .mbc-subject { font-size:12px; }
   .mbc-card h3 { margin:9px 0 16px; font-size:14px; }
   .mbc-card h3 a { min-height:6em; -webkit-line-clamp:5; }
   .mbc-prices { gap:4px 7px; }

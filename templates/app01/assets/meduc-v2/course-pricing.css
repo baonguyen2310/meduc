@@ -357,6 +357,8 @@ html[data-meduc-theme="dark"] .mpr .mpr-price-amount .mpr-price-label { color:#f
 .mpr .mpr-benefit-button, .mpr .mpr-mobile-selection, .mpr-mobile-count { display:none; }
 
 .mpr-benefit-dialog { width:min(440px, calc(100% - 24px)); max-height:min(84dvh, 520px); }
+.mpr .mpr-access-note { margin:0 0 16px; padding:10px 14px; background:var(--soft); border-left:3px solid var(--red); border-radius:6px; font-size:14px; line-height:1.5; }
+.mpr-access-note strong { color:var(--red); }
 .mpr-benefit-dialog .mpr-dialog-head { align-items:center; gap:12px; padding:12px 16px; }
 .mpr-benefit-dialog .mpr-dialog-head h2 { margin:0; font-size:clamp(18px, 5vw, 24px); overflow-wrap:anywhere; }
 .mpr-benefit-dialog .mpr-dialog-close { width:44px; height:44px; }
@@ -382,6 +384,7 @@ html[data-meduc-theme="dark"] .mpr .mpr-price-amount .mpr-price-label { color:#f
   .mpr-package .mpr-plan-courses, .mpr-package .mpr-choice-warning,
   .mpr-desktop-copy { display:none; }
 
+  .mpr .mpr-package > .mv-benefit-strip > .mv-badge--download { display:none; }
   .mpr-package > .mv-benefit-strip { display:grid; justify-items:center; gap:4px; margin:0 0 8px; }
   .mpr-package > .mv-benefit-strip .mv-badge {
     display:block; width:100%; padding:4px 3px; font-size:11px; line-height:1.2; text-align:center;

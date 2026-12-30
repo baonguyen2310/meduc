@@ -37,14 +37,12 @@
     {/while}
 {/if}
 
-{include file='../../element/layout/catalog_navigation.tpl' scope=parent}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/hero.css?v=20261125-uniform-shortcuts" rel="stylesheet">
+<link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/hero.css?v=20261230-free-links" rel="stylesheet">
 
 <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/faculty-photos.js?v=20261105-portrait-framing" defer></script>
-<script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/hero.js?v=20261124-stable-navigation" defer></script>
 
 <section class="mhw">
     {if $photo_count > 0}
@@ -79,27 +77,9 @@
         </div>
         <div class="mhw-actions">
             <div class="mhw-buttons">
-                {foreach from = $meduc_catalog_groups key = group_id item = group}
-                    {if !empty($group.url)}
-                        <a class="mhw-button" href="{$group.url|escape}">{$group.label|escape}</a>
-                    {else}
-                    <div class="mhw-category">
-                        <button class="mhw-button" type="button" aria-expanded="false" aria-controls="mhw-{$group_id|escape}-menu">
-                            {$group.label|escape}
-                            <svg class="mhw-chevron" aria-hidden="true"><use href="#mhi-icon-chevron" /></svg>
-                        </button>
-                        <nav class="mhw-category-menu" id="mhw-{$group_id|escape}-menu" aria-label="Danh mục {$group.label|escape}" hidden>
-                            {foreach from = $group.items item = link}
-                                <a href="{$link.url|escape}">
-                                    <svg class="mhi-icon" aria-hidden="true"><use href="#mhi-icon-{$link.icon|escape}" /></svg>
-                                    <span>{$link.label|escape}</span>
-                                    <svg class="mhi-icon mhw-category-arrow" aria-hidden="true"><use href="#mhi-icon-arrow" /></svg>
-                                </a>
-                            {/foreach}
-                        </nav>
-                    </div>
-                    {/if}
-                {/foreach}
+                <a class="mhw-button" href="/khoa-hoc#course-listing">Học thử miễn phí</a>
+                <a class="mhw-button" href="/trac-nghiem#course-listing">Trắc nghiệm miễn phí</a>
+                <a class="mhw-button" href="/tai-lieu-hoc-tap">Đọc tài liệu miễn phí</a>
             </div>
             {if !empty($text.cam_ket)}
                 <p class="mhw-guarantee">{$text.cam_ket|escape}</p>

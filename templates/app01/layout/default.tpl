@@ -65,8 +65,8 @@
         {$related_learning = $course_product_view->getRelatedLearning('article', $schema_data[{ARTICLE_DETAIL}])}
     {/if}
     {if $related_learning}
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261230-discovery" rel="stylesheet">
-        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261218-four-columns" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-catalog.css?v=20261230-mobile-fonts" rel="stylesheet">
+        <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/document-catalog.css?v=20261230-mobile-fonts" rel="stylesheet">
     {/if}
     {if $featured_courses || PAGE_TYPE == ARTICLE_DETAIL || $related_learning}
         <link href="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-recommendations.css?v=20261230-inline" rel="stylesheet">

@@ -664,11 +664,11 @@ html:not([data-meduc-theme="light"]) .mcr-lesson-label--rare { background:#1c202
 .mcr-chapter--in-unit > summary { padding-left:24px; }
 
 /* Two outline filters: only the selected mode has a solid red background. */
-.mcr-outline-actions--quiz { display:grid; grid-template-columns:repeat(2,minmax(0,160px)); justify-content:start; gap:10px; }
+.mcr-outline-actions--quiz { display:grid; grid-template-columns:repeat(2,minmax(0,160px)); justify-content:center; gap:10px; }
 .mcr-outline-actions--quiz > .mcr-mock-pending { grid-column:1 / -1; }
-.mcr .mcr-outline-actions--quiz > .mcr-mock-exam { color:var(--mcr-red); background:var(--mcr-red-soft); border-color:color-mix(in srgb,var(--mcr-red) 35%,var(--mcr-line)); box-shadow:none; }
+.mcr .mcr-outline-actions--quiz > .mcr-mock-exam { color:#fff; background:var(--mcr-red); border-color:transparent; box-shadow:none; }
 .mcr .mcr-outline-actions--quiz > .mcr-mock-exam:hover { filter:none; border-color:var(--mcr-red); box-shadow:none; }
-.mcr .mcr-outline-actions--quiz > .mcr-mock-exam[aria-pressed="true"] { color:#fff; background:linear-gradient(110deg,#bd1939,var(--mcr-red),#e72b50); border-color:transparent; box-shadow:0 4px 12px rgb(212 33 61 / .2); }
+.mcr .mcr-outline-actions--quiz > .mcr-mock-exam[aria-pressed="true"] { background:#a41130; box-shadow:0 3px 9px rgb(157 14 44 / .18); text-decoration:underline; text-underline-offset:5px; }
 .mcr .mcr-outline-actions--quiz > .mcr-mock-exam[aria-pressed="true"]:hover { filter:brightness(1.08); }
 .mcr .mcr-outline-actions--quiz > .mcr-mock-exam:focus:not(:focus-visible) { outline:none !important; }
 .mcr .mcr-outline-actions--quiz > .mcr-mock-exam:focus-visible { outline:2px solid var(--mcr-red) !important; outline-offset:3px; }
