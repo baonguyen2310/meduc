@@ -99,7 +99,7 @@
 
     <section class="mcl-shell mcl-catalog-body" id="course-listing" aria-label="{if $exam_prep}Danh sách đề thi theo môn{else}Danh sách khóa học{/if}">
         <div class="mcl-tools" data-catalog-tools hidden>
-            <label class="mcl-sort">Sắp xếp<select id="catalog-sort"><option value="default">Theo MedUC</option><option value="name">Tên A–Z</option>{if !$exam_prep}<option value="price-up">Học phí thấp đến cao</option><option value="price-down">Học phí cao đến thấp</option>{/if}</select></label>
+            <label class="mcl-sort">Sắp xếp<select id="catalog-sort"><option value="default">Theo MedUC</option><option value="name">Tên A–Z</option><option value="price-up">Học phí thấp đến cao</option><option value="price-down">Học phí cao đến thấp</option></select></label>
         </div>
         <p class="mcl-result" role="status" aria-live="polite" aria-atomic="true" data-catalog-status {if $exam_prep}data-catalog-noun="môn luyện thi"{elseif $solution}data-catalog-noun="khoá chữa đề"{/if}>Hiển thị {$catalog.total} {if $exam_prep}môn luyện thi{else}khóa học đang mở{/if}</p>
 

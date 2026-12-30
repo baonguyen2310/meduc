@@ -125,13 +125,12 @@
             link.href = target.href;
           }
           const old = card.querySelector('.mcl-register');
-          if (!old && !card.classList.contains('mcl-subject')) return;
+          if (!old) return;
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'mcl-register mpc-catalog-select';
           button.addEventListener('click', () => toggle(id));
-          if (old) old.replaceWith(button);
-          else card.append(button);
+          old.replaceWith(button);
           controls.set(button, id);
         };
         catalog.querySelectorAll('[data-course-card]').forEach(addCourseControl);

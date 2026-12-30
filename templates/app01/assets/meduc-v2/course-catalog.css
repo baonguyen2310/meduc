@@ -255,14 +255,6 @@ html[data-meduc-theme="dark"] .mcl-offer-sticker.mv-rate { color:#fff; backgroun
 .mcl-find .mcl-search input { height:38px; font-size:13px; }
 .mcl-catalog-body { scroll-margin-top:calc(var(--mhi-header-h,66px) + 64px); }
 .mcl .mcl-tools { justify-content:flex-end; }
-.mcl .mcl-card.mcl-subject { display:flex; flex-direction:column; }
-.mcl .mcl-subject-link {
-  display:flex; align-items:center; justify-content:center; flex:1;
-  min-height:78px; padding:14px 16px; color:var(--mcl-ink); text-align:center;
-  font:650 16px/1.45 Inter,Arial,sans-serif; text-wrap:balance;
-}
-.mcl .mcl-subject-link:is(:hover,:focus-visible) { color:var(--mcl-red); background:var(--mcl-input); }
-.mcl .mcl-subject-link:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
 @media (min-width:768px) and (max-width:1150px) {
   .mcl-find { flex-basis:250px; }
   .mcl-discovery .mcl-year-links { gap:18px; }
@@ -284,5 +276,4 @@ html[data-meduc-theme="dark"] .mcl-offer-sticker.mv-rate { color:#fff; backgroun
   }
   .mcl-find .mcl-search { width:100%; margin:auto; }
   .mcl-find .mcl-search input { height:42px; font-size:16px; }
-  .mcl .mcl-subject-link { min-height:64px; font-size:15px; }
 }
