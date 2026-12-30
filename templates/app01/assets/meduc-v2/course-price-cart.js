@@ -53,6 +53,7 @@
     selection.forEach(id => params.append('mon[]', id));
     const referral = window.MeducVouchers?.referral();
     if (referral) params.set('a', referral);
+    if (document.querySelector('[data-price-page][data-save-study]')) params.set('giu_thuong', '1');
     location.assign('/order/checkout?' + params);
   }
 

@@ -88,6 +88,23 @@ try {
     };
     checkStudy($claim($campaign, $week)->getStatusCode() === 401, 'A guest was able to claim a study voucher.');
     $session->write(MEMBER, ['customer_id' => $customer]);
+    $sync = static function () use ($request) {
+        $body = ['stream' => str_repeat('d', 32), 'visible_seconds' => 0];
+        return json_decode((string)(new VoucherController($request('POST', $body)))->online()->getBody(), true)['data'];
+    };
+    $auto = $sync();
+    checkStudy(count(array_filter(array_column($auto['rewards'], 'issued'))) === 3, 'Earned milestones were not granted.');
+    $again = $sync();
+    checkStudy(!array_filter(array_column($again['rewards'], 'issued')) &&
+        array_column($auto['rewards'], 'code') === array_column($again['rewards'], 'code'), 'A repeated pulse reissued vouchers.');
+    $buyer = ['id' => $customer, 'status' => 1];
+    $autoInput = ['voucher_auto' => '1'];
+    checkStudy(Vouchers::quote($buyer, 'knowledge', 1000000, $autoInput)['total'] === 970000, 'Best reward not selected.');
+    $later = Vouchers::checkoutInput($autoInput + ['voucher_study_grant' => '0', 'voucher_expected_amount' => '1000000']);
+    checkStudy(!Vouchers::confirm($buyer, 'knowledge', 1000000, $later)['discounts'], 'Saved online rewards affected checkout.');
+    $pinned = $autoInput + ['voucher_study_grant' => $auto['rewards'][0]['grant_id'], 'voucher_expected_amount' => '990000'];
+    checkStudy(Vouchers::confirm($buyer, 'knowledge', 1000000, $pinned)['total'] === 990000, 'A later milestone changed a pending transfer.');
+    checkStudy(Vouchers::quote($buyer, 'quiz', 1000000, $autoInput)['total'] === 1000000, 'Online reward leaked to another type.');
     $claimResponse = $claim($campaign, $week);
     $claimed = json_decode((string)$claimResponse->getBody(), true)['data'];
     $code = $claimed['code'];
@@ -95,7 +112,7 @@ try {
         'The claim endpoint did not return the new voucher.');
     checkStudy(Vouchers::claimOnlineReward($customer, $campaign, $week, $now) === $code, 'A repeated claim created a new code.');
     $offers = Vouchers::personalOffers(['id' => $customer], 'knowledge', $now);
-    checkStudy(count($offers) === 1 && $offers[0]['code'] === $code, 'Checkout should offer issued codes only.');
+    checkStudy(count($offers) === 3 && $offers[2]['code'] === $code, 'Checkout should offer issued codes only.');
     checkStudy(Vouchers::available('knowledge', $now, $customer) && !Vouchers::available('quiz', $now, $customer),
         'The claimed code did not enable checkout for the correct product type.');
     checkStudy(Vouchers::onlineProgress($customer, $nextWeek)['seconds'] === 0
@@ -108,7 +125,7 @@ try {
     rejectedStudy(fn() => Vouchers::quote(['id' => $customer], 'exam_solution', 1000000, ['voucher_codes' => [$code]]),
         'The reward was accepted for an exam course.');
     Vouchers::recordUses('order', $customer, $customer, $offer['discounts']);
-    checkStudy(!in_array($campaign, array_column(Vouchers::onlineProgress($customer, $now)['rewards'], 'id'), true)
+    checkStudy(!in_array($campaign, array_column($sync()['rewards'], 'id'), true)
         && !in_array($campaign, array_column(Vouchers::personalOffers(['id' => $customer], 'knowledge', $now), 'id'), true),
         'The used voucher still appeared in one of the coupon lists.');
     rejectedStudy(fn() => Vouchers::claimOnlineReward($customer, $campaign, $week, $now), 'A used voucher could be claimed again in the same week.');

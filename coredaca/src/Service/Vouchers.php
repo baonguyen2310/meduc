@@ -418,11 +418,11 @@ final class Vouchers
         return $grant['code'];
     }
 
-    public static function onlineProgress(int $customer, int $now): array
+    public static function onlineProgress(int $customer, int $now, bool $issueEarned = false): array
     {
         $progress = WeeklyOnlineTime::total($customer, $now);
         $campaigns = self::db()->execute(
-            "SELECT c.*, g.code AS grant_code, g.used_at, g.expires_at
+            "SELECT c.*, g.id AS grant_id, g.code AS grant_code, g.used_at, g.expires_at
              FROM voucher_campaigns c
              LEFT JOIN voucher_grants g ON g.campaign_id=c.id AND g.customer_id=? AND g.period_start=?
              WHERE c.kind='study' AND c.active=1 AND c.starts_at<=?
@@ -437,6 +437,21 @@ final class Vouchers
             }
             $target = (int)$campaign['study_minutes'] * 60;
             $goal = max($goal, $target);
+            // Only issue from authenticated POSTs, using the merged server-side time.
+            // The existing unique (campaign, customer, week) key handles concurrent tabs.
+            $earned = $progress['seconds'] >= $target;
+            $issued = false;
+            if ($issueEarned && $customer > 0 && $earned && $campaign['grant_code'] === null) {
+                $expiry = min((int)($campaign['ends_at'] ?? $progress['resets_at']), $progress['resets_at']);
+                $grant = self::grant($campaign, $customer, $progress['week_start'], $expiry, $now);
+                if ($grant) {
+                    $campaign['grant_id'] = $grant['id'];
+                    $campaign['grant_code'] = $grant['code'];
+                    $campaign['used_at'] = $grant['used_at'];
+                    $campaign['expires_at'] = $grant['expires_at'];
+                    $issued = true;
+                }
+            }
             $claimed = $campaign['grant_code'] !== null;
             if ($campaign['used_at'] !== null || ($claimed && (int)$campaign['expires_at'] <= $now)) {
                 continue;
@@ -448,7 +463,9 @@ final class Vouchers
                 'type' => $campaign['discount_type'],
                 'value' => (int)$campaign['discount_value'],
                 'code' => $campaign['grant_code'],
-                'claimable' => !$claimed && $progress['seconds'] >= $target,
+                'claimable' => !$claimed && $earned,
+                'grant_id' => (int)$campaign['grant_id'],
+                'issued' => $issued,
                 'expires_at' => $claimed ? (int)$campaign['expires_at'] : null,
             ];
         }
@@ -592,6 +609,15 @@ final class Vouchers
             $lock || $codes ? [] : $unselected);
         if ($automatic && $owner > 0 && (int)($customer['status'] ?? 0) === 1) {
             $choices += self::personalChoices($customer, $kind, $base, $now, $lock, $spend);
+            // Zero saves all online rewards for later. At confirmation, keep the
+            // quoted tier even if another tab earned a larger one in the meantime.
+            // Only narrow choices already validated for this account and week.
+            if (isset($data['voucher_study_grant'], $choices['study'])) {
+                $grantId = filter_var($data['voucher_study_grant'], FILTER_VALIDATE_INT);
+                $choices['study'] = array_filter($choices['study'], static function ($line) use ($grantId) {
+                    return $grantId > 0 && $line['grant_id'] === $grantId;
+                });
+            }
         }
         if (!isset($selected['referral']) && $result['partner'] && empty($data['voucher_skip_referral'])) {
             $limit = $automatic ? '' : ' LIMIT 1';
@@ -791,7 +817,7 @@ final class Vouchers
 
     public static function checkoutInput(array $input): array
     {
-        return array_intersect_key($input, array_flip(['voucher_codes', 'voucher_referral', 'voucher_expected_amount', 'voucher_skip_referral', 'voucher_auto']));
+        return array_intersect_key($input, array_flip(['voucher_codes', 'voucher_referral', 'voucher_expected_amount', 'voucher_skip_referral', 'voucher_auto', 'voucher_study_grant']));
     }
 
     /** Re-evaluate within the same transaction that creates the order and records its uses. */

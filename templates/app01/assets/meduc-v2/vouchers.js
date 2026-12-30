@@ -43,7 +43,7 @@
     return result.data;
   }
 
-  function request(context, codes = [], skipReferral = false, automatic = true) {
+  function request(context, codes = [], skipReferral = false, automatic = true, studyGrant) {
     const body = new FormData();
     body.set('source', context.source);
     if (context.source === 'shop') {
@@ -54,6 +54,7 @@
     }
     body.set('voucher_codes', JSON.stringify(codes));
     body.set('voucher_referral', referral);
+    if (context.kind === 'knowledge' && studyGrant != null) body.set('voucher_study_grant', studyGrant);
     if (automatic) body.set('voucher_auto', '1');
     if (skipReferral) body.set('voucher_skip_referral', '1');
     return post('/uu-dai/xem-truoc', body);
@@ -85,6 +86,7 @@
 
     let context, quote, codes = [], skipReferral = false, automatic = true, revision = 0, pending = false;
     host.hidden = true;
+    let studyGrant = new URLSearchParams(location.search).get('giu_thuong') === '1' ? '0' : null;
     function payload() {
       if (!quote || (!compact && !quote.enabled)) return referral ? {voucher_referral: referral, voucher_skip_referral: '1'} : {};
       return {
@@ -92,6 +94,9 @@
         voucher_referral: referral,
         voucher_skip_referral: skipReferral ? '1' : '',
         voucher_auto: automatic && quote.auto_available ? '1' : '',
+        // Pin the displayed online tier when the learner starts a transfer.
+        voucher_study_grant: context.kind === 'knowledge'
+          ? String(quote.discounts.find(line => line.kind === 'study')?.grant_id || 0) : '',
         voucher_expected_amount: String(quote.total)
       };
     }
@@ -148,7 +153,7 @@
     }
 
     async function refresh(nextContext, {
-      nextCodes = codes, nextSkip = skipReferral, nextAuto = automatic, editing = false, initial = null
+      nextCodes = codes, nextSkip = skipReferral, nextAuto = automatic, nextStudy = studyGrant, editing = false, initial = null
     } = {}) {
       context = nextContext;
       const run = ++revision;
@@ -160,12 +165,13 @@
       if (retry) retry.hidden = true;
       onChange?.(quote, pending, {});
       try {
-        const result = initial || await request(context, nextCodes, nextSkip, nextAuto);
+        const result = initial || await request(context, nextCodes, nextSkip, nextAuto, nextStudy);
         if (run !== revision) return;
         quote = result;
         codes = nextCodes;
         skipReferral = nextSkip;
         automatic = nextAuto;
+        studyGrant = nextStudy;
         if (editing) input.value = '';
       } catch (error) {
         if (run !== revision) return;
@@ -185,7 +191,7 @@
 
     autoToggle.addEventListener('change', () => {
       if (pending || !context) return;
-      refresh(context, {nextAuto: autoToggle.checked, nextSkip: false, editing: true});
+      refresh(context, {nextAuto: autoToggle.checked, nextStudy: null, nextSkip: false, editing: true});
     });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
@@ -494,6 +500,7 @@
       stopClock?.();
       if (!courseIds) return;
       const params = new URLSearchParams();
+      if (element.closest('[data-save-study]')) params.set('giu_thuong', '1');
       courseIds.forEach(id => params.append('course_ids[]', id));
       try {
         const offer = await getOffers('/uu-dai/goi/' + element.dataset.packageOffer, params);
@@ -505,6 +512,7 @@
       }
     }
     window.addEventListener('meduc:authenticated', refresh);
+    window.addEventListener('meduc:study-price', refresh);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     return selection => {
       const key = selection?.join(',') ?? null;

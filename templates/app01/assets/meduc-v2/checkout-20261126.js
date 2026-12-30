@@ -104,7 +104,7 @@
    const reference = form.querySelector('[data-payment-reference]')?.textContent.trim();
    const transferHelp = form.querySelector('[data-transfer-help]');
    const selection = new FormData(form);
-   const context = {source: 'package', packageId: selection.get('package_id'), courseIds: selection.getAll('course_ids[]')};
+   const context = {source: 'package', kind: form.dataset.courseType, packageId: selection.get('package_id'), courseIds: selection.getAll('course_ids[]')};
    const showError = message => { error.textContent = message; error.hidden = !message; };
    if (!voucher || !reference || !transferHelp) {
      showError('Chưa tải được bảng thanh toán. Vui lòng tải lại trang.');
@@ -127,7 +127,8 @@
      if (saved) savedVoucherOptions = {
        nextCodes: JSON.parse(saved.voucher_codes),
        nextSkip: saved.voucher_skip_referral === '1',
-       nextAuto: saved.voucher_auto === '1'
+       nextAuto: saved.voucher_auto === '1',
+       nextStudy: saved.voucher_study_grant
      };
    } catch (_) {}
    let busy = false, completed = false, payload = null, draft = null;

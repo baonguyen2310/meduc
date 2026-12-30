@@ -1,6 +1,6 @@
 {$pack = $checkout_package.package}
 {$board_url = "/bang-bao-gia/{$pack.list_slug}"}
-<form class="mco-layout" data-package-checkout data-list-id="{$pack.price_list_id}" data-payment-return="{$package_payment_return|escape}">
+<form class="mco-layout" data-package-checkout data-course-type="{$pack.course_type|escape}" data-list-id="{$pack.price_list_id}" data-payment-return="{$package_payment_return|escape}">
   <div class="mco-main">
     <section class="mco-panel mco-package">
       <div class="mco-panel-heading"><h2>Gói đã chọn</h2><a href="{$board_url|escape}">Đổi gói</a></div>

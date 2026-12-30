@@ -281,6 +281,7 @@ class OrderController extends AppController {
         $voucher = Vouchers::quote($customer, $package['course_type'], (int)$quote['amount'], [
             'voucher_auto' => '1',
             'voucher_referral' => $params['a'] ?? '',
+            'voucher_study_grant' => ($params['giu_thuong'] ?? '') === '1' ? 0 : null,
         ], false, ProductOffers::packageLines($quote));
         $original = max((int)$package['price'], (int)$quote['amount']);
         $lines = $voucher['discounts'];

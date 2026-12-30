@@ -53,6 +53,9 @@ class VoucherController extends AppController
                 throw new InvalidArgumentException('Chọn sản phẩm hoặc gói để kiểm tra ưu đãi.');
             }
             $now = time();
+            if ($kind === 'knowledge' && $customer && WeeklyOnlineTime::installed()) {
+                Vouchers::onlineProgress((int)$customer['id'], $now, true);
+            }
             $enabled = Vouchers::available($kind, $now, (int)($customer['id'] ?? 0));
             $offers = $enabled ? Vouchers::personalOffers($customer, $kind, $now) : [];
             $quote = Vouchers::quote($customer, $kind, $base, $input, false, $lines);
@@ -167,6 +170,7 @@ class VoucherController extends AppController
         $quote = Vouchers::quote($customer, $kind, $base, [
             'voucher_auto' => '1',
             'voucher_referral' => $this->request->getQuery('ref'),
+            'voucher_study_grant' => $this->request->getQuery('giu_thuong') === '1' ? 0 : null,
         ], false, $lines, $unselected);
         $discounts = [];
         foreach ($quote['discounts'] as $line) {
@@ -244,7 +248,7 @@ class VoucherController extends AppController
             $streams[$stream] = ['customer' => $id, 'seen' => $now, 'visible_seconds' => $seconds];
         }
         $session->write($key, array_slice($streams, -24, null, true));
-        return $this->json(200, '', ['enabled' => true] + Vouchers::onlineProgress($id, $now));
+        return $this->json(200, '', ['enabled' => true] + Vouchers::onlineProgress($id, $now, true));
     }
 
     public function claimOnline()
