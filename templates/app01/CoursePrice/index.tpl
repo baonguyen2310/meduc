@@ -32,6 +32,7 @@
           {$this->element('course_price/guarantees')}
         </section>
       {/if}
+      {if $list.course_type=='quiz'}<p class="mpr-access-note">Mỗi gói mở <strong>100% câu hỏi</strong> của tất cả bài học và đề thi thử trong môn đã chọn suốt thời hạn gói.</p>{/if}
       <div class="mpr-packages">
       {foreach $packages as $p}
         <article class="mpr-package{if $p.recommended} is-recommended{/if}" data-package="{$p.id}" data-count="{$p.course_count}" data-amount="{$p.amount}" data-name="{$p.name|escape}">

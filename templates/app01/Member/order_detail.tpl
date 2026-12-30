@@ -65,7 +65,8 @@
 				<div class="title-section-2 mt-30 color-black font-weight-bold fs-16 mb-30 text-uppercase pb-10 border-bottom">
 					<span>{__d('template', 'thong_tin_san_pham')}</span>
 				</div>
-				<table class="table responsive-table mb-0">
+				{if !empty($order.package_details)}<p class="mb-15 font-weight-bold">{$order.package_details|escape}</p>{/if}
+                <table class="table responsive-table mb-0">
 					<thead>
 				        <tr>
 				            <th>{__d('template', 'san_pham')}</th>
@@ -84,13 +85,13 @@
 							            {else}
 							                {assign var = url_img value = "data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="}
 							            {/if}
-						                <a href="{$this->Utilities->checkInternalUrl($item.url)}">
-						                	<img class="img-fluid mr-10" src="{$url_img}" alt="{if !empty($item.name_extend)}{$item.name_extend}{/if}" />
+                                    {if !empty($item.url)}<a href="{$this->Utilities->checkInternalUrl($item.url)|escape}">{/if}
+                                    <img class="img-fluid mr-10" src="{$url_img}" alt="{if !empty($item.name_extend)}{$item.name_extend|escape}{/if}" />
 
 						                	{if !empty($item.name_extend)}
-						                		{$item.name_extend}
+                                    {$item.name_extend|escape}
 						                	{/if}
-						                </a>
+                                    {if !empty($item.url)}</a>{/if}
 						            </th>
 
 						            <td data-title="{__d('template', 'gia')}">

@@ -633,14 +633,14 @@
                                                     <h3>{if $quiz_course && !$lesson.exam}Phần {$quiz@iteration} · {$lesson.title|escape}{else}{$quiz_info.name|escape}{/if}</h3>
                                                     {if $quiz_info.school && !$school_exam}<p class="mcr-quiz-school">{$quiz_info.school|escape}</p>{/if}
                                                     {if !empty($quiz_info.display_update)}<p class="mcr-quiz-updated">Thời gian cập nhật: <time datetime="{$quiz_info.display_update.iso_date|escape}">{$quiz_info.display_update.date|escape}</time></p>{/if}
-                                                    <p>{if !$quiz.ready}Đang biên soạn{else}{$quiz_info.count} câu{/if}{if $quiz_info.minutes > 0 && !$quiz_info.read_only} · {$quiz_info.minutes} phút{/if} · {if $quiz.open}{if $quiz_info.read_only}Xem hình, đáp án và giải thích; không cần nộp bài.{elseif $quiz_course && !$lesson.exam}Làm từng câu, xem đáp án và lời giải ngay.{else}Nộp bài để xem điểm và lời giải.{/if}{else}{if $quiz_course}Đăng ký môn để mở các đề trả phí.{else}Đăng ký khoá học để làm bài tập này.{/if}{/if}</p>
+                                                    <p>{if !$quiz.ready}Đang biên soạn{else}{$quiz_info.count} câu{/if}{if $quiz_info.minutes > 0 && !$quiz_info.read_only} · {$quiz_info.minutes} phút{/if} · {if $quiz.open}{if $quiz_info.read_only}Xem hình, đáp án và giải thích; không cần nộp bài.{elseif $quiz_course && !$lesson.exam}Làm từng câu, xem đáp án và lời giải ngay.{else}Nộp bài để xem điểm và lời giải.{/if}{else}{if $quiz_course}Đăng ký một lần để mở 100% câu hỏi của tất cả bài học và đề thi thử trong môn này suốt thời hạn gói.{else}Đăng ký khoá học để làm bài tập này.{/if}{/if}</p>
                                                 </div>
                                                 <div class="mcr-quiz-actions">
                                                 {if !$quiz_info.read_only}<button type="button" class="mcr-btn mcr-btn--ghost" data-mcr-quiz-ready="{if $quiz.ready}1{else}0{/if}" data-mcr-quiz-history="{$quiz.id}" data-mcr-quiz-free="{if $quiz.free}1{else}0{/if}" {if !$quiz.open}hidden{/if} data-lesson="{$lesson.number}" data-lesson-title="{$lesson.title|escape}" data-lesson-code="{$lesson.code|escape}">Lịch sử</button>{/if}
                                                 <button type="button" class="mcr-btn mcr-btn--primary" data-mcr-quiz-ready="{if $quiz.ready}1{else}0{/if}" data-mcr-quiz-start="{$quiz.id}" data-mcr-quiz-free="{if $quiz.free}1{else}0{/if}" {if !$quiz.open}hidden{/if} data-lesson="{$lesson.number}" data-lesson-title="{$lesson.title|escape}" data-lesson-code="{$lesson.code|escape}">{if $quiz_info.read_only}Xem đáp án{else}Làm bài{/if}</button>
                                                 <a data-mcr-quiz-enroll {if $quiz.open || !$quiz.ready}hidden{/if} class="mcr-btn mcr-btn--primary mcr-quiz-unlock" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}>
                                                         <svg class="mcr-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></svg>
-                                                        <span class="mcr-quiz-unlock-copy"><span>{if $quiz_course}Mở khoá tất cả bài tập{else}Đăng ký khoá học{/if}</span><small>· {$price_text}</small></span>
+                                                        <span class="mcr-quiz-unlock-copy"><span>{if $quiz_course}Mở toàn bộ môn{else}Đăng ký khoá học{/if}</span><small>· {$price_text}</small></span>
                                                     </a>
                                                 </div>
                                             </div>
@@ -703,7 +703,7 @@
                             </div>
                         </div>
         {if $quiz_course && !$licensed}
-        <template data-mcr-quiz-purchase><a class="mcr-btn mcr-btn--primary" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}>Mở phần 2 toàn môn · {$price_text}</a></template>
+        <template data-mcr-quiz-purchase><a class="mcr-btn mcr-btn--primary" {if $in_cart}href="/order/info"{else}href="javascript:;" nh-btn-action="add-cart" nh-redirect="/order/info"{/if}>Mở toàn bộ môn · {$price_text}</a></template>
         {/if}
     </div>
 

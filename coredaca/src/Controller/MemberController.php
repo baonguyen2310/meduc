@@ -13,6 +13,7 @@ use Google;
 use Cake\Http\Client;
 use App\Service\CheckoutContact;
 use App\Service\MemberRemember;
+use App\Service\MemberOrderProducts;
 use App\Service\OrderDiscounts;
 use App\Service\Vouchers;
 
@@ -320,7 +321,8 @@ class MemberController extends AppController
         $member_info = TableRegistry::get('Customers')->formatDataCustomerDetail($member_info);
 
         $this->set('member', $member_info);
-        $this->set('order', $order);
+        $this->set('order', MemberOrderProducts::attach($order, (int)$customer_id));
+        $this->setResponse($this->getResponse()->withHeader('Cache-Control', 'private, no-store'));
         $this->set('pagination', $pagination);
         $this->set('title_for_layout', __d('template', 'don_hang_cua_ban'));
 
@@ -371,7 +373,7 @@ class MemberController extends AppController
         }
 
         $this->set('member', $member_info);
-        $this->set('order', $order_info);
+        $this->set('order', MemberOrderProducts::attach([$order_info], (int)$customer_id)[0]);
         $this->set('order_discounts', OrderDiscounts::forMember($order_info, (int)$customer_id, $order['course_price_snapshot'] ?? null));
         $this->set('order_embroidery', \App\Service\ShopOrders::embroidery((int)($order_info['id'] ?? 0)));
         $this->setResponse($this->getResponse()->withHeader('Cache-Control', 'private, no-store'));

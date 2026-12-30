@@ -41,6 +41,9 @@
                 {if !empty($row.context.chapter_name)}<p><strong>Chương:</strong> {$row.context.chapter_name|escape}</p>{/if}
                 {if !empty($row.context.lesson_name)}<p><strong>Bài học:</strong> {$row.context.lesson_name|escape}</p>{elseif $row.lesson_number}<p><strong>Bài đã gửi:</strong> Bài số {$row.lesson_number}</p>{/if}
                 {if !empty($row.context.quiz_name)}<p><strong>Đề / Bài tập:</strong> {$row.context.quiz_name|escape}{if $row.question_number} · <strong>Câu {$row.question_number}</strong>{/if}</p>{/if}
+                {if !empty($row.quiz_id) && !empty($row.question_number) && !empty($row.context.question_text)}
+                    <p><a class="btn btn-primary btn-sm" href="{ADMIN_PATH}/quiz/update/{$row.quiz_id|intval}?question={$row.question_number|intval}" target="_blank" rel="noopener noreferrer">Sửa câu {$row.question_number|intval} trong đề ↗</a></p>
+                {/if}
                 {if !empty($row.context.lesson_url)}<p><a href="{$row.context.lesson_url|escape}" target="_blank" rel="noopener noreferrer">Mở bài học trên website →</a></p>{/if}
                 {if !empty($row.context.question_text) || !empty($row.context.options)}
                     <section class="border rounded p-3 mb-3" style="background:#f7f8fa">

@@ -3,7 +3,8 @@
 		<thead>
 			<tr>
 				<th>{__d('template', 'ma_don_hang')}</th>
-				<th>{__d('template', 'tien')}</th>
+				<th>Sản phẩm</th>
+                <th>{__d('template', 'tien')}</th>
 				<th>{__d('template', 'ngay_dat_hang')}</th>
 				{*<th>{__d('template', 'trang_thai')}</th>
 				<th style="width: 75px"></th>*}
@@ -18,7 +19,12 @@
 			        	</a>
 			        </th>
                    
-			        <td data-title="{__d('template', 'tien')}">
+			        <td data-title="Sản phẩm" style="overflow-wrap:anywhere">
+                            {foreach $item.product_lines|default:[] as $line}<div>{$line|escape}</div>{/foreach}
+                            {if !empty($item.package_details)}<small class="d-block text-muted">{$item.package_details|escape}</small>{/if}
+                            <a class="d-inline-block mt-5" href="/member/order/detail/{$item.code|escape:'url'}">Xem chi tiết →</a>
+                        </td>
+                        <td data-title="{__d('template', 'tien')}">
 			        	{if !empty($item.total)}
 							{$item.total|number_format:0:".":","} {CURRENCY_UNIT}
 						{/if}

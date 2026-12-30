@@ -74,7 +74,7 @@
 </div>
 
 <div class="kt-container  kt-container--fluid  kt-grid__item kt-grid__item--fluid">
-    <form id="main-form" action="{ADMIN_PATH}/quiz/save{if !empty($id)}/{$id}{/if}" method="POST" autocomplete="off">
+    <form id="main-form"{if isset($focus_question_index)} data-focus-question="{$focus_question_index}"{/if} action="{ADMIN_PATH}/quiz/save{if !empty($id)}/{$id}{/if}" method="POST" autocomplete="off">
         <div class="d-none">
             <input type="hidden" name="draft" value="">
             <input type="hidden" name="seo_score" value="" id="seo-score">

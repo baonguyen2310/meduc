@@ -162,7 +162,7 @@ class QuizController extends AppController {
         $this->js_page = [
             '/assets/plugins/custom/tinymce6/tinymce.min.js',
             '/assets/js/seo_analysis.js',
-            '/assets/js/pages/quiz.js?v=20261110-question-metadata',
+            '/assets/js/pages/quiz.js?v=20261230-question-link',
             '/assets/plugins/custom/jquery-ui/jquery-ui.bundle.js'
         ];
 
@@ -205,6 +205,18 @@ class QuizController extends AppController {
         $this->set('all_options', $all_options);
         $this->set('quiz', $quiz);
         $this->set('quiz_exam_metadata', QuizExamMetadata::forQuiz((int)$id));
+        // The player skips empty editor rows. Resolve its one-based number back to the source row.
+        $number = (int)$this->request->getQuery('question');
+        if ($number > 0) {
+            $value = $quiz['attributes']['danhsachcauhoi']['value'] ?? '';
+            $rows = is_string($value) ? json_decode($value, true) : $value;
+            foreach ($rows ?: [] as $index => $row) {
+                if (\App\Lib\QuizQuestions::fromValue([$row], $this->lang) && --$number === 0) {
+                    $this->set('focus_question_index', (int)$index);
+                    break;
+                }
+            }
+        }
         $this->set('list_category_main', $list_category_main);
 
         $this->css_page = [
@@ -214,7 +226,7 @@ class QuizController extends AppController {
         $this->js_page = [
             '/assets/plugins/custom/tinymce6/tinymce.min.js',
             '/assets/js/seo_analysis.js',
-            '/assets/js/pages/quiz.js?v=20261110-question-metadata',
+            '/assets/js/pages/quiz.js?v=20261230-question-link',
             '/assets/plugins/custom/jquery-ui/jquery-ui.bundle.js'
         ];
         $this->set('title_for_layout', __d('admin', 'cap_nhat_bai_viet'));

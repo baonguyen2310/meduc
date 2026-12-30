@@ -61,4 +61,8 @@ foreach (['/', '/khoa-hoc?loai=knowledge', '/khoa-chua-de', '/trac-nghiem', '/gi
     '/order/checkout', '/webhooks/sepay', '/admin/products', '/bang-bao-gia/khoa-chua-de', '/sitemap.xml'] as $url) {
     checkStorefrontRedirect($url, null);
 }
+checkStorefrontRedirect('/meducvn-trac-nghiem-noi-khoa-ho-hap?ref=QA', '/trac-nghiem-noi-benh-ly-v1?ref=QA');
+checkStorefrontRedirect('/meducvn-trac-nghiem-giai-phau-vung-dau-mat-co-so-so-03', '/trac-nghiem-giai-phau-1-v1');
+checkStorefrontRedirect('/meducvn-trac-nghiem-giai-phau-phuc-mac-so-01.html', '/trac-nghiem-giai-phau-2-v1');
+checkStorefrontRedirect('/meducvn-trac-nghiem-noi-khoa-ho-hap', null, 'POST');
 echo "Storefront redirect checks passed.\n";

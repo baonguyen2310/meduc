@@ -166,4 +166,13 @@ var nhQuiz = (function () {
 
 $(document).ready(function () {
   nhQuiz.init();
+  const target = document.getElementById("main-form")?.dataset.focusQuestion;
+  if (target === undefined) return;
+  const rows = [...document.querySelectorAll('[attribute-code="danhsachcauhoi"] .list-item > .wrap-item')];
+  const row = rows.find(item => item.querySelector('[data-name="_question_index"]')?.value === target);
+  if (!row) return;
+  if (row.classList.contains("kt-portlet--collapse")) row.querySelector(".btn-toggle-item")?.click();
+  row.classList.add("border", "border-primary");
+  row.style.scrollMarginTop = "100px";
+  row.scrollIntoView({block: "start"});
 });

@@ -202,6 +202,11 @@ class AppController extends Controller
                 || ($type === QUIZ_DETAIL && (\App\Service\CourseTypes::privateQuiz((int)$page_record_id) || \App\Service\CourseTypes::courseQuiz((int)$page_record_id)))) {
                 throw new \Cake\Http\Exception\NotFoundException();
             }
+            if ($type === QUIZ_DETAIL) {
+                // Remaining standalone quizzes must never expose their form to anonymous visitors.
+                $this->setResponse($this->getResponse()->withHeader('Cache-Control', 'private, no-store'));
+                if (empty($themeMember['id'])) return $this->redirect('/trac-nghiem', 302);
+            }
             define('PAGE_URL', $url);
             define('PAGE_RECORD_ID', $page_record_id);
             define('PAGE_TAG_ID', $tag_id);
