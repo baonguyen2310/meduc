@@ -114,22 +114,26 @@ class ProductHelper extends Helper
     public function blogCourseCards(string $title, array $subjects, $configured): array
     {
         $picks = $this->getContentCourseRecommendations($title, $subjects, $configured);
-        $ids = array_column($picks['courses'], 'id');
+        $catalog = array_filter($this->courseRecommendations()->catalog(), static function ($course) {
+            return $course['kind'] === 'knowledge';
+        });
+        $offers = \App\Service\CoursePricing::startingOffers(array_keys($catalog));
+        $available = array_keys(array_intersect_key($catalog, $offers));
+        $ids = array_intersect(array_column($picks['courses'], 'id'), $available);
         if (count($ids) < 2) {
             $topical = $this->courseRecommendations()->forContent($title, $subjects);
-            $ids = array_unique(array_merge($ids, array_column($topical['courses'], 'id')));
+            $more = array_intersect(array_column($topical['courses'], 'id'), $available);
+            $ids = array_unique(array_merge($ids, $more));
         }
         if (count($ids) < 2) {
-            $featured = $this->courseRecommendations()->featured();
-            $ids = array_unique(array_merge($ids, array_column($featured['courses'], 'id')));
+            $ids = array_slice(array_unique(array_merge($ids, $available)), 0, 2);
         }
         $ids = array_slice($ids, 0, 3);
         if (!$ids) return [];
-        $offers = \App\Service\CoursePricing::startingOffers($ids);
         $cards = $this->publicCourseCatalogCards($ids, 'knowledge', LANGUAGE);
         $result = [];
         foreach ($ids as $id) {
-            if (isset($cards[$id])) $result[] = ['entry_offer' => $offers[$id] ?? null] + $cards[$id];
+            if (isset($cards[$id])) $result[] = ['entry_offer' => $offers[$id]] + $cards[$id];
         }
         return $result;
     }
