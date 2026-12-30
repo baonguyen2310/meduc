@@ -26,7 +26,7 @@
 	"/templates/{CODE_TEMPLATE}/assets/eduvibe/js/vendor/jquery-ui.js",
 	"/templates/{CODE_TEMPLATE}/assets/eduvibe/js/vendor/tilt.jquery.min.js",
 	"/templates/{CODE_TEMPLATE}/assets/eduvibe/js/main.js"
-], 'js')}
+], 'js', ['version' => '20261230-optional-progress'])}
 
 {$this->Minify->compress([
 	"/templates/{CODE_TEMPLATE}/assets/lib/jquery/jquery.validate.min.js",
@@ -57,5 +57,5 @@
 	"/templates/{CODE_TEMPLATE}/assets/js/webviewer.min.js",
 	"/templates/{CODE_TEMPLATE}/assets/js/custom.js",
 	"/templates/{CODE_TEMPLATE}/assets/js/cart-custom.js"
-], 'js', ['version' => '20261230-session-recovery'])}
+], 'js', ['version' => '20261230-optional-contents'])}
 <script src="/templates/{CODE_TEMPLATE}/assets/js/contact.js?v=20261112-unified-confirmation" defer></script>

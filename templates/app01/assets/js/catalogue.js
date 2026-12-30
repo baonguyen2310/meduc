@@ -149,5 +149,5 @@ $(document).ready(function() {
     }
 
     var rootList = document.querySelector(`[nh-table-content="nav"] > .table-content`);
-    addNumbersToList(rootList, '');
+    if (rootList) addNumbersToList(rootList, '');
 });
