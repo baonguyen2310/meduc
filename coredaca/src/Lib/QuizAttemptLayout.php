@@ -20,17 +20,23 @@ final class QuizAttemptLayout
             ['quiz' => $quiz['id'], 'revision' => $revision, 'snapshot' => $snapshot]
         );
 
-        $order = array_keys($quiz['questions']);
-        if (!array_filter($quiz['questions'], [self::class, 'referencesOtherQuestions'])) shuffle($order);
+        return ['revision' => $revision, 'questions' => self::displayOrder($quiz['questions'])];
+    }
+
+    /** Keep source indices and values intact, even when only some questions can be shuffled. */
+    public static function displayOrder(array $items): array
+    {
+        $order = array_keys($items);
+        if (!array_filter($items, [self::class, 'referencesOtherQuestions'])) shuffle($order);
 
         $questions = [];
         foreach ($order as $index) {
-            $question = $quiz['questions'][$index];
+            $question = $items[$index];
             $options = array_column($question['options'], 0);
             if (!self::referencesOptionPositions($question)) shuffle($options);
             $questions[] = ['index' => $index, 'options' => $options];
         }
-        return ['revision' => $revision, 'questions' => $questions];
+        return $questions;
     }
 
     public static function parse($value): ?array
@@ -92,7 +98,7 @@ final class QuizAttemptLayout
     private static function referencesOtherQuestions(array $question): bool
     {
         $stem = self::text($question['question'] . ' ' . $question['note']);
-        return (bool)preg_match('~\bcâu\s+(?:(?:liền\s+)?(?:trước|trên)|tiếp\s+theo|kế\s+tiếp|\d+\s*(?:đến|tới|[-–])\s*(?:câu\s+)?\d+)\b|\b(?:theo|dựa\s+vào|trả\s+lời)\s+(?:các\s+)?câu\s+\d+\b~iu', $stem);
+        return (bool)preg_match('~\bcâu\s+(?:(?:liền\s+)?(?:trước|trên)|tiếp\s+theo|kế\s+tiếp|\d+\s*(?:đến|tới|[-–])\s*(?:câu\s+)?\d+)\b|\b\d+\s+câu\s+(?:hỏi\s+)?(?:sau|dưới\s+đây|tiếp\s+theo)\b|\b(?:theo|dựa\s+vào|trả\s+lời|như|ở|tại|trong)\s+(?:các\s+)?câu\s+(?:hỏi\s+)?(?:số\s+)?\d+\b~iu', $stem);
     }
 
     private static function referencesOptionPositions(array $question): bool
@@ -101,10 +107,13 @@ final class QuizAttemptLayout
         $relative = '~\b(?:tất\s+cả|toàn\s+bộ|cả\s+(?:hai|ba|bốn|[2-5])|không\s+(?:có|ý|câu|đáp\s+án|phương\s+án))\b[^.!?]{0,70}\b(?:trên|dưới)\b|\b(?:all|none|both)\s+(?:of\s+)?(?:the\s+)?(?:above|below)\b~iu';
         $letter = '~\b(?:đáp\s+án|phương\s+án|lựa\s+chọn|options?|choices?)\s*(?:(?:đúng|sai|là|correct|incorrect|is)\s*){0,2}[:(]?\s*[a-z]\b~iu';
         $combination = '~^(?:(?:chỉ|cả|câu|các|ý|đáp\s+án|phương\s+án|both|only)\s+)*\(?[a-z]\)?(?:\s*(?:[,;+&/]|\bvà\b|\bhoặc\b|\band\b|\bor\b)\s*\(?[a-z]\)?)+\s*(?:(?:đều\s+)?(?:đúng|sai|correct|incorrect))?[.!]?$~iu';
-        if (preg_match($letter, $stem) || preg_match($relative, $stem)) return true;
+        // A reference can be just part of a sentence, e.g. "Cả A và B đều có đáp ứng ...".
+        $pair = '~\b[a-e]\)?\s*(?:[,;+&/]|\bvà\b|\bhoặc\b|\band\b|\bor\b)\s*\(?[a-e]\b~iu';
+        if (preg_match($letter, $stem) || preg_match($relative, $stem) || preg_match($pair, $stem)) return true;
         foreach ($question['options'] as [, $html]) {
             $option = self::text($html);
-            if (preg_match($relative, $option) || preg_match($combination, $option) || preg_match($letter, $option)) return true;
+            if (preg_match($relative, $option) || preg_match($combination, $option)
+                || preg_match($letter, $option) || preg_match($pair, $option)) return true;
         }
 
         $parts = $question['explanation_parts'];
@@ -115,7 +124,7 @@ final class QuizAttemptLayout
         }
         foreach ($explanations as $html) {
             $text = self::text($html);
-            if (preg_match($letter, $text) || preg_match($relative, $text)
+            if (preg_match($letter, $text) || preg_match($relative, $text) || preg_match($pair, $text)
                 || preg_match('~^[A-Z][.)]\s+~m', $text)) return true;
         }
         return false;

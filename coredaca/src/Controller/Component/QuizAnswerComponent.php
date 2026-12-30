@@ -15,7 +15,7 @@ use App\Lib\QuizQuestions;
 
 class QuizAnswerComponent extends Component
 {
-    private const SHUFFLE_NEW_ATTEMPTS = false;
+    private const SHUFFLE_NEW_ATTEMPTS = true;
 
     public $controller = null;
     public $components = ['System', 'Utilities', 'PaginatorExtend', 'ReCaptcha', 'Upload'];
