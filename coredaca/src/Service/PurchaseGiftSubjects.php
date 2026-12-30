@@ -66,8 +66,11 @@ final class PurchaseGiftSubjects
         $sql =
             "SELECT p.id, pc.name FROM products p
              JOIN products_content pc ON pc.product_id=p.id AND pc.lang='vi'
-             JOIN links l ON l.id=(SELECT MAX(latest.id) FROM links latest WHERE latest.foreign_id=p.id
-                 AND latest.lang='vi' AND latest.type='product_detail' AND latest.deleted=0)
+             JOIN (
+                 SELECT foreign_id, MAX(id) link_id FROM links
+                 WHERE type='product_detail' AND lang='vi' AND deleted=0 GROUP BY foreign_id
+             ) route ON route.foreign_id=p.id
+             JOIN links l ON l.id=route.link_id
              WHERE p.course_kind='quiz' AND p.deleted=0 AND p.status=1 AND COALESCE(p.draft,0)=0";
         if ($readyOnly) {
             $sql .= " AND EXISTS (SELECT 1 FROM course_quiz_slots slot

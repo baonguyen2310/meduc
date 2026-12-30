@@ -143,8 +143,11 @@ final class CourseRecommendations
                 ) END image
              FROM products p
              JOIN products_content c ON c.product_id=p.id AND c.lang=?
-             JOIN links l ON l.id=(SELECT MAX(route.id) FROM links route WHERE route.foreign_id=p.id
-                 AND route.type='product_detail' AND route.lang=? AND route.deleted=0)
+             JOIN (
+                 SELECT foreign_id, MAX(id) link_id FROM links
+                 WHERE type='product_detail' AND lang=? AND deleted=0 GROUP BY foreign_id
+             ) route ON route.foreign_id=p.id
+             JOIN links l ON l.id=route.link_id
              WHERE p.course_kind IN ('quiz','exam_solution','knowledge') AND p.deleted=0 AND p.status=1 AND COALESCE(p.draft,0)=0
                AND NOT EXISTS (SELECT 1 FROM exam_prep_courses e WHERE e.product_id=p.id AND e.staff_only=1)
              ORDER BY p.featured DESC,p.position DESC,p.id DESC",

@@ -198,8 +198,11 @@ final class RelatedLearning
             "SELECT a.id, c.name, a.image_avatar AS image, l.url
              FROM articles a
              JOIN articles_content c ON c.article_id=a.id AND c.lang=?
-             JOIN links l ON l.id=(SELECT MAX(route.id) FROM links route WHERE route.foreign_id=a.id
-                 AND route.type='article_detail' AND route.lang=? AND route.deleted=0)
+             JOIN (
+                 SELECT foreign_id, MAX(id) link_id FROM links
+                 WHERE type='article_detail' AND lang=? AND deleted=0 GROUP BY foreign_id
+             ) route ON route.foreign_id=a.id
+             JOIN links l ON l.id=route.link_id
              WHERE a.deleted=0 AND a.status=1 AND COALESCE(a.draft,0)=0
                AND EXISTS (SELECT 1 FROM categories_article ca JOIN categories category ON category.id=ca.category_id
                    WHERE ca.article_id=a.id AND ca.category_id IN ($marks) AND category.status=1 AND category.deleted=0)
