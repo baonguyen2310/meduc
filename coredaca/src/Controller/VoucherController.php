@@ -93,6 +93,9 @@ class VoucherController extends AppController
                 if (!$entry) {
                     return $this->json(200, '', ['enabled' => false]);
                 }
+                if (in_array($entry['course_type'], ['knowledge', 'exam_solution'], true)) {
+                    return $this->json(200, '', $this->publicCoursePrice($entry));
+                }
                 $plan = CoursePricing::quote((int)$entry['id'], [$id]);
                 $lines = ProductOffers::packageLines($plan);
                 $base = (int)$plan['amount'];
@@ -124,7 +127,19 @@ class VoucherController extends AppController
         }
     }
 
-    /** Share the entry prices across the catalogue in one private response. */
+    // Personal vouchers are quoted on the registration board and at checkout.
+    private function publicCoursePrice(array $entry): array
+    {
+        $base = (int)$entry['amount'];
+        $original = max($base, (int)$entry['price']);
+        return [
+            'enabled' => $original > $base, 'original' => $original, 'base' => $base,
+            'total' => $base, 'months' => $entry['course_type'] === 'quiz' ? (int)$entry['duration_months'] : 0,
+            'server_at' => time(), 'discounts' => [],
+        ];
+    }
+
+    /** Older catalogue tabs may still request these amounts. */
     public function catalog()
     {
         $this->request->allowMethod(['get']);
@@ -134,15 +149,9 @@ class VoucherController extends AppController
             return $this->json(200, '', []);
         }
         $ids = array_filter($ids, static function (string $id): bool { return ctype_digit($id); });
-        $customer = $this->currentCustomer();
-        $targets = ProductOffers::targetedFlashProducts();
-        $offers = $shared = [];
+        $offers = [];
         foreach (CoursePricing::startingOffers($ids) as $id => $entry) {
-            $base = (int)$entry['amount'];
-            // Group-wide and personal prices are identical for equal entry packages.
-            $key = implode(':', [$entry['course_type'], $base, $entry['price'], isset($targets[$id]) ? $id : 0]);
-            $offers[$id] = $shared[$key] ?? ($shared[$key] = $this->displayData($customer, $entry['course_type'], $base, (int)$entry['price'],
-                [['product_id' => $id, 'amount' => $base]]));
+            $offers[$id] = $this->publicCoursePrice($entry);
         }
         return $this->json(200, '', $offers);
     }

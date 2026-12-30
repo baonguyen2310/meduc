@@ -36,6 +36,9 @@
       <div class="mco-transfer-divider">
         {$this->element('../Order/meduc_payment', ['payment_reference'=>$payment_reference, 'payment_purpose'=>$pack.course_type, 'inline_transfer'=>true, 'allow_cod'=>false])}
       </div>
+      {if in_array($pack.course_type, ['knowledge','exam_solution'])}
+        <p class="mco-payment-reminder">Sau khi chuyển khoản, nhấn <strong>Hoàn tất thanh toán</strong> để MedUC kiểm tra và mở khoá học.</p>
+      {/if}
       <p class="mco-error" role="alert" data-package-error hidden></p>
       <button type="submit" class="mco-button mco-button--primary mco-complete" disabled>Hoàn tất thanh toán</button>
     </section>

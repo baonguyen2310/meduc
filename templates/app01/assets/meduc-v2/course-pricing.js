@@ -7,17 +7,22 @@
     const courses = JSON.parse(catalogNode.textContent);
     const byId = new Map(courses.map(c => [String(c.id), c]));
     const cart = window.MeducCourseCart, listId = page.dataset.listId;
-    function stored() {
-      const saved = cart?.get(listId);
-      return saved !== null && saved !== undefined ? saved.filter(id => byId.has(id)) : [];
+    const kind = page.dataset.courseType;
+    const url = new URL(location.href);
+    // Restore the cart only on an explicit return from choosing more courses.
+    const resume = url.searchParams.get('goi');
+    let selectedId = '';
+    let chosen = [];
+    if (kind !== 'document' && byId.has(page.dataset.from)) {
+      chosen = [page.dataset.from];
+    } else if (kind !== 'document' && resume && String(cart?.packageId(listId)) === resume) {
+      chosen = (cart.get(listId) || []).filter(id => byId.has(id));
+      selectedId = resume;
     }
-    const kind=page.dataset.courseType;
-    let chosen=kind==='document'?[]:stored();
-    if(kind==='quiz')chosen=page.dataset.from&&byId.has(page.dataset.from)?[page.dataset.from]:chosen.slice(0,1);
-    if (byId.has(page.dataset.from) && !chosen.includes(page.dataset.from)) chosen.push(page.dataset.from);
-    if (page.dataset.from) {
-      const url=new URL(location.href);url.searchParams.delete('mon');
-      history.replaceState(null,'',url.pathname+url.search+url.hash);
+    if (page.dataset.from || resume) {
+      url.searchParams.delete('mon');
+      url.searchParams.delete('goi');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     const plans = new Map([...page.querySelectorAll('[data-package]')].map(el => {
       const offer = el.querySelector('[data-package-offer]');
@@ -40,14 +45,14 @@
     let previousOverflow = '';
     const allPath = page.dataset.catalogUrl || ({knowledge:'/khoa-hoc',exam_solution:'/khoa-chua-de',quiz:'/trac-nghiem'}[page.dataset.courseType] || '/khoa-hoc');
     const contextUrl = path => { const url = new URL(path || '/', location.origin + '/'); url.searchParams.set('bang_gia',listId);url.searchParams.set('goi',plan.id);return url.pathname + url.search; };
-    function persist() { cart?.set(listId,chosen); }
-    persist();
-    window.addEventListener('meduc:course-cart', () => {
-      const next=stored();
-      if (JSON.stringify(next)===JSON.stringify(chosen)) {updateCards();return;}
-      chosen=next;updateCards();
-      if (picker.open) {draft=[...chosen];renderCourses();}
-    });
+    // A draft stays in this tab. Only hand it off when following a catalogue link.
+    function browse(event) {
+      if (!plan || !event.target.closest('a[href]')) return;
+      cart.set(listId, draft);
+      cart.activate(listId, plan.id);
+    }
+    picker.addEventListener('click', browse);
+    picker.addEventListener('auxclick', event => { if (event.button === 1) browse(event); });
 
     function openDialog(dialog, trigger) {
       opener = trigger || document.activeElement;
@@ -92,7 +97,6 @@
     }
 
     function updateCards() {
-      const selectedId = String(cart?.packageId(listId) || '');
       if (mobileSelection) {
         mobileSelection.hidden = chosen.length === 0;
         mobileSelection.querySelector('span').textContent = chosen.map(id => byId.get(id).name).join(' · ');
@@ -121,18 +125,16 @@
           const label = document.createElement('span'); label.textContent = c.name;
           const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×';
           remove.setAttribute('aria-label', `Bỏ chọn ${c.name} trong ${p.name}`);
-          remove.addEventListener('click', () => { chosen = chosen.filter(v => v !== id); persist(); updateCards(); });
+          remove.addEventListener('click', () => { chosen = chosen.filter(v => v !== id); updateCards(); });
           chip.append(label, remove); area.append(chip);
         });
         if (!chosen.length) { const hint = document.createElement('p'); hint.textContent = 'Thêm môn bạn muốn học.'; area.append(hint); }
       });
     }
-    function selectPlan(id) {
-      if (!plans.has(String(id))) return;
-      cart?.choosePackage(listId, id);
-      updateCards();
-    }
+    const apply = picker.querySelector('[data-apply-courses]');
     function updateDraftCount() {
+      apply.disabled = draft.length !== plan.count;
+      apply.textContent = apply.disabled ? 'Chọn đủ môn' : 'Thanh toán →';
       picker.querySelector('[data-dialog-error]').textContent='';
       picker.querySelector('[data-dialog-count]').textContent = draft.length>plan.count ? `Đã chọn ${draft.length} môn · Gói ${plan.count} môn` : `Đã chọn ${draft.length}/${plan.count} môn`;
       if (draft.length>plan.count) picker.querySelector('[data-dialog-error]').textContent=`Bỏ bớt ${draft.length-plan.count} môn để đăng ký gói này. Các lựa chọn được dùng chung cho các gói.`;
@@ -140,8 +142,8 @@
     function renderCourses() {
       const q = normalize(search.value.trim());
       const filtered = courses.filter(c => (!year.value || c.years.includes(year.value)) && (!q || normalize(c.name).includes(q)));
-      const selected = chosen.map(id => byId.get(id));
-      const visible = q ? filtered : [...selected,...filtered.filter(c => !chosen.includes(String(c.id)))].slice(0,Math.max(6,selected.length));
+      const selected = draft.map(id => byId.get(id));
+      const visible = q ? filtered : [...selected,...filtered.filter(c => !draft.includes(String(c.id)))].slice(0,Math.max(6,selected.length));
       const container = picker.querySelector('[data-dialog-courses]'); container.replaceChildren();
       picker.querySelector('[data-course-list-title]').textContent = q ? `Môn phù hợp (${filtered.length})` : 'Đề xuất cho bạn';
       picker.querySelector('[data-browse-all]').href = contextUrl(allPath);
@@ -174,7 +176,7 @@
           const id = String(c.id), status = picker.querySelector('[data-dialog-error]'); status.textContent = '';
           if (input.checked && draft.length >= plan.count) { input.checked = false; status.textContent = `Gói này gồm ${plan.count} môn. Bỏ chọn một môn nếu bạn muốn đổi.`; return; }
           draft = input.checked ? [...draft, id] : draft.filter(v => v !== id);
-          chosen=[...draft];persist();updateCards();updateDraftCount();
+          updateDraftCount();
         });
         label.append(input,check);row.append(cover,copy,label);container.append(row);
       });
@@ -183,19 +185,26 @@
     function openPicker(id, trigger) {
       plan = plans.get(String(id)); if (!plan) return;
       const promoted = byId.get(trigger?.dataset.offerCourse);
-      draft = [...chosen]; search.value = promoted?.name || ''; year.value = promoted ? '' : preferredYear;cart?.activate(listId,plan.id);
+      draft = [...chosen]; search.value = promoted?.name || ''; year.value = promoted ? '' : preferredYear;
+      selectedId = plan.id;
       updateCards();
       picker.querySelector('#mpr-dialog-title').textContent = `Chọn môn · ${plan.name}`;
       picker.querySelector('[data-dialog-error]').textContent = '';
       renderCourses(); openDialog(picker, trigger);
     }
     search.addEventListener('input', renderCourses); year.addEventListener('change', renderCourses);
-    picker.querySelector('[data-apply-courses]').addEventListener('click', () => { chosen = [...draft]; persist(); updateCards(); closeDialog(picker); });
+    apply.addEventListener('click', () => {
+      if (draft.length !== plan.count) return;
+      chosen = [...draft];
+      closeDialog(picker);
+      openCheckout(plan.id, apply);
+    });
 
     function openCheckout(id, trigger) {
       const p=plans.get(String(id));if(!p)return;
-      selectPlan(id);
+      selectedId = p.id;
       if(chosen.length!==p.count){openPicker(id,trigger);return;}
+      updateCards();
       cart.checkout(p.id, [...chosen]);
     }
     page.querySelectorAll('[data-edit-plan]').forEach(b=>b.addEventListener('click',()=>openPicker(b.dataset.editPlan,b)));

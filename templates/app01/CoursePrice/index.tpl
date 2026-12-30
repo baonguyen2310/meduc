@@ -68,12 +68,13 @@
                     {if $p.price > $p.amount}<span class="mv-badge mv-badge--package">Giảm theo gói −{($p.price - $p.amount)|number_format:0:',':'.'}đ</span>{/if}
                   </span>
                 </div>
-                <details class="mv-offer-details" data-price-details{if $p.price <= $p.amount} hidden{/if}>
+                <details class="mv-offer-details" data-price-details open{if $p.price <= $p.amount} hidden{/if}>
                   <summary><span>Chi tiết<span class="mpr-desktop-copy"> ưu đãi</span></span></summary>
                   <dl data-offer-breakdown>
                     {if $p.price > $p.amount}
                       <dt>Giá gốc</dt><dd>{$p.price|number_format:0:',':'.'}đ</dd>
                       <dt>Giảm theo gói</dt><dd class="mv-offer-minus">−{($p.price-$p.amount)|number_format:0:',':'.'}đ</dd>
+                      <dt>Cần thanh toán</dt><dd><strong>{$p.amount|number_format:0:',':'.'}đ</strong></dd>
                     {/if}
                   </dl>
                 </details>
@@ -125,7 +126,7 @@
       <div class="mpr-dialog-head"><div><p class="mpr-eyebrow">MÔN HỌC CỦA BẠN</p><h2 id="mpr-dialog-title">Chọn môn học</h2><p data-suggestion-caption></p></div><button class="mpr-dialog-close" type="button" data-close-dialog aria-label="Đóng cửa sổ chọn môn">×</button></div>
       <div class="mpr-dialog-tools"><label class="mpr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" data-course-search placeholder="Tìm môn học…" aria-label="Tìm môn học"></label><select data-year-filter aria-label="Năm học gợi ý"><option value="">Mọi năm học</option><option value="1">Sinh viên năm 1</option><option value="2">Sinh viên năm 2</option><option value="3">Sinh viên năm 3</option><option value="4">Sinh viên năm 4</option><option value="5">Sinh viên năm 5</option><option value="6">Sinh viên năm 6</option><option value="graduate">Sau tốt nghiệp</option></select></div>
       <div class="mpr-dialog-body"><div class="mpr-dialog-section"><h3 data-course-list-title>Đề xuất cho bạn</h3><a data-browse-all href="{$list.catalog_url|escape}">Xem tất cả →</a></div><div class="mpr-courses" data-dialog-courses></div><p class="mpr-empty" data-empty hidden>Chưa có môn phù hợp. Hãy thử tìm kiếm hoặc xem tất cả.</p></div>
-      <div class="mpr-dialog-foot"><div><strong data-dialog-count aria-live="polite"></strong><p class="mpr-error" data-dialog-error role="status"></p></div><button class="mpr-btn" type="button" data-apply-courses>Lưu lựa chọn <span aria-hidden="true">→</span></button></div>
+      <div class="mpr-dialog-foot"><div><strong data-dialog-count aria-live="polite"></strong><p class="mpr-error" data-dialog-error role="status"></p></div><button class="mpr-btn" type="button" data-apply-courses disabled>Chọn đủ môn</button></div>
     </dialog>
 
     {else}<p class="mpr-empty">Bảng giá đang được cập nhật. <a href="/khoa-hoc">Khám phá khóa học →</a></p>{/if}

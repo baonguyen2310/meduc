@@ -15,7 +15,7 @@
     {/if}
 {/if}
 {$show_price = $entry_offer || $regular_price > 0}
-<article class="mcl-card" data-course-card data-course-id="{$course.id}" data-course-name="{$course.name|escape}" data-course-price="{$current_price}" data-course-order="{$course_index}"{if $entry_offer} data-catalog-offer="{$course.id}" data-price-base="{$entry_offer.amount}" data-price-original="{$entry_offer.price}"{/if} nh-product="{$course.id}" nh-product-item-id="{$course.items[0].id|default:''}">
+<article class="mcl-card" data-course-card data-course-id="{$course.id}" data-course-name="{$course.name|escape}" data-course-price="{$current_price}" data-course-order="{$course_index}" nh-product="{$course.id}" nh-product-item-id="{$course.items[0].id|default:''}">
     <div class="mcl-card-media">
     <a class="mcl-cover" href="{$course_url|escape}" aria-label="{if $course.catalog_meta.exam_prep}Xem đề thi{else}Xem khóa học{/if} {$course.name|escape}">
         {if !empty($course.all_images[0])}<img src="{CDN_URL}{$this->Utilities->getThumbs($course.all_images[0], 720)}" alt="Ảnh bìa {$course.name|escape}" loading="lazy" decoding="async" />{elseif $course.catalog_meta.exam_prep}<span class="mcl-cover-placeholder mcl-cover-placeholder--quiz"><span>ĐỀ THI</span><strong>{$course.name|escape}</strong></span>{else}<span class="mcl-cover-placeholder">MEDUC<span>HỌC Y CÙNG NHAU.</span></span>{/if}

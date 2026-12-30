@@ -19,7 +19,7 @@
   <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/checkout-entry.js?v=20261110-commerce-access" defer></script>
   <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-price-cart.js?v=20261218-catalog-cards" defer></script>
   <script src="/bang-bao-gia/lien-ket.js" defer></script>
-  <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-pricing.js?v=20261221-plan-benefits" defer></script>
+  <script src="/templates/{CODE_TEMPLATE}/assets/meduc-v2/course-pricing.js?v=20261230-buy" defer></script>
 </head>
 <body class="meduc-header-v2 mpr-body">
 {$this->element('layout/header_v2')}

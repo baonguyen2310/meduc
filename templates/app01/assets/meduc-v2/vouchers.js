@@ -433,7 +433,10 @@
       element.toggleAttribute('data-flash-active', !!flashLine);
       if (details) {
         details.hidden = !reduction;
-        if (reduction) offerBreakdown(breakdown, before, offer?.base ?? base, discounts);
+        if (reduction) {
+          offerBreakdown(breakdown, before, offer?.base ?? base, discounts);
+          breakdown.append(node('dt', '', 'Cần thanh toán'), node('dd', '', money(payable)));
+        }
       }
       const conditional = offer?.alternative;
       if (alternative) {

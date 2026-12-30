@@ -198,3 +198,6 @@ html[data-meduc-theme="dark"] :is(.mco-voucher-label,.mco-voucher-disclosure) { 
 .mco .mco-qr-image[data-sepay-image]{padding:0;background:white;border-radius:14px;overflow:hidden}
 .mco .mco-qr-image[data-sepay-image] img{display:block;height:auto;aspect-ratio:1}
 .mco [data-sepay-retry]{align-self:center}
+
+.mco .mco-code-tip { margin:0; padding:0 14px 12px; font-size:12px; line-height:1.5; }
+.mco .mco-payment-reminder { margin:14px 0 0; padding:11px 14px; background:rgba(224,36,69,.08); border-left:3px solid #db1938; border-radius:4px; font-size:14px; line-height:1.55; }

@@ -23,6 +23,7 @@
         </span>
       </summary>
       <div data-package-voucher-panel></div>
+      <p class="mco-code-tip">Có thể kết hợp nhiều loại mã ưu đãi. Mỗi đơn dùng tối đa một mã mỗi loại.</p>
     </details>
   {/if}
   <div class="mco-cost-total"{if !empty($show_package_vouchers)} aria-live="polite" aria-atomic="true"{/if}>
