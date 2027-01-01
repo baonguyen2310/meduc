@@ -38,12 +38,7 @@ final class CommerceNotifications
             }
             return;
         }
-        $names=CommercePurchases::db()->execute("SELECT pc.name FROM orders_item i JOIN products_content pc ON pc.product_id=i.product_id AND pc.lang='vi' WHERE i.order_id=?",[$id])->fetchAll('assoc');
-        $facts=['Mã đơn'=>$p['order_code'],'Gói mua'=>$p['package_name'],'Sản phẩm'=>$p['kind']==='document'?'Lượt tải tài liệu':implode(', ',array_column($names,'name')),
-            'Người mua'=>$p['full_name'],'Email'=>$p['email'],'Số điện thoại'=>$p['phone'],'Tổng thanh toán'=>number_format((int)$p['amount'],0,',','.').'đ'];
-        if($p['credit_count'])$facts['Lượt tải được cộng']=$p['credit_count'].' lượt';
-        if($p['duration_months'])$facts['Thời hạn']=$p['duration_months'].' tháng từ khi duyệt';
-        if($p['expires_at'])$facts['Có hiệu lực đến']=date('d/m/Y H:i',(int)$p['expires_at']);
+        $facts = self::purchaseFacts($p);
         $approval=$origin.'/duyet-thanh-toan/'.$p['public_code'].'/'.CommercePurchases::approvalSignature($p);
         $customerUrl=$origin.($p['kind']==='document'?'/document-download/payment/'.$p['public_code']:'/khoa-hoc-da-dang-ky');
         $recipients=$approved?['buyer'=>$p['email']]:['admin'=>self::adminEmail()];
@@ -56,6 +51,53 @@ final class CommerceNotifications
             self::queue('purchase:'.$id.':'.$event.':'.$role,$email,'[MedUC] '.$heading.' · '.$p['order_code'],$body,$send);
         }
     }
+    private static function purchaseFacts(array $p): array
+    {
+        $product = 'Lượt tải tài liệu';
+        if ($p['kind'] !== 'document') {
+            $names = CommercePurchases::db()->execute(
+                "SELECT pc.name FROM orders_item i JOIN products_content pc ON pc.product_id=i.product_id AND pc.lang='vi' WHERE i.order_id=?",
+                [$p['order_id']]
+            )->fetchAll('assoc');
+            $product = implode(', ', array_column($names, 'name'));
+        }
+        $facts = [
+            'Mã đơn' => $p['order_code'], 'Gói mua' => $p['package_name'], 'Sản phẩm' => $product,
+            'Người mua' => $p['full_name'], 'Email' => $p['email'], 'Số điện thoại' => $p['phone'],
+            'Tổng thanh toán' => number_format((int)$p['amount'], 0, ',', '.') . 'đ',
+        ];
+        if ($p['credit_count']) $facts['Lượt tải được cộng'] = $p['credit_count'] . ' lượt';
+        if ($p['duration_months']) $facts['Thời hạn'] = $p['duration_months'] . ' tháng từ khi duyệt';
+        if ($p['expires_at']) $facts['Có hiệu lực đến'] = date('d/m/Y H:i', (int)$p['expires_at']);
+        return $facts;
+    }
+
+    /** Queue only the admin receipt. Safe to repeat without replaying payment or buyer mail. */
+    public static function sepaySettled(int $id): void
+    {
+        $transfer = CommercePurchases::db()->execute(
+            "SELECT transaction_id, code, amount, received_at FROM sepay_transfers WHERE settled_order_id=? AND result='settled'",
+            [$id]
+        )->fetch('assoc');
+        if (!$transfer) return;
+        $p = CommercePurchases::get($id);
+        if (!$p || !in_array($p['kind'], ['quiz', 'document'], true) || !$p['approved_at'] || !$p['fulfilled_at']
+            || (int)$p['amount'] !== (int)$transfer['amount'] || !CommercePurchases::paid($p)
+            || self::suppressAdminForBuyer((string)$p['email'])) return;
+
+        $received = (new \DateTimeImmutable('@' . $transfer['received_at']))->setTimezone(new \DateTimeZone('Asia/Ho_Chi_Minh'));
+        $facts = [
+            'Mã chuyển khoản' => $transfer['code'],
+            'Giao dịch SePay' => $transfer['transaction_id'],
+            'MedUC nhận thông báo' => $received->format('d/m/Y H:i:s') . ' (GMT+7)',
+        ] + self::purchaseFacts($p);
+        $heading = 'Đã nhận ' . $facts['Tổng thanh toán'] . ' qua SePay';
+        $html = self::html($heading, 'MedUC đã tự động xác nhận thanh toán và cấp quyền cho học viên.',
+            $facts, 'Xem đơn hàng', self::origin() . '/admin/order/detail/' . $id);
+        self::queue('purchase:' . $id . ':approved:admin', self::adminEmail(),
+            '[MedUC] ' . $heading . ' · ' . $transfer['code'], $html, null);
+    }
+
     public static function book(int $id,callable $send,string $host='meduc.vn'):void {
         try { self::queueBook($id,$send,$host); }
         catch(\Throwable $e){\Cake\Log\Log::error('Commerce email queue failed for book contact '.$id);}
@@ -129,8 +171,23 @@ final class CommerceNotifications
         }catch(\Throwable $e){$db->update('commerce_notifications',['status'=>'failed','last_error'=>'Chưa kết nối được dịch vụ email.','updated_at'=>time()],['id'=>$id]);return false;}
         finally{$db->execute('SELECT RELEASE_LOCK(?)',['meduc-mail-'.$id]);}
     }
-    public static function retry(callable $send):int {
-        if(!CommercePurchases::installed())return 0;$rows=CommercePurchases::db()->execute("SELECT id FROM commerce_notifications WHERE status<>'sent' AND updated_at<? ORDER BY id LIMIT 20",[time()-120])->fetchAll('assoc');
-        $count=0;foreach($rows as $r)if(self::deliver((int)$r['id'],$send))$count++;return $count;
+    public static function retry(callable $send): int
+    {
+        if (!CommercePurchases::installed()) return 0;
+        $now = time();
+        // Approval links expire after a week. Keep ambiguous retries inside the provider's idempotency window.
+        $rows = CommercePurchases::db()->execute(
+            "SELECT id FROM commerce_notifications WHERE provider_id IS NULL AND (
+                (status='pending' AND attempts=0 AND created_at>=?) OR
+                (status IN ('failed','sending') AND created_at>=?
+                    AND updated_at + LEAST(3600, 60 * POW(2, LEAST(6, GREATEST(1, attempts)))) <= ?)
+            ) ORDER BY (status='pending') DESC, id LIMIT 20",
+            [$now - 7 * 86400, $now - 86400, $now]
+        )->fetchAll('assoc');
+        $count = 0;
+        foreach ($rows as $row) {
+            if (self::deliver((int)$row['id'], $send)) $count++;
+        }
+        return $count;
     }
 }

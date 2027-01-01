@@ -258,6 +258,12 @@ final class SePayCheckout
                 }, 0, (float)$amount);
                 self::requireValid($recorded);
                 $db->update('sepay_transfers', ['result'=>'settled', 'settled_order_id'=>$orderId], ['transaction_id'=>$id]);
+                // Persist the admin receipt with the payment. Only the CLI worker contacts Resend for it.
+                try {
+                    CommerceNotifications::sepaySettled($orderId);
+                } catch (\Throwable $error) {
+                    \Cake\Log\Log::error('SePay admin mail queue failed for order ' . $orderId . ' ' . get_class($error));
+                }
                 return ['result'=>'settled', 'order_id'=>$orderId, 'kind'=>$row['kind']];
             });
         } catch (InvalidArgumentException $error) {

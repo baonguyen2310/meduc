@@ -2,6 +2,7 @@
 /** Integration test for a dedicated local MariaDB schema, with Cake bootstrapped by auto_prepend_file. */
 declare(strict_types=1);
 use App\Service\CheckoutContact;
+use App\Service\CommerceNotifications;
 use App\Service\CommercePurchases;
 use App\Service\CoursePricing;
 use App\Service\DocumentCredits;
@@ -37,6 +38,12 @@ SQL;
         if (trim($statement) !== '') $db->execute($statement);
     }
 }
+$admin = 'admin@example.org';
+\Cake\Cache\Cache::write(SETTING . '_all', ['email' => ['email_administrator' => $admin]]);
+$mailBase = (int)$db->execute('SELECT MAX(id) FROM commerce_notifications')->fetchColumn(0);
+$outbox = static function () use ($db, $mailBase) {
+    return $db->execute('SELECT * FROM commerce_notifications WHERE id>? ORDER BY id', [$mailBase])->fetchAll('assoc');
+};
 $controller = new Controller();
 $order = static function ($fields) use ($controller) {
     return $controller->loadComponent('Admin.Order')->saveOrder($fields);
@@ -77,6 +84,7 @@ foreach ([['transferType'=>'out'],['accountNumber'=>'000'],['gateway'=>'Bank'],[
 checkSettlement($service->receive(['transferAmount'=>15999]+$event($q))['result'] === 'wrong_amount', 'amount');
 checkSettlement($service->receive(['content'=>str_replace(' D ',' T ',$q['memo'])]+$event($q))['result'] === 'wrong_kind', 'product tag');
 checkSettlement($count('orders') === $oldCount && $count('payments') === $oldPayments, 'no charge on preview or mismatch');
+checkSettlement(!$outbox(), 'no notification for rejected transfers');
 $ok = $event($q);
 $settled = $service->receive($ok);
 checkSettlement($settled['result'] === 'settled' && SePayCheckout::status($q['code'],771)['state'] === 'paid', 'payment with browser closed');
@@ -84,6 +92,14 @@ checkSettlement($service->receive($ok)['result'] === 'duplicate', 'webhook retry
 checkSettlement($service->receive($event($q))['result'] === 'review', 'second deposit');
 checkSettlement($service->report($q['code'],771)['state'] === 'paid', 'manual after paid');
 checkSettlement($count('payments') === $oldPayments+1 && $count('orders') === $oldCount+1, 'single receipt');
+CommerceNotifications::sepaySettled((int)$settled['order_id']);
+$queued = $outbox();
+checkSettlement(count($queued) === 1 && $queued[0]['recipient'] === $admin && $queued[0]['status'] === 'pending',
+    'exactly one queued admin receipt, including after replay');
+foreach ([$q['code'], $q['order_code'], (string)$ok['id'], 'Trắc nghiệm Hóa', '16.000đ'] as $needle) {
+    checkSettlement(strpos($queued[0]['html'], $needle) !== false, 'missing payment detail ' . $needle);
+}
+checkSettlement(strpos($queued[0]['html'], '/duyet-thanh-toan/') === false, 'no manual approval link in a receipt');
 checkSettlement(SePayCheckout::invoiceUrl($q['order_code'],771,11) === '/order/checkout?code='.$q['order_code'], 'reload paid');
 checkSettlement(!SePayCheckout::invoiceUrl($q['order_code'],772,11), 'invoice owner');
 checkSettlement($db->execute('SELECT expires_at FROM course_enrollments WHERE customer_id=771 AND product_id=101 AND status=1')->fetchColumn(0)>time(), 'exam access');
@@ -91,9 +107,12 @@ checkSettlement($db->execute('SELECT expires_at FROM course_enrollments WHERE cu
 $doc = $prepare(12,40000);
 $receipt = $service->report($doc['code'],771);
 checkSettlement($receipt['state'] === 'reported' && DocumentCredits::balance(771)===$credits, 'manual report grants nothing');
+CommerceNotifications::sepaySettled((int)$receipt['order_id']);
+checkSettlement(count($outbox()) === 1, 'a manual report is not a SePay settlement');
 checkSettlement($prepare(12,40000,$doc['order_code'])['code']===$doc['code'], 'reload pending');
 checkSettlement($service->receive($event($doc))['result'] === 'settled', 'manual before webhook');
 checkSettlement(DocumentCredits::balance(771)===$credits+5 && $count('payments')===$oldPayments+2, 'five credits, pending receipt reused');
+checkSettlement(count($outbox()) === 2 && strpos($outbox()[1]['html'], '5 lượt') !== false, 'credit package receipt');
 checkSettlement(strpos(SePayCheckout::invoiceUrl($doc['order_code'],771,12),'/document-download/payment/')===0, 'reload credit invoice');
 
 $draft = CommercePurchases::create($who,CoursePricing::quote(12,[]),$order);
@@ -104,6 +123,7 @@ $fail = new SePayCheckout($order,static function () { throw new RuntimeException
 try { $fail->receive($retry); throw new RuntimeException('Expected payment failure'); }
 catch (RuntimeException $e) { if ($e->getMessage() !== 'QA transient failure') throw $e; }
 checkSettlement(DocumentCredits::balance(771)===$credits+5, 'failed approval rolls back');
+checkSettlement(count($outbox()) === 2, 'no admin receipt on rollback');
 checkSettlement($service->receive($retry)['result']==='settled' && DocumentCredits::balance(771)===$credits+10,'existing invoice and safe retry');
 $cancelled = $prepare(11,16000);
 $id = $service->report($cancelled['code'],771)['order_id'];
@@ -119,4 +139,43 @@ checkSettlement($service->receive($event($before))['result'] === 'unknown_code' 
 $deposit = $event($after);
 checkSettlement($service->receive($deposit)['result'] === 'settled' && $service->receive($deposit)['result'] === 'duplicate'
     && $count('voucher_uses') === $uses+1, 'discounted charge uses the voucher once');
-echo "SePay QA passed: restricted scope, owners, checkout, retries, receipt reuse, enrollment and credits\n";
+checkSettlement(count($outbox()) === 4, 'one receipt per settlement only');
+
+// No external delivery. Exercise buyer mail, first-use deduplication and recovery of a failed send.
+$messages = [];
+$send = static function ($mail) use (&$messages) {
+    $messages[] = $mail;
+    return [CODE => SUCCESS, DATA => ['provider_id' => 'qa-' . count($messages)]];
+};
+CommerceNotifications::purchase((int)$settled['order_id'], 'approved', $send);
+CommerceNotifications::purchase((int)$settled['order_id'], 'approved', $send);
+checkSettlement(count($messages) === 1 && $messages[0]['to_email'] === $who['email'], 'buyer receipt still sent once');
+$use = ['id' => $ok['id'], 'credit_use' => true, 'document_title' => 'QA Doc', 'file_name' => 'qa.pdf'];
+CommerceNotifications::download($use, $who + ['code' => 'QA']);
+CommerceNotifications::download($use, $who + ['code' => 'QA']);
+checkSettlement(count($outbox()) === 6, 'one download notice per use');
+$download = $outbox()[5];
+$past = time() - 30 * 86400;
+$db->insert('commerce_notifications', [
+    'dedupe_key' => hash('sha256', 'expired-' . $ok['id']), 'recipient' => $admin,
+    'subject' => 'Expired approval', 'html' => 'expired', 'status' => 'failed', 'attempts' => 1,
+    'created_at' => $past, 'updated_at' => $past,
+]);
+$failOnce = static function ($mail) use ($send) {
+    if (strpos($mail['content'], 'qa.pdf') !== false) throw new RuntimeException('offline');
+    return $send($mail);
+};
+CommerceNotifications::retry($failOnce);
+checkSettlement($outbox()[5]['status'] === 'failed' && (int)$outbox()[5]['attempts'] === 1, 'failed download mail recorded');
+CommerceNotifications::retry($send);
+checkSettlement($outbox()[5]['status'] === 'failed', 'no instant retry');
+$db->update('commerce_notifications', ['updated_at' => time() - 125], ['id' => $download['id']]);
+CommerceNotifications::retry($send);
+CommerceNotifications::retry($send);
+checkSettlement($outbox()[5]['status'] === 'sent' && (int)$outbox()[5]['attempts'] === 2, 'download recovered exactly once');
+checkSettlement($outbox()[6]['status'] === 'failed' && (int)$outbox()[6]['attempts'] === 1, 'expired approval left untouched');
+foreach (array_slice($outbox(), 0, 6) as $index => $mail) {
+    checkSettlement($mail['status'] === 'sent' && $mail['provider_id'] && $mail['recipient'] === ($index === 4 ? $who['email'] : $admin),
+        'correct recipient and provider id');
+}
+echo "SePay QA passed: scope, checkout, retries, credits, admin and buyer receipts, download outbox\n";

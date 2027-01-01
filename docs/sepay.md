@@ -37,6 +37,18 @@ WHERE t.result <> 'settled' ORDER BY t.received_at DESC LIMIT 100;
 - `wrong_amount`, `wrong_kind`, `unknown_code`, `conflict`, `manual`, `review` cần kiểm tra thủ công. Đối chiếu ID giao dịch trên SePay và trạng thái phiếu thu trước khi duyệt. Có thể chưa có hoá đơn nếu chuyển sai ngay từ bước xem QR.
 - Phản hồi thành công của webhook xác nhận đã nhận thông báo. Chỉ `settled` thể hiện đã tự duyệt. Không lưu nội dung sao kê gốc hoặc chữ ký vào hai bảng này.
 
+## Email quản trị
+
+Khi giao dịch chuyển sang `settled`, MedUC xếp một thư xác nhận vào `commerce_notifications` cho email quản trị. Thư ghi rõ mã DH, số tiền, giao dịch SePay, thời điểm hệ thống nhận thông báo, gói mua và học viên. Thư xác nhận của học viên và yêu cầu duyệt thủ công có mã chống trùng riêng. Khi học viên dùng lượt tải, thông báo đầu tiên cho lượt đó cũng vào hàng đợi này.
+
+Triển khai cả `coredaca/bin/retry_commerce_mail.php`. Chạy `php coredaca/bin/retry_commerce_mail.php --check` để xem số thư tồn mà không gửi. Trên máy chủ, thay tác vụ cũ bằng một tác vụ mỗi phút, dùng đường dẫn thực tới PHP và thư mục ứng dụng. Đặt tệp khoá và nhật ký ngoài thư mục web.
+
+```cron
+* * * * * /usr/bin/flock -n "$HOME/commerce-mail.lock" /usr/local/bin/php "$HOME/public_html/coredaca/bin/retry_commerce_mail.php" --send >> "$HOME/commerce-mail.log" 2>&1
+```
+
+Sau khi triển khai, kiểm tra thời gian chạy trong nhật ký. Mỗi lần chạy xử lý tối đa 20 thư. Thư chưa từng gửi quá 7 ngày và thư đã thử gửi tạo quá 24 giờ trước được giữ lại để đối soát thủ công. Khi cần báo bù một đơn đã đối soát, gọi `CommerceNotifications::sepaySettled($orderId)` trong ứng dụng để chỉ xếp thư quản trị, tránh phát lại webhook hoặc gửi lại thư học viên.
+
 ## Kiểm tra
 
 Chạy `php tests/sepay.php` với PHP có intl và `php tests/payment_bank_routing.php` trên hệ thống có danh mục. Chạy `tests/sepay_checkout.php` bằng PHP CLI đã nạp CakePHP và các hằng số ứng dụng, trên MariaDB cục bộ riêng có tên bắt đầu bằng `meduc_offers_preview_sepay`. Dùng cấu trúc bảng của ứng dụng gồm cả voucher và hai bảng SePay. Bài kiểm tra này ghi dữ liệu giả và từ chối kết nối ngoài môi trường thử.
